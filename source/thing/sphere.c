@@ -1,23 +1,17 @@
 #include "sphere.h"
 
-#include "common.h"
-#include "libgv/libgv.h"
-#include "libdg/libdg.h"
 #include "libgcl/libgcl.h"
 #include "game/game.h"
 
 /*---------------------------------------------------------------------------*/
-
-#define EXEC_LEVEL GV_ACTOR_AFTER2
 
 typedef struct _Work
 {
     GV_ACT   actor;
     DG_PRIM *prim;
     DG_IMG  *img;
-    DG_TEX  *textures[16];
-    short    f68;
-    char     pad[0x2];
+    DG_TEX  *tex[16];
+    short    speed;
 } Work;
 
 /*---------------------------------------------------------------------------*/
@@ -31,9 +25,11 @@ static short SECTION(".bss") sphere_tiles_y;
 static short SECTION(".bss") sphere_tile_width;
 static short SECTION(".bss") sphere_tile_height;
 static short SECTION(".bss") sphere_elevation;
-static short SECTION(".bss") sphere_word;
+static short SECTION(".bss") sphere_scroll;
 
-static void Sphere_800C60E0(MATRIX *eye, SVECTOR *out)
+/*---------------------------------------------------------------------------*/
+
+static void GetViewDir(MATRIX *eye, SVECTOR *out)
 {
     SVECTOR sp10;
     int     m12;
@@ -62,21 +58,21 @@ static void Act(Work *work)
     int            x0;
     char          *tilemap;
     DG_IMG_ATTRIB *attribs, *attrib;
-    DG_TEX       **textures;
+    DG_TEX       **tex;
     unsigned short y0;
     unsigned short u1, v1;
     short         *poly_tag;
     long           tile_height, tile_width;
 
-    Sphere_800C60E0(&DG_Chanl(0)->eye, &svec);
+    GetViewDir(&DG_Chanl(0)->eye, &svec);
 
-    if (work->f68 > 0)
+    if (work->speed > 0)
     {
-        svec.vx += (sphere_image_width - 1) & (sphere_word++ & 0xFFFF) / work->f68;
+        svec.vx += (sphere_image_width - 1) & (sphere_scroll++ & 0xFFFF) / work->speed;
     }
-    else if (work->f68 < 0)
+    else if (work->speed < 0)
     {
-        svec.vx += (sphere_image_width - 1) & -work->f68 * (sphere_word++ & 0xFFFF);
+        svec.vx += (sphere_image_width - 1) & -work->speed * (sphere_scroll++ & 0xFFFF);
     }
 
     if (svec.vx >= sphere_image_width)
@@ -120,7 +116,7 @@ static void Act(Work *work)
 
     attribs = work->img->attribs;
     tilemap = work->img->tilemap;
-    textures = work->textures;
+    tex = work->tex;
 
     poly = work->prim->packs[GV_Clock];
     for (y = 0; y < sphere_visible_tiles_y; y++)
@@ -141,10 +137,10 @@ static void Act(Work *work)
                 {
                     last_texid = attrib->texid;
 
-                    tpage = textures[attrib->texid]->tpage;
-                    clut = textures[attrib->texid]->clut;
-                    xoff = textures[attrib->texid]->off_x;
-                    yoff = textures[attrib->texid]->off_y;
+                    tpage = tex[attrib->texid]->tpage;
+                    clut = tex[attrib->texid]->clut;
+                    xoff = tex[attrib->texid]->off_x;
+                    yoff = tex[attrib->texid]->off_y;
                 }
 
                 u0 = attrib->xoff + xoff;
@@ -212,7 +208,7 @@ static int GetResources(Work *work, int map)
     SVECTOR   color;
     char     *opt;
     int       model;
-    DG_TEX  **textures;
+    DG_TEX  **tex;
     int       i;
     int       name;
     int       n_prims;
@@ -243,11 +239,11 @@ static int GetResources(Work *work, int map)
     sphere_tiles_x = sphere_image_width / sphere_tile_width;
     sphere_tiles_y = sphere_image_height / sphere_tile_height;
 
-    textures = work->textures;
+    tex = work->tex;
     for (i = 0; i < work->img->textures[0]; i++)
     {
         name = work->img->textures[i + 1];
-        *textures++ = DG_GetTexture(name);
+        *tex++ = DG_GetTexture(name);
     }
 
     sphere_visible_tiles_x = (FRAME_WIDTH / sphere_tile_width) + 1;
@@ -275,11 +271,11 @@ static int GetResources(Work *work, int map)
     if (GCL_GetOption('s'))
     {
         opt = GCL_GetOption('s');
-        work->f68 = GCL_StrToInt(opt);
+        work->speed = GCL_StrToInt(opt);
     }
     else
     {
-        work->f68 = 0;
+        work->speed = 0;
     }
 
     return 0;
@@ -291,19 +287,16 @@ void *NewSphere(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
+    work = GV_NewActor(GV_ACTOR_AFTER2, sizeof(Work));
     if (work != NULL)
     {
-        GV_SetNamedActor(&work->actor, Act, Die, "sphere.c");
-
+        GV_SetNamedActor(work, Act, Die, "sphere.c");
         if (GetResources(work, where) < 0)
         {
-            GV_DestroyActor(&work->actor);
+            GV_DestroyActor(work);
             return NULL;
         }
-
-        sphere_word = 0;
+        sphere_scroll = 0;
     }
-
     return (void *)work;
 }
