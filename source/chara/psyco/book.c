@@ -1,17 +1,7 @@
+#include "psyco.h"
+
 #include <stdio.h>
 #include "game/game.h"
-
-/* psyobj.h */
-typedef struct _PSYOBJ {
-    char     pad0[ 0x4 ];
-    int      flag;
-    SVECTOR  pos;
-    SVECTOR  rot;
-    CONTROL *control;
-} PSYOBJ;
-
-/* psyobj.h */
-extern PSYOBJ *s07b_800D2CFC( int id );
 
 typedef struct _Work {
     GV_ACT  actor;
@@ -40,7 +30,7 @@ static int Think0( Work *work, PSYOBJ *obj, int time, int index )
         return 1;
     }
 
-    if ( time == 0 ) GM_SeSetMode( &obj->control->mov, 177, 1 );
+    if ( time == 0 ) GM_SeSetMode( &obj->control->mov, 177, GM_SEMODE_BOMB );
 
     obj->control->step.vx = GV_RandS( 16 );
     obj->control->step.vy = GV_RandS( 16 );
@@ -52,7 +42,7 @@ static int Think1( Work *work, PSYOBJ *obj, int time, int index )
 {
     if ( time == 0 )
     {
-        GM_SeSetMode( &obj->control->mov, 187, 1 );
+        GM_SeSetMode( &obj->control->mov, 187, GM_SEMODE_BOMB );
         obj->control->step.vz = 256;
     }
 
@@ -75,7 +65,7 @@ static int Think2( Work *work, PSYOBJ *obj, int time, int index )
         obj->control->mov = obj->pos;
         obj->control->turn = obj->rot;
         obj->control->step = DG_ZeroVector;
-        GM_SeSetMode( &obj->control->mov, 177, 1 );
+        GM_SeSetMode( &obj->control->mov, 177, GM_SEMODE_BOMB );
         return 1;
     }
 
