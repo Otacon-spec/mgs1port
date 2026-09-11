@@ -62,10 +62,10 @@ static int CheckTarget( PSYOBJ *obj, SVECTOR *target )
     return 0;
 }
 
-static int CheckTurn( PSYOBJ *obj, int turn )
+static int CheckHeight( PSYOBJ *obj, int val )
 {
-    obj->control->mov.vy = GV_NearExp8( obj->control->mov.vy, turn );
-    if ( ABS( obj->control->mov.vy - turn ) <= 60 ) return 1;
+    obj->control->mov.vy = GV_NearExp8( obj->control->mov.vy, val );
+    if ( ABS( obj->control->mov.vy - val ) <= 60 ) return 1;
     return 0;
 }
 
@@ -108,7 +108,7 @@ static void Think0( Work *work, PSYOBJ *obj, int time, int i )
         if ( UpdateStep( obj, time ) ) work->think2[ i ]++;
         break;
     case 1:
-        if ( CheckTurn( obj, 2000 ) )
+        if ( CheckHeight( obj, 2000 ) )
         {
             obj->control->turn.vy = work->dir[ i ] + work->turn;
             work->think2[ i ]++;
@@ -122,7 +122,7 @@ static void Think0( Work *work, PSYOBJ *obj, int time, int i )
     case 3:
         InitTarget( work, i );
 
-        if ( CheckTurn( obj, 1600 ) )
+        if ( CheckHeight( obj, 1600 ) )
         {
             work->think2[ i ] = 0;
             work->think1[ i ] = 1;
@@ -195,7 +195,7 @@ static void Think2( Work *work, PSYOBJ *obj, int time, int i )
     switch ( work->think2[ i ] )
     {
     case 0:
-        if ( CheckTurn( obj, 2200 ) )
+        if ( CheckHeight( obj, 2200 ) )
         {
             work->think2[ i ]++;
             GM_SeSetMode( &obj->control->mov, 186, GM_SEMODE_BOMB );
@@ -209,7 +209,7 @@ static void Think2( Work *work, PSYOBJ *obj, int time, int i )
         }
         break;
     case 2:
-        if ( CheckTurn( obj, obj->pos.vy ) )
+        if ( CheckHeight( obj, obj->pos.vy ) )
         {
             GM_SeSetMode( &obj->control->mov, 185, GM_SEMODE_BOMB );
             obj->control->mov.vy = obj->pos.vy;
