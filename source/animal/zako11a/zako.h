@@ -180,7 +180,7 @@ typedef struct _COMMANDER {
     /* 0x028 */ int     target_map;
     /* 0x02C */ SVECTOR target_pos;
     /* 0x034 */ short   n_zones;
-    /* 0x036 */ short   field_36;
+    /* 0x036 */ short   far_zone;
     /* 0x038 */ short   zones[ 4 ];
     /* 0x040 */ int     field_40[ 8 ];
     /* 0x060 */ int     field_60;
