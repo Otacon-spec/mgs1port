@@ -7883,7 +7883,7 @@ void sna_init_main_logic_800596FC(SnaInitWork *work)
     }
 
     GM_PlayerAction = work->body.action;
-    dword_800AB9D4 = work->m_ctrl.info1.frame;
+    GM_PlayerFrame = work->m_ctrl.info1.frame;
     GM_PlayerStance = work->field_A26_stance;
 
     if ( GM_TranquilizerTimer > 0 )
@@ -7931,7 +7931,7 @@ static inline int sna_act_helper_8005AD10(SnaInitWork *work)
 
         if ( sna_check_flags1_8004E31C(work, SNA_FLAG1_UNK19) )
         {
-            dword_800AB9D4 = 0;
+            GM_PlayerFrame = 0;
             DG_SetPos2(&work->control.mov, &work->control.rot);
             DG_PutObjs(work->body.objs);
             return 1;

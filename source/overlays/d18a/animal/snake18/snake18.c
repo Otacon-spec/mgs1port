@@ -2450,11 +2450,11 @@ void d18a_snake18_800D4084(void)
     {
         return;
     }
-    if (dword_800AB9D4 == 8)
+    if (GM_PlayerFrame == 8)
     {
         GM_SeSet(&GM_PlayerPosition, 0xA9);
     }
-    else if (dword_800AB9D4 == s)
+    else if (GM_PlayerFrame == s)
     {
         GM_SeSet(&GM_PlayerPosition, 0xA8);
     }

@@ -70,7 +70,7 @@ int GM_PadResetDisable = FALSE;
 
 int          SECTION(".sbss") dword_800AB9CC;
 int          SECTION(".sbss") reset_timer;
-int          SECTION(".sbss") dword_800AB9D4;
+int          SECTION(".sbss") GM_PlayerFrame;
 short        SECTION(".sbss") GM_WeaponChanged;
 short        SECTION(".sbss") word_800AB9DA;
 int          SECTION(".sbss") GM_ClaymoreMap;
