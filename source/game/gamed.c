@@ -257,7 +257,7 @@ static void GM_TogglePauseScreen(void)
 
 static void GM_ActInit(Work *work)
 {
-    GM_Reset_helper3_80030760();
+    GM_ResetCamera();
     GM_InitWhereSystem();
     GM_InitTargetSystem();
     GM_InitHomingSystem();
@@ -409,7 +409,7 @@ static void Act(Work *work)
         }
 
         GM_ResetMap();
-        NewCameraSystem();
+        GM_StartCamera();
         DG_StorePalette();
         GM_AlertReset();
 

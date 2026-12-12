@@ -643,7 +643,7 @@ void d18a_snake18_800CB514(Work *work)
         angle += 0xF;
     angle &= 0xFFF0;
 
-    GM_SnakeCamera.rotate2.vx = angle;
+    GM_SnakeCamera.subject_rotate.vx = angle;
 }
 
 void d18a_snake18_800CB59C(Work *work)
@@ -996,7 +996,7 @@ static inline int d18a_snake18_CBEC0_check(Work *work)
 {
     u_int i;
 
-    if (!(GM_StatusEvent & 1))        return 0;
+    if (!(GM_StatusEvent & EV_CommonCold)) return 0;
     if (GM_AlertMode != 0)            return 0;
     if (GM_PlayerStatus & 0x814)      return 0;
     if (GM_PlayerStatus & 0x11002)    return 1;

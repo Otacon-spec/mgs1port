@@ -4,9 +4,9 @@
 #include <libgte.h>
 #include <libgpu.h>
 #include "game.h"
-#include "vibrate.h"
 
 #include "chara/snake/shadow.h" // for NewHumanShadow
+#include "game/vibrate.h"       // for NewPadVibration
 #include "okajima/blood.h"      // for NewBlood
 
 /*---------------------------------------------------------------------------*/
@@ -380,7 +380,7 @@ void s11d_rope_800C45F8(Work *work)
 void s11d_rope_800C481C(Work *work)
 {
     GM_SnakeCamera.rotate.vy = work->axis[0].dx / 48 + 2048;
-    GM_CameraSetRotation(&GM_SnakeCamera.rotate);
+    GM_SetCameraRotate(&GM_SnakeCamera.rotate);
 }
 
 void s11d_rope_800C486C(Work *work)
@@ -477,7 +477,7 @@ void s11d_rope_800C4ECC(Work *work)
             work->field_F70 = flags | 0x1000;
             work->field_F78 = -4;
             GM_Camera.first_person = 1;
-            work->field_F50 = GM_SnakeCamera.rotate2;
+            work->field_F50 = GM_SnakeCamera.subject_rotate;
         }
     }
     else

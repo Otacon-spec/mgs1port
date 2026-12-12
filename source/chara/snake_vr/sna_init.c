@@ -372,7 +372,7 @@ void sna_8004EE28(SnaInitWork *snake)
     SetRotMatrix(&mat1);
 
     vx = (vec.vx / 16) * 16;
-    GM_SnakeCamera.rotate2.vx = vx;
+    GM_SnakeCamera.subject_rotate.vx = vx;
 }
 
 void sub_8004EEB0(SnaInitWork *work)
@@ -7708,8 +7708,8 @@ static void Act(SnaInitWork *work)
 
     work->field_A60 = vec2;
 
-    GM_SnakeCamera.rotate2 = work->control.rot;
-    GM_SnakeCamera.rotate2.vy &= 0xFFF;
+    GM_SnakeCamera.subject_rotate = work->control.rot;
+    GM_SnakeCamera.subject_rotate.vy &= 0xFFF;
 
     sna_init_main_logic_800596FC(work);
 
