@@ -6,7 +6,8 @@
  * follow the last CdlSetloc. StGetNext hands out one complete chunk at a time
  * (a video frame, or the subtitle/font chunk MGS interleaves), no faster than
  * the 2x drive would: 150 sectors per second, which is what paces the movie
- * at its 15 frames per second. XA audio sectors are skipped (no FMV sound yet).
+ * at its 15 frames per second. The XA ADPCM audio sectors interleaved with it
+ * are decoded and queued on the SPU's CD input as they go by.
  *
  * Decoding. DecDCTvlc2 only copies the bitstream; DecDCTin decodes the whole
  * frame (bitstream version 2: 10-bit DC, MPEG-1 AC codes) to 15-bit pixels;
@@ -66,12 +67,18 @@ static uint8_t  *s_chunk; /* STR_MAX_SECTORS * STR_PAYLOAD */
 static void      fmv_alloc(void);
 static int       s_shown_w, s_shown_h;
 
+extern int  PsyX_SPUAL_PushXaFrames(const short *samples, unsigned int frames, int sourceRate, int channels);
+extern void PsyX_SPUAL_ResetXa(void);
+
+static int s_xa_hist[2][2]; /* per channel: previous two samples */
+
 int CdRead2(int mode)
 {
     fmv_alloc();
     (void)mode;
     s_str_on = 1;
     s_shown_w = 0;
+    memset(s_xa_hist, 0, sizeof(s_xa_hist));
     s_str_start_lba = s_str_lba = mgs_cd_pos();
     s_str_start_vbl = mts_pc_vblank_count();
     s_chunk_ready = 0;
@@ -89,12 +96,68 @@ void StUnSetRing(void)
     s_str_on = 0;
     s_chunk_ready = 0;
     s_shown_w = 0;
+    PsyX_SPUAL_ResetXa();
 }
 
 unsigned int StFreeRing(void *base)
 {
     (void)base;
     return 0;
+}
+
+/* --------------------------------------------------------------- XA audio */
+
+/* One raw sector whose subheader says "audio": 18 sound groups of 8 sound
+   units, 28 four-bit samples each (the 8-bit coding is not used here). */
+static void xa_sector(const uint8_t *raw)
+{
+    static const int k0[4] = { 0, 60, 115, 98 };
+    static const int k1[4] = { 0, 0, -52, -55 };
+    short            pcm[18 * 8 * 28];
+    const int        coding = raw[19];
+    const int        stereo = coding & 1;
+    const int        rate = (coding & 4) ? 18900 : 37800;
+    int              g, u, n;
+
+    if (coding & 0x10)
+    {
+        return;
+    }
+    for (g = 0; g < 18; g++)
+    {
+        const uint8_t *grp = raw + 24 + g * 128;
+
+        for (u = 0; u < 8; u++)
+        {
+            const int param = grp[4 + u];
+            const int shift = param & 15;
+            const int filter = (param >> 4) & 3;
+            const int ch = stereo ? (u & 1) : 0;
+            int      *hist = s_xa_hist[ch];
+
+            for (n = 0; n < 28; n++)
+            {
+                int nib = (grp[16 + n * 4 + u / 2] >> ((u & 1) * 4)) & 15;
+                int v = (short)(nib << 12) >> (shift > 12 ? 9 : shift);
+                int at;
+
+                v += (k0[filter] * hist[0] + k1[filter] * hist[1] + 32) >> 6;
+                v = v < -32768 ? -32768 : v > 32767 ? 32767 : v;
+                hist[1] = hist[0];
+                hist[0] = v;
+                if (stereo)
+                {
+                    at = (g * 4 + u / 2) * 56 + n * 2 + ch;
+                }
+                else
+                {
+                    at = (g * 8 + u) * 28 + n;
+                }
+                pcm[at] = (short)v;
+            }
+        }
+    }
+    PsyX_SPUAL_PushXaFrames(pcm, stereo ? 18 * 4 * 28 : 18 * 8 * 28, rate, stereo ? 2 : 1);
 }
 
 /* Read ahead to the end of the next chunk. Returns 0 when the stream has run
@@ -115,11 +178,16 @@ static int str_assemble(void)
             return 0;
         }
         s_str_lba++;
+        if (raw[18] & 0x04) /* submode: audio */
+        {
+            xa_sector(raw);
+            continue;
+        }
         data = raw + 24;
         memcpy(&h, data, sizeof(h));
         if (h.id != STR_ID || h.n_sectors == 0 || h.n_sectors > STR_MAX_SECTORS || h.sec_count >= h.n_sectors)
         {
-            continue; /* XA audio or filler */
+            continue; /* filler */
         }
         if (h.sec_count == 0)
         {

@@ -8,7 +8,7 @@ An open-source PC / WebAssembly port of **Metal Gear Solid: Integral** (PS1), bu
 
 ## Current Status: pre-alpha — boots in-game, not playable yet
 
-> **This is an early work in progress.** The port boots from the disc image to the first gameplay area, but audio works but has only been checked by signal level, not by ear, memory cards are detected but saving and loading are untested, FMVs play without sound, and only the first minutes have been exercised. Expect glitches and crashes. It is published for developers who want to follow or help, not for people who want to play the game.
+> **This is an early work in progress.** The port boots from the disc image to the first gameplay area, but audio works but has only been checked by signal level, not by ear, memory cards are detected but saving and loading are untested, FMVs play (their sound has only been checked by signal level too), and only the first minutes have been exercised. Expect glitches and crashes. It is published for developers who want to follow or help, not for people who want to play the game.
 
 - Full **wasm32 / Emscripten** build linking the main executable and all 92 stage overlays.
 - Renders cleanly via PsyCross / WebGL2:
@@ -72,7 +72,8 @@ python3 -m http.server 8766 --directory pc_port/build-wasm --bind 127.0.0.1
 - [x] Re-enable `sd_str.c` streaming on PsyCross's software SPU: demo soundtracks, voices and Codec play, cutscenes run on the stream clock (`?args=-stream 0` restores the old bypass)
 - [ ] Listen through the audio and fix what is wrong (timing jitter of the emulated interrupt, reverb, volume), then delete the `-stream 0` bypass code
 - [x] Implement MDEC / STR video decoding for FMV playback
-- [ ] FMV sound (XA audio sectors) and picture fades
+- [x] FMV sound (XA audio sectors)
+- [ ] FMV picture fades
 
 ### Milestone 3 — Native Desktop Targets & Saves
 - [ ] Native desktop builds for macOS, Linux, and Windows (SDL2 + OpenGL)
