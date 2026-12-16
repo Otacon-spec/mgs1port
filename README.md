@@ -8,7 +8,7 @@ An open-source PC / WebAssembly port of **Metal Gear Solid: Integral** (PS1), bu
 
 ## Current Status: pre-alpha — boots in-game, not playable yet
 
-> **This is an early work in progress.** The port boots from the disc image into the game; every story stage loads, the Codec, FMVs and memory card saves (kept in the browser's IndexedDB) work. But nobody has played it through: only the dock, its lift ride to the heliport and the first minutes there have been exercised (by scripted input), sound has been checked by signal level and not by ear, and there is no gamepad support or native desktop build yet. Expect glitches and crashes. It is published for developers who want to follow or help, not for people who want to play the game.
+> **This is an early work in progress.** The port boots from the disc image into the game at `1280×960` HD; every story stage loads, the Codec, FMVs, browser gamepad input (Xbox / PlayStation / standard controllers), and memory card saves (kept in the browser's IndexedDB) work. But nobody has played it through: only the dock, its lift ride to the heliport and the first minutes there have been exercised (by scripted input), sound has been checked by signal level and not by ear, and there is no native desktop build yet. Expect glitches and crashes. It is published for developers who want to follow or help, not for people who want to play the game.
 
 - Full **wasm32 / Emscripten** build linking the main executable and all 92 stage overlays.
 - Renders cleanly via PsyCross / WebGL2:
@@ -50,13 +50,42 @@ Then start it (serves `pc_port/build-wasm/` on a local port and opens the browse
 pc_port/run.sh
 ```
 
-### Default Keyboard Controls
+### Default Controls
+
+#### Gamepad / Controller (Browser)
+Standard controllers (**Xbox**, **PlayStation / DualShock / DualSense**, and any W3C Gamepad API controller) work directly in the browser:
+- Connect your controller and **press any button** once the page has loaded to activate it (the log panel will print `[MGS] Gamepad connected (Web Gamepad API)`).
+- Full **DualShock analog mode** is enabled: Left & Right analog sticks, D-Pad, face buttons (A/B/X/Y ↔ Cross/Circle/Square/Triangle), bumpers/triggers (LB/RB/LT/RT ↔ L1/R1/L2/R2), L3/R3, Start/Menu, and Select/View. The Left Stick is also mirrored to the D-Pad for menus.
+
+#### Keyboard
 | PS1 Button | Key |
 |---|---|
 | D-Pad | Arrow Keys |
 | Start | `Enter` |
 | Circle (Confirm in Integral) | `V` |
 | Cross (Cancel / Skip Codec) | `C` |
+
+---
+
+## Instructions for Your AI Agent
+
+If you want an AI coding agent (Claude Code, Codex, OpenCode, Cursor, etc.) to install, build, and launch **mgs1port** for you, paste this prompt:
+
+```text
+Install and launch mgs1port (https://github.com/Otacon-spec/mgs1port) locally:
+1. Check prerequisites: git, cmake (>= 3.16), ninja, python3, and Emscripten (emcmake / em++). If any are missing, install them (e.g. via Homebrew on macOS or emsdk on Linux/Windows).
+2. Clone the repo with submodules:
+   git clone --recursive https://github.com/Otacon-spec/mgs1port.git
+   cd mgs1port
+3. Configure and build the WebAssembly target:
+   emcmake cmake -S pc_port -B pc_port/build-wasm -G Ninja
+   ninja -C pc_port/build-wasm mgs
+4. Ask me for the local path to my legally obtained Metal Gear Solid: Integral (Japan) Disc 1 .bin image (SLPM-86247) — and optionally Disc 2. Do NOT download any ROMs or game files from the internet.
+5. Copy or symlink my Disc 1 image to pc_port/build-wasm/disc/mgs1.bin (and Disc 2, if provided, to pc_port/build-wasm/disc/mgs2.bin).
+6. Start the local server with pc_port/run.sh and give me the local URL to open in my browser. Remind me that Xbox/PlayStation controllers work automatically once I press any button on the controller.
+```
+
+For agents contributing code to this repository, see [`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLAUDE.md).
 
 ---
 
@@ -82,7 +111,7 @@ pc_port/run.sh
 - [x] Persistent Memory Card storage in the browser (PsyCross card emulation on IndexedDB): save, reload, load tested
 - [ ] Memory Card storage as local files in the native builds
 - [x] Disc 1 ↔ Disc 2 swap (the web shell loads both images; the game's own disc change screen does the rest)
-- [ ] Gamepad / DualShock input & vibration
+- [x] Gamepad / DualShock input in browser (Xbox, PlayStation & standard W3C Gamepad API controllers; vibration pending)
 
 ### Milestone 4 — Full Playthrough & Overlay Compatibility
 - [ ] Playthrough verification across Disc 1, Disc 2, all boss fights, and VR Missions
