@@ -1907,7 +1907,21 @@ static inline int sna_weapon_switching_helper2_800511BC(SnaInitWork *work, int c
     work->field_926 = 0;
     work->field_924 = 0;
     work->field_908_weapon_actor = pWeaponActor;
+#ifdef MGS_PC_PORT
+    /* On PSX index -1 (no weapon) lands on actions_no_weapon_8009ED70, which
+       the linker places right before the array. Nothing guarantees that
+       layout on PC. */
+    if (GM_CurrentWeaponId < 0)
+    {
+        work->actpack = &actions_no_weapon_8009ED70;
+    }
+    else
+    {
+        work->actpack = &weapon_actions_8009ED8C[GM_CurrentWeaponId];
+    }
+#else
     work->actpack = &weapon_actions_8009ED8C[GM_CurrentWeaponId];
+#endif
 
     return 0;
 }
@@ -8347,7 +8361,21 @@ static inline void InitEmpty(SnaInitWork *work)
 
     sna_800515BC(work, 0);
 
+#ifdef MGS_PC_PORT
+    /* On PSX index -1 (no weapon) lands on actions_no_weapon_8009ED70, which
+       the linker places right before the array. Nothing guarantees that
+       layout on PC. */
+    if (GM_CurrentWeaponId < 0)
+    {
+        work->actpack = &actions_no_weapon_8009ED70;
+    }
+    else
+    {
+        work->actpack = &weapon_actions_8009ED8C[GM_CurrentWeaponId];
+    }
+#else
     work->actpack = &weapon_actions_8009ED8C[GM_CurrentWeaponId];
+#endif
     work->field_A28 = 450;
     work->field_A44 = work->control.mov;
     work->field_A60 = work->control.mov;

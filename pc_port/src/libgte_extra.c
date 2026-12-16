@@ -66,6 +66,17 @@ MATRIX *RotMatrixYXZ_gte(SVECTOR *r, MATRIX *m)
     return RotMatrixYXZ(r, m);
 }
 
+/* Rz*Ry*Rx, as the retail libgte (0x80093F08) computes it. */
+MATRIX *RotMatrixZYX(SVECTOR *r, MATRIX *m)
+{
+    return RotMatrixZYX_gte(r, m);
+}
+
+MATRIX *RotMatrix_gte(SVECTOR *r, MATRIX *m)
+{
+    return RotMatrix(r, m);
+}
+
 void ReadRotMatrix(MATRIX *m)
 {
     gte_ReadRotMatrix(m);

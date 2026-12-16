@@ -6,7 +6,9 @@ An open-source PC / WebAssembly port of **Metal Gear Solid: Integral** (PS1), bu
 
 ---
 
-## Current Status (Milestone 1 — First Playable)
+## Current Status: pre-alpha — boots in-game, not playable yet
+
+> **This is an early work in progress.** The port boots from the disc image to the first gameplay area, but there is no audio, no FMV, no saving, and only the first minutes have been exercised. Expect glitches and crashes. It is published for developers who want to follow or help, not for people who want to play the game.
 
 - Full **wasm32 / Emscripten** build linking the main executable and all 92 stage overlays.
 - Renders cleanly via PsyCross / WebGL2:
@@ -14,7 +16,7 @@ An open-source PC / WebAssembly port of **Metal Gear Solid: Integral** (PS1), bu
   - Menus (New Game, Difficulty, Memory Card dialog)
   - `d00a` 3D underwater intro cutscene & skip
   - Opening Codec call (Campbell & Snake portraits + subtitles)
-  - **`s00a` Dock playable** with Snake visible, controllable, and Soliton Radar active.
+  - `s00a` Dock reached in-game: Snake visible and controllable, Soliton Radar active (only lightly tested).
 - All PC-specific changes in `source/` are guarded behind `#ifdef MGS_PC_PORT` so the original PSX decompilation remains 100% byte-identical (`compare.py` 93/93 OK).
 
 ---
@@ -57,11 +59,11 @@ python3 -m http.server 8766 --directory pc_port/build-wasm --bind 127.0.0.1
 
 ## Roadmap
 
-### Milestone 1 — First Playable (`wasm32` / PsyCross) ✅
+### Milestone 1 — Boot to gameplay (`wasm32` / PsyCross) ✅
 - [x] Link main executable + all 92 stage overlays on `wasm32` (ILP32, PSX RAM at `0x80000000`, unified scratchpad at `0x1F800000`)
 - [x] Fix 24-bit OT pointer/tag handling (`sort.c`, `divide.c`, `libdg2.c`) and double-buffer scissor (`DG_SwapFrame`)
 - [x] Wire keyboard input (`PsyCross -> mts_pad`) with Port 1 keepalive
-- [x] Boot through Konami logo → Title Screen → New Game → `d00a` → Codec → **`s00a` dock playable**
+- [x] Boot through Konami logo → Title Screen → New Game → `d00a` → Codec → `s00a` dock in-game
 - [x] Keep `pc_port/PsyCross` clean (tracked patch in `pc_port/patches/psycross-wasm32-bss.patch`) and all `source/` edits `#ifdef MGS_PC_PORT`-guarded
 
 ### Milestone 2 — Audio, Codec Voices & FMV
