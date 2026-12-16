@@ -1,6 +1,6 @@
 # mgs1port — Metal Gear Solid: Integral PC / WebAssembly Port
 
-An open-source PC / WebAssembly port of **Metal Gear Solid: Integral** (PS1), built on top of the 100%-C decompilation (`source/`) and [PsyCross](https://github.com/SlickAmogus/PsyCross) (modelled on [sh1pc](https://github.com/SlickAmogus/sh1pc)).
+An open-source PC / WebAssembly port of **Metal Gear Solid: Integral** (PS1), built on top of the [FoxdieTeam/mgs_reversing](https://github.com/FoxdieTeam/mgs_reversing) decompilation (`source/`) and [PsyCross](https://github.com/SlickAmogus/PsyCross) (modelled on [sh1pc](https://github.com/SlickAmogus/sh1pc)).
 
 > **No game data is included.** You must supply your own legally obtained disc image of *Metal Gear Solid: Integral (Japan) (Disc 1)* (`SLPM-86247`). See [`COPYRIGHT.md`](COPYRIGHT.md).
 
@@ -89,6 +89,18 @@ pc_port/run.sh
 - [ ] Fix any remaining Clang UB, pointer-tag, or overlay edge cases
 
 ### Milestone 5 — PC Enhancements (sh1pc-style)
-- [ ] Internal HD resolution & PGXP (vertex jitter elimination)
+- [x] Internal HD resolution (`1280×960` default, configurable via `-res WxH`)
+- [ ] PGXP (vertex jitter elimination)
 - [ ] Widescreen support & optional 60 fps mode
 - [ ] Remappable controls & desktop launcher
+
+---
+
+## Credits & Acknowledgments
+
+This port would not exist without the years of reverse-engineering and engineering work by the following communities and projects:
+
+- **[FoxdieTeam/mgs_reversing](https://github.com/FoxdieTeam/mgs_reversing)** and all of its contributors — for the Metal Gear Solid: Integral PS1 decompilation. This repository preserves the full upstream git history of `FoxdieTeam/mgs_reversing` so every contributor's work remains properly attributed.
+- **[SlickAmogus/sh1pc](https://github.com/SlickAmogus/sh1pc)** & **[SlickAmogus/PsyCross](https://github.com/SlickAmogus/PsyCross)** — for the PC port architecture and the maintained PsyCross fork used as our hardware abstraction layer.
+- **[OpenDriver2/PsyCross](https://github.com/OpenDriver2/PsyCross)** — for the original PsyQ SDK compatibility layer.
+- **Konami** — original creators and copyright holders of *Metal Gear Solid*. This project is an unofficial, non-commercial community effort and is not affiliated with or endorsed by Konami.
