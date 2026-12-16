@@ -46,6 +46,23 @@ void PsxMemory_Init(void)
     memset(g_PsxScratchBase, 0, 0x400);
     MGS_LOG("PSX RAM at %p, scratchpad at %p (heap break was %08lx)",
             (void *)g_PsxRamBase, (void *)g_PsxScratchBase, (unsigned long)brk);
+    {
+        /* The stack follows the static data. Ordering-table links are 24 bits,
+         * so every static the game links primitives through must sit below
+         * 16 MB; past that nothing is drawn (black screen, "[OT] bad nextPtr"
+         * from PsyCross). Trim PsyCross tables in CMakeLists.txt if this fires. */
+        extern uintptr_t emscripten_stack_get_end(void);
+        uintptr_t data_end = emscripten_stack_get_end();
+        if (data_end > 0x1000000u)
+        {
+            MGS_WARN("STATIC DATA ENDS AT %08lx, ABOVE 16 MB: THE SCREEN WILL STAY BLACK", (unsigned long)data_end);
+        }
+        else
+        {
+            MGS_LOG("static data ends at %08lx (%lu KB below the 16 MB limit)",
+                    (unsigned long)data_end, (unsigned long)((0x1000000u - data_end) >> 10));
+        }
+    }
 }
 #else
 static uint8_t s_ram[PSX_RAM_SIZE];

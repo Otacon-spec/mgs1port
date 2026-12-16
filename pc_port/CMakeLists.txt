@@ -51,7 +51,7 @@ if(EMSCRIPTEN)
     string(REPLACE "#define WELD_BITS 17" "#define WELD_BITS 13" _px_gpu "${_px_gpu}")
     string(REPLACE "#define SZ_TABLE_BITS 18" "#define SZ_TABLE_BITS 14" _px_gpu "${_px_gpu}")
     string(REPLACE "#define MAX_DRAW_SPLITS\t 16384" "#define MAX_DRAW_SPLITS\t 2048" _px_gpu "${_px_gpu}")
-    string(REPLACE "#define PSYX_FAR_QUAD_MAX (1 << 18)" "#define PSYX_FAR_QUAD_MAX (1 << 12)" _px_gpu "${_px_gpu}")
+    string(REPLACE "#define PSYX_FAR_QUAD_MAX (1 << 18)" "#define PSYX_FAR_QUAD_MAX (1 << 8)" _px_gpu "${_px_gpu}")
     file(WRITE "${PSYCROSS_PATCHED}/src/gpu/PsyX_GPU.cpp" "${_px_gpu}")
     file(READ "${PSYCROSS_DIR}/src/gte/PsyX_GTE.cpp" _px_gte)
     string(REPLACE "#define TWIN_BITS 14" "#define TWIN_BITS 12" _px_gte "${_px_gte}")
@@ -124,7 +124,8 @@ function(mgs_game_settings tgt)
         -funsigned-char -fcommon -ferror-limit=0
         # Not-yet-typed data is a run of adjacent "int dword_xxx = ...;" that
         # the code indexes as one object: keep zero-valued ones in .data, in
-        # source order (the link keeps unreferenced ones, --no-gc-sections).
+        # source order (the link keeps unreferenced ones, --no-gc-sections;
+        # wasm always gives each symbol its own section).
         -fno-zero-initialized-in-bss)
     if(EMSCRIPTEN)
         target_compile_options(${tgt} PRIVATE -sUSE_SDL=2)
@@ -180,7 +181,7 @@ if(EMSCRIPTEN)
         -sUSE_SDL=2 -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sFULL_ES3=1 -sEMULATE_FUNCTION_POINTER_CASTS=1 -lopenal
         -sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=1048576
         -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=268435456 -sMAXIMUM_MEMORY=4294967296
-        -sSTACK_SIZE=4194304 -sGLOBAL_BASE=2097152 -Wl,--error-limit=0 -Wl,--no-gc-sections -sERROR_ON_UNDEFINED_SYMBOLS=0 -sWARN_ON_UNDEFINED_SYMBOLS=1 -sEXIT_RUNTIME=0 -sFORCE_FILESYSTEM=1
+        -sSTACK_SIZE=4194304 -sGLOBAL_BASE=2097152 -Wl,--error-limit=0 -Wl,--no-gc-sections -lidbfs.js -sERROR_ON_UNDEFINED_SYMBOLS=0 -sWARN_ON_UNDEFINED_SYMBOLS=1 -sEXIT_RUNTIME=0 -sFORCE_FILESYSTEM=1
         -sEXPORTED_RUNTIME_METHODS=FS,callMain -sMODULARIZE=0
         "--shell-file=${CMAKE_SOURCE_DIR}/web/shell.html")
     target_link_options(mgs PRIVATE ${MGS_WASM_LINK})

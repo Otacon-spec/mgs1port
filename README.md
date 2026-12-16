@@ -8,7 +8,7 @@ An open-source PC / WebAssembly port of **Metal Gear Solid: Integral** (PS1), bu
 
 ## Current Status: pre-alpha — boots in-game, not playable yet
 
-> **This is an early work in progress.** The port boots from the disc image to the first gameplay area, but audio works but has only been checked by signal level, not by ear, there is no FMV, no saving, and only the first minutes have been exercised. Expect glitches and crashes. It is published for developers who want to follow or help, not for people who want to play the game.
+> **This is an early work in progress.** The port boots from the disc image to the first gameplay area, but audio works but has only been checked by signal level, not by ear, memory cards are detected but saving and loading are untested, there is no FMV, and only the first minutes have been exercised. Expect glitches and crashes. It is published for developers who want to follow or help, not for people who want to play the game.
 
 - Full **wasm32 / Emscripten** build linking the main executable and all 92 stage overlays.
 - Renders cleanly via PsyCross / WebGL2:
@@ -17,7 +17,7 @@ An open-source PC / WebAssembly port of **Metal Gear Solid: Integral** (PS1), bu
   - `d00a` 3D underwater intro cutscene & skip
   - Opening Codec call (Campbell & Snake portraits + subtitles)
   - `s00a` Dock reached in-game: Snake visible and controllable, Soliton Radar active (only lightly tested).
-- Stage smoke test (debug warp `?args=-warp <stage>`): all 50 story stages (`s00a`–`s20a`) load and run for 15 s without a runtime error (enemies, alert mode, Codec and in-engine cutscenes show up). This only proves they start, not that they can be played through.
+- Stage smoke test (debug warp `?args=-warp <stage>`): all 50 story stages (`s00a`–`s20a`) load and run for 15 s without a runtime error or broken draw list (enemies, alert mode, Codec and in-engine cutscenes show up). This only proves they start, not that they can be played through.
 - All PC-specific changes in `source/` are guarded behind `#ifdef MGS_PC_PORT` so the original PSX decompilation remains 100% byte-identical (`compare.py` 93/93 OK).
 
 ---

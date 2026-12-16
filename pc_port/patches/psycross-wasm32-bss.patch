@@ -74,7 +74,7 @@ index 4337e40..e14fbf0 100644
  }
  
 -#define PSYX_FAR_QUAD_MAX (1 << 18)
-+#define PSYX_FAR_QUAD_MAX (1 << 12)
++#define PSYX_FAR_QUAD_MAX (1 << 8)
  static PsyX_FarQuad s_farQuads[PSYX_FAR_QUAD_MAX];
  static int          s_farQuadCount = 0;
  

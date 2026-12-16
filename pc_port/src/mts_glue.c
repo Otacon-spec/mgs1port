@@ -29,9 +29,17 @@ void mts_pc_after_interrupt(void)
 extern void PsyX_UpdateInput(void);
 extern unsigned char padbuf_800C1480[2][34];
 
+extern void mgs_pc_saves_flush(void);
+
 void mgs_pc_on_vblank(void)
 {
+    static int ticks;
+
     PsyX_UpdateInput();
+    if (++ticks % 300 == 0)
+    {
+        mgs_pc_saves_flush(); /* push the memory card images to IndexedDB */
+    }
     /* Keep Port 1 reported as a connected digital pad even when no key is held,
      * otherwise mts_pad reports the controller unplugged on every key release. */
     if (padbuf_800C1480[0][0] != 0)

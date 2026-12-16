@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 
 #include "mgs_log.h"
 #include "mgs_pc.h"
@@ -32,6 +33,56 @@ static int         s_spu_renderer = 1;
 extern int PsyX_SPUAL_ConfigureRenderer(int renderer, int idealClip, int referenceClip, int referenceDither);
 
 static const char *s_disc = "/disc/mgs1.bin";
+
+/*
+ * Memory cards. PsyCross emulates the BIOS card calls on gamedata/save/N.MCD
+ * (a standard 128 KB card image) but does not create "gamedata". In the
+ * browser that directory is kept in IndexedDB so saves survive a reload.
+ */
+#ifdef __EMSCRIPTEN__
+static volatile int s_saves_ready;
+
+EMSCRIPTEN_KEEPALIVE void mgs_pc_saves_loaded(void)
+{
+    s_saves_ready = 1;
+}
+
+void mgs_pc_saves_flush(void)
+{
+    EM_ASM({
+        if (!Module.mgsSyncing) {
+            Module.mgsSyncing = true;
+            FS.syncfs(false, function (err) { Module.mgsSyncing = false; });
+        }
+    });
+}
+#else
+void mgs_pc_saves_flush(void)
+{
+}
+#endif
+
+static void mgs_pc_saves_init(void)
+{
+#ifdef __EMSCRIPTEN__
+    EM_ASM({
+        try { FS.mkdir('/gamedata'); } catch (e) {}
+        try { FS.mount(IDBFS, {}, '/gamedata'); } catch (e) { console.warn('IDBFS mount failed: ' + e); }
+        FS.syncfs(true, function (err) {
+            if (err) console.warn('save load failed: ' + err);
+            try { FS.mkdir('/gamedata/save'); } catch (e) {}
+            Module._mgs_pc_saves_loaded();
+        });
+    });
+    while (!s_saves_ready)
+    {
+        emscripten_sleep(10);
+    }
+#else
+    mkdir("gamedata", 0755);
+    mkdir("gamedata/save", 0755);
+#endif
+}
 
 int main(int argc, char **argv)
 {
@@ -78,6 +129,7 @@ int main(int argc, char **argv)
     {
         mgs_pc_stream_audio = 0;
     }
+    mgs_pc_saves_init();
     MGS_LOG("entering game main()");
     mgs_game_main();
     MGS_WARN("game main() returned");
