@@ -119,15 +119,27 @@ static void mgs_pc_debug_warp(void)
 int g_mgs_debug_pos;
 extern SVECTOR GM_PlayerPosition;
 
-/* Debug: -god keeps the life bar full and the stealth camouflage on, so a
-   scripted run gets past the guards. */
+/* Debug: -god keeps the life bar full (and with CLI -god also stealth on,
+   so a scripted run gets past the guards). From the Dev Menu, God HP and
+   Stealth Camo are toggled independently. */
 int g_mgs_debug_god;
+int g_mgs_debug_stealth;
 extern short linkvarbuf[];
 
 EMSCRIPTEN_KEEPALIVE void mgs_pc_dev_set_god(int on)
 {
     g_mgs_debug_god = on ? 1 : 0;
-    printf("[MGS] Dev God Mode + Stealth: %s\n", g_mgs_debug_god ? "ON" : "OFF");
+    printf("[MGS] Dev God Mode (HP): %s\n", g_mgs_debug_god ? "ON" : "OFF");
+}
+
+EMSCRIPTEN_KEEPALIVE void mgs_pc_dev_set_stealth(int on)
+{
+    g_mgs_debug_stealth = on ? 1 : 0;
+    if (!g_mgs_debug_stealth && linkvarbuf[15] == 10)
+    {
+        linkvarbuf[15] = -1; /* unequip IT_Stealth so Snake is visible again */
+    }
+    printf("[MGS] Dev Stealth Camo: %s\n", g_mgs_debug_stealth ? "ON" : "OFF");
 }
 
 void mgs_pc_present(void)
@@ -136,6 +148,9 @@ void mgs_pc_present(void)
     if (g_mgs_debug_god)
     {
         linkvarbuf[11] = linkvarbuf[12]; /* GM_SnakeCurrentHealth = GM_SnakeMaxHealth */
+    }
+    if (g_mgs_debug_stealth)
+    {
         linkvarbuf[47] = 1;              /* GM_Items[IT_Stealth]: own the stealth camouflage... */
         linkvarbuf[15] = 10;             /* GM_CurrentItemId = IT_Stealth: ...and wear it */
     }

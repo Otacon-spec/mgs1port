@@ -32,6 +32,7 @@ extern int         g_mgs_warp2_frame;
 extern int         g_mgs_debug_movie;
 extern int         g_mgs_debug_pos;
 extern int         g_mgs_debug_god;
+extern int         g_mgs_debug_stealth;
 
 /* 1: play streamed audio (demo soundtracks, voices, Codec) through the sound
    driver; 0 (-stream 0): skip it, as the port did before the SPU interrupt was
@@ -149,6 +150,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "-god"))
         {
             g_mgs_debug_god = 1;
+            g_mgs_debug_stealth = 1;
         }
         else if (!strcmp(argv[i], "-warp2") && i + 1 < argc)
         {
