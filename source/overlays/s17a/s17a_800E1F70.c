@@ -54,6 +54,40 @@ typedef struct _LaserWork
 
 /* data supplied by the overlay data image */
 u_short        s17a_800C537C[ 2 ] = { 0x5E8B, 0x3223 };
+#ifdef MGS_PC_PORT
+struct
+{
+    DG_DEF def;
+    DG_MDL model[ 1 ];
+} s17a_800C5380 = {
+    {
+        1,                                  /* n_visible */
+        1,                                  /* n_models */
+        { -32000, -32000, -32000 },         /* min */
+        {  32000,  32000,  32000 },         /* max */
+    },
+    {
+        {
+            0x403,                      /* flags */
+            56,                         /* n_faces */
+            { -32000, -32000, -32000 }, /* min */
+            {  32000,  32000,  32000 }, /* max */
+            { 0, 0, 0 },                /* pos */
+            -1,                         /* parent */
+            -1,                         /* extend */
+            72,                         /* n_verts */
+            NULL,                       /* vertices */
+            NULL,                       /* vindices */
+            8,                          /* n_normals */
+            NULL,                       /* normals */
+            NULL,                       /* nindices */
+            NULL,                       /* texcoords */
+            NULL,                       /* materials */
+            0                           /* padding */
+        }
+    }
+};
+#else
 DG_DEF s17a_800C5380 = {
     1,                                  /* n_visible */
     1,                                  /* n_models */
@@ -80,6 +114,7 @@ DG_DEF s17a_800C5380 = {
         }
     }
 };
+#endif
 SVECTOR        s17a_800C53F8 = { 0, -20000, 0 };
 extern SVECTOR        s17a_800C5400;
 extern SVECTOR        s17a_800C5408;

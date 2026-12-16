@@ -89,6 +89,21 @@ if(EMSCRIPTEN)
         _px_ren "${_px_ren}")
     file(WRITE "${PSYCROSS_PATCHED}/src/render/PsyX_render.cpp" "${_px_ren}")
 
+    # On PSX GTE hardware, COP2 data registers 8..11 (IR0..IR3) are 16-bit signed
+    # and register 7 (OTZ) is 16-bit unsigned, while PsyCross stores them in 32-bit
+    # int fields (psxCP2Data). Sign-extend IR0..IR3 and zero-extend OTZ in MTC2/MTC2_S
+    # so `lhu + mtc2` patterns (e.g. searchli.c's gte_ld_intpol_sv1_xz) match PS1.
+    file(READ "${PSYCROSS_DIR}/src/psx/inline_c.c" _px_inl)
+    string(REPLACE
+        "void MTC2(unsigned int value, int reg) {\n\tswitch (reg) {\n\tcase 15:"
+        "void MTC2(unsigned int value, int reg) {\n\tswitch (reg) {\n\tcase 7:\n\t\tvalue = (unsigned int)(unsigned short)value;\n\t\tbreak;\n\tcase 8:\n\tcase 9:\n\tcase 10:\n\tcase 11:\n\t\tvalue = (unsigned int)(int)(short)value;\n\t\tbreak;\n\tcase 15:"
+        _px_inl "${_px_inl}")
+    string(REPLACE
+        "void MTC2_S(int value, int reg) {\n\tswitch (reg) {\n\tcase 15:"
+        "void MTC2_S(int value, int reg) {\n\tswitch (reg) {\n\tcase 7:\n\t\tvalue = (int)(unsigned short)value;\n\t\tbreak;\n\tcase 8:\n\tcase 9:\n\tcase 10:\n\tcase 11:\n\t\tvalue = (int)(short)value;\n\t\tbreak;\n\tcase 15:"
+        _px_inl "${_px_inl}")
+    file(WRITE "${PSYCROSS_PATCHED}/src/psx/inline_c.c" "${_px_inl}")
+
     file(GLOB_RECURSE PSYCROSS_SRCS "${PSYCROSS_DIR}/src/*.c" "${PSYCROSS_DIR}/src/*.cpp")
     list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "/tests/")
     list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "PsyX_SPUAL\\.cpp$")
@@ -97,7 +112,8 @@ if(EMSCRIPTEN)
     list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "/src/gte/PsyX_GTE\\.cpp$")
     list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "/src/audio/PsyX_audio\\.cpp$")
     list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "/src/render/PsyX_render\\.cpp$")
-    list(APPEND PSYCROSS_SRCS "${PSYCROSS_PATCHED}/src/gpu/PsyX_GPU.cpp" "${PSYCROSS_PATCHED}/src/gte/PsyX_GTE.cpp" "${PSYCROSS_PATCHED}/src/audio/PsyX_audio.cpp" "${PSYCROSS_PATCHED}/src/render/PsyX_render.cpp")
+    list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "/src/psx/inline_c\\.c$")
+    list(APPEND PSYCROSS_SRCS "${PSYCROSS_PATCHED}/src/gpu/PsyX_GPU.cpp" "${PSYCROSS_PATCHED}/src/gte/PsyX_GTE.cpp" "${PSYCROSS_PATCHED}/src/audio/PsyX_audio.cpp" "${PSYCROSS_PATCHED}/src/render/PsyX_render.cpp" "${PSYCROSS_PATCHED}/src/psx/inline_c.c")
     add_library(psycross_static STATIC ${PSYCROSS_SRCS})
     target_include_directories(psycross_static BEFORE PUBLIC "${CMAKE_SOURCE_DIR}/include/psycross_first" "${PSYCROSS_PATCHED}/include")
     target_include_directories(psycross_static PUBLIC "${PSYCROSS_DIR}/include" "${PSYCROSS_DIR}/include/PsyX")

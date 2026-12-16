@@ -111,9 +111,13 @@ def translate(name, args, asm, ops_spec):
     nout = len(outs)
 
     def opval(i):
+        if i >= nout:
+            return '((uint32_t)_op%d)' % i
         return '((uint32_t)(uintptr_t)(%s))' % operands[i][1]
 
     def opaddr(i):
+        if i >= nout:
+            return '((char *)_op%d)' % i
         return '((char *)(uintptr_t)(%s))' % operands[i][1]
 
     def src(tok):
@@ -196,9 +200,11 @@ def translate(name, args, asm, ops_spec):
         else:
             raise ValueError('%s: unsupported %r' % (name, ins_txt))
     body = ' '.join(s for s in stmts if s)
+    in_decls = ''.join('uintptr_t _op%d = (uintptr_t)(%s); ' % (i, operands[i][1])
+                       for i in range(nout, len(operands)))
     for r in sorted(set(int(x) for x in re.findall(r'_r(\d+)', body))):
         used.add(r)
-    decl = ('uint32_t %s; ' % ', '.join('_r%d' % r for r in sorted(used))) if used else ''
+    decl = in_decls + (('uint32_t %s; ' % ', '.join('_r%d' % r for r in sorted(used))) if used else '')
     # Pure output macros (single output, no other effects) are used as
     # statements in MGS, so do/while is fine everywhere.
     return '#define %s%s do { %s%s } while (0)' % (name, args or '', decl, body)

@@ -26,6 +26,40 @@ typedef struct _MgrexLzr
 } MgrexLzr;                             /* 0x954 */
 
 /* model of the REX laser; the mesh pointers are set from the work */
+#ifdef MGS_PC_PORT
+struct
+{
+    DG_DEF def;
+    DG_MDL model[ 1 ];
+} s17a_800C365C = {
+    {
+        1,                                  /* n_visible */
+        1,                                  /* n_models */
+        { -32000, -32000, -32000 },         /* min */
+        {  32000,  32000,  32000 },         /* max */
+    },
+    {
+        {
+            0x403,                      /* flags */
+            56,                         /* n_faces */
+            { -32000, -32000, -32000 }, /* min */
+            {  32000,  32000,  32000 }, /* max */
+            { 0, 0, 0 },                /* pos */
+            -1,                         /* parent */
+            -1,                         /* extend */
+            72,                         /* n_verts */
+            NULL,                       /* vertices */
+            NULL,                       /* vindices */
+            8,                          /* n_normals */
+            NULL,                       /* normals */
+            NULL,                       /* nindices */
+            NULL,                       /* texcoords */
+            NULL,                       /* materials */
+            0                           /* padding */
+        }
+    }
+};
+#else
 DG_DEF s17a_800C365C = {
     1,                                  /* n_visible */
     1,                                  /* n_models */
@@ -52,6 +86,7 @@ DG_DEF s17a_800C365C = {
         }
     }
 };
+#endif
 
 void  s17a_800D6824( MgrexLzr *lpAct );
 void  s17a_800D6A2C( MgrexLzr *lpAct );

@@ -154,9 +154,22 @@ void mgs_pc_on_vblank(void)
 
 #include "linkvar.h"
 
+extern short gGcl_vars_800B3CC8[];
+
 /* For the debug stage warp in present.c. */
 void mgs_pc_set_stage_flags(int code)
 {
     GM_PreviousStageFlag = GM_CurrentStageFlag;
     GM_CurrentStageFlag = code;
+    /* Warping directly to s01a (Heliport gameplay; opening cutscene is d01a):
+     * ensure story progress >= 18 and clear the post-torture return flag so
+     * guards, radar, and both oval searchlights spawn immediately. */
+    if (code == 0x46bb)
+    {
+        if (gGcl_vars_800B3CC8[5] < 18)
+        {
+            gGcl_vars_800B3CC8[5] = 18;
+        }
+        ((unsigned char *)gGcl_vars_800B3CC8)[0x6e] &= (unsigned char)~0x20;
+    }
 }

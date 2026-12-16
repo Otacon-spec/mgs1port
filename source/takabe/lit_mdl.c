@@ -45,6 +45,43 @@ typedef struct _Work
 
 #define EXEC_LEVEL GV_ACTOR_AFTER2
 
+#ifdef MGS_PC_PORT
+/* Clang discards excess initializers on DG_DEF's zero-length model[0] array;
+ * wrap DG_DEF + DG_MDL[1] explicitly so memcpy(..., sizeof(DG_DEF)+sizeof(DG_MDL))
+ * copies the full 36-quad searchlight cone mesh. */
+struct
+{
+    DG_DEF def;
+    DG_MDL model[1];
+} litmdl_dg_def = {
+    {
+        1,                          // n_visible
+        1,                          // n_models
+        { -32000, -32000, -32000 }, // min
+        {  32000,  32000,  32000 }, // max
+    },
+    {                               // model[]
+        {
+            1027,               // flags
+            36,                 // n_faces
+            { -32000, -32000, -32000 }, // min
+            {  32000,  32000,  32000 }, // max
+            { 0, 0, 0 },        // pos
+            -1,                 // parent
+            -1,                 // extend
+            49,                 // n_verts
+            NULL,               // vertices
+            NULL,               // vindices
+            6,                  // n_normals
+            NULL,               // normals
+            NULL,               // nindices
+            NULL,               // texcoords
+            NULL,               // materials
+            0                   // padding
+        }
+    }
+};
+#else
 DG_DEF litmdl_dg_def = {
     1,                          // n_visible
     1,                          // n_models
@@ -71,6 +108,7 @@ DG_DEF litmdl_dg_def = {
         }
     }
 };
+#endif
 
 extern DG_CHANL DG_Chanls[3];
 

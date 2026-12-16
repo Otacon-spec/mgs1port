@@ -6,111 +6,111 @@
 
 /* from include/inline_n.h */
 #undef gte_ldv0
-#define gte_ldv0( r0 ) do { MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))), 0); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))), 1); } while (0)
+#define gte_ldv0( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2((*(uint32_t *)(((char *)_op0) + (0))), 0); MTC2((*(uint32_t *)(((char *)_op0) + (4))), 1); } while (0)
 #undef gte_ldv1
-#define gte_ldv1( r0 ) do { MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))), 2); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))), 3); } while (0)
+#define gte_ldv1( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2((*(uint32_t *)(((char *)_op0) + (0))), 2); MTC2((*(uint32_t *)(((char *)_op0) + (4))), 3); } while (0)
 #undef gte_ldv2
-#define gte_ldv2( r0 ) do { MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))), 4); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))), 5); } while (0)
+#define gte_ldv2( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2((*(uint32_t *)(((char *)_op0) + (0))), 4); MTC2((*(uint32_t *)(((char *)_op0) + (4))), 5); } while (0)
 #undef gte_ldv3
-#define gte_ldv3( r0, r1, r2 ) do { MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))), 0); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))), 1); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r1)) + (0))), 2); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r1)) + (4))), 3); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r2)) + (0))), 4); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r2)) + (4))), 5); } while (0)
+#define gte_ldv3( r0, r1, r2 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); uintptr_t _op2 = (uintptr_t)(r2); MTC2((*(uint32_t *)(((char *)_op0) + (0))), 0); MTC2((*(uint32_t *)(((char *)_op0) + (4))), 1); MTC2((*(uint32_t *)(((char *)_op1) + (0))), 2); MTC2((*(uint32_t *)(((char *)_op1) + (4))), 3); MTC2((*(uint32_t *)(((char *)_op2) + (0))), 4); MTC2((*(uint32_t *)(((char *)_op2) + (4))), 5); } while (0)
 #undef gte_ldv3c
-#define gte_ldv3c( r0 ) do { MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))), 0); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))), 1); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))), 2); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (12))), 3); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (16))), 4); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (20))), 5); } while (0)
+#define gte_ldv3c( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2((*(uint32_t *)(((char *)_op0) + (0))), 0); MTC2((*(uint32_t *)(((char *)_op0) + (4))), 1); MTC2((*(uint32_t *)(((char *)_op0) + (8))), 2); MTC2((*(uint32_t *)(((char *)_op0) + (12))), 3); MTC2((*(uint32_t *)(((char *)_op0) + (16))), 4); MTC2((*(uint32_t *)(((char *)_op0) + (20))), 5); } while (0)
 #undef gte_ldv3c_vertc
-#define gte_ldv3c_vertc( r0 ) do { MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))), 0); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))), 1); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (12))), 2); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (16))), 3); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (24))), 4); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (28))), 5); } while (0)
+#define gte_ldv3c_vertc( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2((*(uint32_t *)(((char *)_op0) + (0))), 0); MTC2((*(uint32_t *)(((char *)_op0) + (4))), 1); MTC2((*(uint32_t *)(((char *)_op0) + (12))), 2); MTC2((*(uint32_t *)(((char *)_op0) + (16))), 3); MTC2((*(uint32_t *)(((char *)_op0) + (24))), 4); MTC2((*(uint32_t *)(((char *)_op0) + (28))), 5); } while (0)
 #undef gte_ldv01
-#define gte_ldv01( r0, r1 ) do { MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))), 0); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))), 1); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r1)) + (0))), 2); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r1)) + (4))), 3); } while (0)
+#define gte_ldv01( r0, r1 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); MTC2((*(uint32_t *)(((char *)_op0) + (0))), 0); MTC2((*(uint32_t *)(((char *)_op0) + (4))), 1); MTC2((*(uint32_t *)(((char *)_op1) + (0))), 2); MTC2((*(uint32_t *)(((char *)_op1) + (4))), 3); } while (0)
 #undef gte_ldv01c
-#define gte_ldv01c( r0 ) do { MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))), 0); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))), 1); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))), 2); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (12))), 3); } while (0)
+#define gte_ldv01c( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2((*(uint32_t *)(((char *)_op0) + (0))), 0); MTC2((*(uint32_t *)(((char *)_op0) + (4))), 1); MTC2((*(uint32_t *)(((char *)_op0) + (8))), 2); MTC2((*(uint32_t *)(((char *)_op0) + (12))), 3); } while (0)
 #undef gte_ldrgb
-#define gte_ldrgb( r0 ) do { MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))), 6); } while (0)
+#define gte_ldrgb( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2((*(uint32_t *)(((char *)_op0) + (0))), 6); } while (0)
 #undef gte_ldrgb3
-#define gte_ldrgb3( r0, r1, r2 ) do { MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))), 20); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r1)) + (0))), 21); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r2)) + (0))), 22); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r2)) + (0))), 6); } while (0)
+#define gte_ldrgb3( r0, r1, r2 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); uintptr_t _op2 = (uintptr_t)(r2); MTC2((*(uint32_t *)(((char *)_op0) + (0))), 20); MTC2((*(uint32_t *)(((char *)_op1) + (0))), 21); MTC2((*(uint32_t *)(((char *)_op2) + (0))), 22); MTC2((*(uint32_t *)(((char *)_op2) + (0))), 6); } while (0)
 #undef gte_ldrgb3c
-#define gte_ldrgb3c( r0 ) do { MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))), 20); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))), 21); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))), 22); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))), 6); } while (0)
+#define gte_ldrgb3c( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2((*(uint32_t *)(((char *)_op0) + (0))), 20); MTC2((*(uint32_t *)(((char *)_op0) + (4))), 21); MTC2((*(uint32_t *)(((char *)_op0) + (8))), 22); MTC2((*(uint32_t *)(((char *)_op0) + (8))), 6); } while (0)
 #undef gte_ldlv0
-#define gte_ldlv0( r0 ) do { uint32_t _r12, _r13; _r13 = (uint32_t)(*(uint16_t *)(((char *)(uintptr_t)(r0)) + (4))); _r12 = (uint32_t)(*(uint16_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (_r13 << 16); _r12 = (_r12 | _r13); MTC2(_r12, 0); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))), 1); } while (0)
+#define gte_ldlv0( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13; _r13 = (uint32_t)(*(uint16_t *)(((char *)_op0) + (4))); _r12 = (uint32_t)(*(uint16_t *)(((char *)_op0) + (0))); _r13 = (_r13 << 16); _r12 = (_r12 | _r13); MTC2(_r12, 0); MTC2((*(uint32_t *)(((char *)_op0) + (8))), 1); } while (0)
 #undef gte_ldlvl
-#define gte_ldlvl( r0 ) do { MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))), 9); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))), 10); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))), 11); } while (0)
+#define gte_ldlvl( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2((*(uint32_t *)(((char *)_op0) + (0))), 9); MTC2((*(uint32_t *)(((char *)_op0) + (4))), 10); MTC2((*(uint32_t *)(((char *)_op0) + (8))), 11); } while (0)
 #undef gte_ldsv
-#define gte_ldsv( r0 ) do { uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(*(uint16_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(*(uint16_t *)(((char *)(uintptr_t)(r0)) + (2))); _r14 = (uint32_t)(*(uint16_t *)(((char *)(uintptr_t)(r0)) + (4))); MTC2(_r12, 9); MTC2(_r13, 10); MTC2(_r14, 11); } while (0)
+#define gte_ldsv( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(*(uint16_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(*(uint16_t *)(((char *)_op0) + (2))); _r14 = (uint32_t)(*(uint16_t *)(((char *)_op0) + (4))); MTC2(_r12, 9); MTC2(_r13, 10); MTC2(_r14, 11); } while (0)
 #undef gte_ldbv
-#define gte_ldbv( r0 ) do { uint32_t _r12, _r13; _r12 = (uint32_t)(*(uint8_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(*(uint8_t *)(((char *)(uintptr_t)(r0)) + (1))); MTC2(_r12, 9); MTC2(_r13, 10); } while (0)
+#define gte_ldbv( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13; _r12 = (uint32_t)(*(uint8_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(*(uint8_t *)(((char *)_op0) + (1))); MTC2(_r12, 9); MTC2(_r13, 10); } while (0)
 #undef gte_ldcv
-#define gte_ldcv( r0 ) do { uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(*(uint8_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(*(uint8_t *)(((char *)(uintptr_t)(r0)) + (1))); _r14 = (uint32_t)(*(uint8_t *)(((char *)(uintptr_t)(r0)) + (2))); MTC2(_r12, 9); MTC2(_r13, 10); MTC2(_r14, 11); } while (0)
+#define gte_ldcv( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(*(uint8_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(*(uint8_t *)(((char *)_op0) + (1))); _r14 = (uint32_t)(*(uint8_t *)(((char *)_op0) + (2))); MTC2(_r12, 9); MTC2(_r13, 10); MTC2(_r14, 11); } while (0)
 #undef gte_ldclmv
-#define gte_ldclmv( r0 ) do { uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(*(uint16_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(*(uint16_t *)(((char *)(uintptr_t)(r0)) + (6))); _r14 = (uint32_t)(*(uint16_t *)(((char *)(uintptr_t)(r0)) + (12))); MTC2(_r12, 9); MTC2(_r13, 10); MTC2(_r14, 11); } while (0)
+#define gte_ldclmv( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(*(uint16_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(*(uint16_t *)(((char *)_op0) + (6))); _r14 = (uint32_t)(*(uint16_t *)(((char *)_op0) + (12))); MTC2(_r12, 9); MTC2(_r13, 10); MTC2(_r14, 11); } while (0)
 #undef gte_lddp
-#define gte_lddp( r0 ) do { MTC2(((uint32_t)(uintptr_t)(r0)), 8); } while (0)
+#define gte_lddp( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2(((uint32_t)_op0), 8); } while (0)
 #undef gte_ldsxy0
-#define gte_ldsxy0( r0 ) do { MTC2(((uint32_t)(uintptr_t)(r0)), 12); } while (0)
+#define gte_ldsxy0( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2(((uint32_t)_op0), 12); } while (0)
 #undef gte_ldsxy1
-#define gte_ldsxy1( r0 ) do { MTC2(((uint32_t)(uintptr_t)(r0)), 13); } while (0)
+#define gte_ldsxy1( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2(((uint32_t)_op0), 13); } while (0)
 #undef gte_ldsxy2
-#define gte_ldsxy2( r0 ) do { MTC2(((uint32_t)(uintptr_t)(r0)), 14); } while (0)
+#define gte_ldsxy2( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2(((uint32_t)_op0), 14); } while (0)
 #undef gte_ldsxy3
-#define gte_ldsxy3( r0, r1, r2 ) do { MTC2(((uint32_t)(uintptr_t)(r0)), 12); MTC2(((uint32_t)(uintptr_t)(r2)), 14); MTC2(((uint32_t)(uintptr_t)(r1)), 13); } while (0)
+#define gte_ldsxy3( r0, r1, r2 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); uintptr_t _op2 = (uintptr_t)(r2); MTC2(((uint32_t)_op0), 12); MTC2(((uint32_t)_op2), 14); MTC2(((uint32_t)_op1), 13); } while (0)
 #undef gte_ldsxy3c
-#define gte_ldsxy3c( r0 ) do { MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))), 12); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))), 13); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))), 14); } while (0)
+#define gte_ldsxy3c( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2((*(uint32_t *)(((char *)_op0) + (0))), 12); MTC2((*(uint32_t *)(((char *)_op0) + (4))), 13); MTC2((*(uint32_t *)(((char *)_op0) + (8))), 14); } while (0)
 #undef gte_ldsz3
-#define gte_ldsz3( r0, r1, r2 ) do { MTC2(((uint32_t)(uintptr_t)(r0)), 17); MTC2(((uint32_t)(uintptr_t)(r1)), 18); MTC2(((uint32_t)(uintptr_t)(r2)), 19); } while (0)
+#define gte_ldsz3( r0, r1, r2 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); uintptr_t _op2 = (uintptr_t)(r2); MTC2(((uint32_t)_op0), 17); MTC2(((uint32_t)_op1), 18); MTC2(((uint32_t)_op2), 19); } while (0)
 #undef gte_ldsz4
-#define gte_ldsz4( r0, r1, r2, r3 ) do { MTC2(((uint32_t)(uintptr_t)(r0)), 16); MTC2(((uint32_t)(uintptr_t)(r1)), 17); MTC2(((uint32_t)(uintptr_t)(r2)), 18); MTC2(((uint32_t)(uintptr_t)(r3)), 19); } while (0)
+#define gte_ldsz4( r0, r1, r2, r3 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); uintptr_t _op2 = (uintptr_t)(r2); uintptr_t _op3 = (uintptr_t)(r3); MTC2(((uint32_t)_op0), 16); MTC2(((uint32_t)_op1), 17); MTC2(((uint32_t)_op2), 18); MTC2(((uint32_t)_op3), 19); } while (0)
 #undef gte_ldopv1
-#define gte_ldopv1( r0 ) do { uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))); CTC2(_r12, 0); _r14 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))); CTC2(_r13, 2); CTC2(_r14, 4); } while (0)
+#define gte_ldopv1( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (4))); CTC2(_r12, 0); _r14 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (8))); CTC2(_r13, 2); CTC2(_r14, 4); } while (0)
 #undef gte_ldopv2
-#define gte_ldopv2( r0 ) do { MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))), 11); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))), 9); MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))), 10); } while (0)
+#define gte_ldopv2( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2((*(uint32_t *)(((char *)_op0) + (8))), 11); MTC2((*(uint32_t *)(((char *)_op0) + (0))), 9); MTC2((*(uint32_t *)(((char *)_op0) + (4))), 10); } while (0)
 #undef gte_ldlzc
-#define gte_ldlzc( r0 ) do { MTC2(((uint32_t)(uintptr_t)(r0)), 30); } while (0)
+#define gte_ldlzc( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2(((uint32_t)_op0), 30); } while (0)
 #undef gte_SetRGBcd
-#define gte_SetRGBcd( r0 ) do { MTC2((*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))), 6); } while (0)
+#define gte_SetRGBcd( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2((*(uint32_t *)(((char *)_op0) + (0))), 6); } while (0)
 #undef gte_ldbkdir
-#define gte_ldbkdir( r0, r1, r2 ) do { CTC2(((uint32_t)(uintptr_t)(r0)), 13); CTC2(((uint32_t)(uintptr_t)(r1)), 14); CTC2(((uint32_t)(uintptr_t)(r2)), 15); } while (0)
+#define gte_ldbkdir( r0, r1, r2 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); uintptr_t _op2 = (uintptr_t)(r2); CTC2(((uint32_t)_op0), 13); CTC2(((uint32_t)_op1), 14); CTC2(((uint32_t)_op2), 15); } while (0)
 #undef gte_SetBackColor
-#define gte_SetBackColor( r0, r1, r2 ) do { uint32_t _r12, _r13, _r14; _r12 = (((uint32_t)(uintptr_t)(r0)) << 4); _r13 = (((uint32_t)(uintptr_t)(r1)) << 4); _r14 = (((uint32_t)(uintptr_t)(r2)) << 4); CTC2(_r12, 13); CTC2(_r13, 14); CTC2(_r14, 15); } while (0)
+#define gte_SetBackColor( r0, r1, r2 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); uintptr_t _op2 = (uintptr_t)(r2); uint32_t _r12, _r13, _r14; _r12 = (((uint32_t)_op0) << 4); _r13 = (((uint32_t)_op1) << 4); _r14 = (((uint32_t)_op2) << 4); CTC2(_r12, 13); CTC2(_r13, 14); CTC2(_r14, 15); } while (0)
 #undef gte_ldfcdir
-#define gte_ldfcdir( r0, r1, r2 ) do { CTC2(((uint32_t)(uintptr_t)(r0)), 21); CTC2(((uint32_t)(uintptr_t)(r1)), 22); CTC2(((uint32_t)(uintptr_t)(r2)), 23); } while (0)
+#define gte_ldfcdir( r0, r1, r2 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); uintptr_t _op2 = (uintptr_t)(r2); CTC2(((uint32_t)_op0), 21); CTC2(((uint32_t)_op1), 22); CTC2(((uint32_t)_op2), 23); } while (0)
 #undef gte_SetFarColor
-#define gte_SetFarColor( r0, r1, r2 ) do { uint32_t _r12, _r13, _r14; _r12 = (((uint32_t)(uintptr_t)(r0)) << 4); _r13 = (((uint32_t)(uintptr_t)(r1)) << 4); _r14 = (((uint32_t)(uintptr_t)(r2)) << 4); CTC2(_r12, 21); CTC2(_r13, 22); CTC2(_r14, 23); } while (0)
+#define gte_SetFarColor( r0, r1, r2 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); uintptr_t _op2 = (uintptr_t)(r2); uint32_t _r12, _r13, _r14; _r12 = (((uint32_t)_op0) << 4); _r13 = (((uint32_t)_op1) << 4); _r14 = (((uint32_t)_op2) << 4); CTC2(_r12, 21); CTC2(_r13, 22); CTC2(_r14, 23); } while (0)
 #undef gte_SetGeomOffset
-#define gte_SetGeomOffset( r0, r1 ) do { uint32_t _r12, _r13; _r12 = (((uint32_t)(uintptr_t)(r0)) << 16); _r13 = (((uint32_t)(uintptr_t)(r1)) << 16); CTC2(_r12, 24); CTC2(_r13, 25); } while (0)
+#define gte_SetGeomOffset( r0, r1 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); uint32_t _r12, _r13; _r12 = (((uint32_t)_op0) << 16); _r13 = (((uint32_t)_op1) << 16); CTC2(_r12, 24); CTC2(_r13, 25); } while (0)
 #undef gte_SetGeomScreen
-#define gte_SetGeomScreen( r0 ) do { CTC2(((uint32_t)(uintptr_t)(r0)), 26); } while (0)
+#define gte_SetGeomScreen( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); CTC2(((uint32_t)_op0), 26); } while (0)
 #undef gte_ldsvrtrow0
-#define gte_ldsvrtrow0( r0 ) do { uint32_t _r12, _r13; _r12 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))); CTC2(_r12, 0); CTC2(_r13, 1); } while (0)
+#define gte_ldsvrtrow0( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13; _r12 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (4))); CTC2(_r12, 0); CTC2(_r13, 1); } while (0)
 #undef gte_SetRotMatrix
-#define gte_SetRotMatrix( r0 ) do { uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))); CTC2(_r12, 0); CTC2(_r13, 1); _r12 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))); _r13 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (12))); _r14 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (16))); CTC2(_r12, 2); CTC2(_r13, 3); CTC2(_r14, 4); } while (0)
+#define gte_SetRotMatrix( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (4))); CTC2(_r12, 0); CTC2(_r13, 1); _r12 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (8))); _r13 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (12))); _r14 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (16))); CTC2(_r12, 2); CTC2(_r13, 3); CTC2(_r14, 4); } while (0)
 #undef gte_ldsvllrow0
-#define gte_ldsvllrow0( r0 ) do { uint32_t _r12, _r13; _r12 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))); CTC2(_r12, 8); CTC2(_r13, 9); } while (0)
+#define gte_ldsvllrow0( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13; _r12 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (4))); CTC2(_r12, 8); CTC2(_r13, 9); } while (0)
 #undef gte_SetLightMatrix
-#define gte_SetLightMatrix( r0 ) do { uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))); CTC2(_r12, 8); CTC2(_r13, 9); _r12 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))); _r13 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (12))); _r14 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (16))); CTC2(_r12, 10); CTC2(_r13, 11); CTC2(_r14, 12); } while (0)
+#define gte_SetLightMatrix( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (4))); CTC2(_r12, 8); CTC2(_r13, 9); _r12 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (8))); _r13 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (12))); _r14 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (16))); CTC2(_r12, 10); CTC2(_r13, 11); CTC2(_r14, 12); } while (0)
 #undef gte_ldsvlcrow0
-#define gte_ldsvlcrow0( r0 ) do { uint32_t _r12, _r13; _r12 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))); CTC2(_r12, 16); CTC2(_r13, 17); } while (0)
+#define gte_ldsvlcrow0( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13; _r12 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (4))); CTC2(_r12, 16); CTC2(_r13, 17); } while (0)
 #undef gte_SetColorMatrix
-#define gte_SetColorMatrix( r0 ) do { uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))); CTC2(_r12, 16); CTC2(_r13, 17); _r12 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))); _r13 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (12))); _r14 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (16))); CTC2(_r12, 18); CTC2(_r13, 19); CTC2(_r14, 20); } while (0)
+#define gte_SetColorMatrix( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (4))); CTC2(_r12, 16); CTC2(_r13, 17); _r12 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (8))); _r13 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (12))); _r14 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (16))); CTC2(_r12, 18); CTC2(_r13, 19); CTC2(_r14, 20); } while (0)
 #undef gte_SetTransMatrix
-#define gte_SetTransMatrix( r0 ) do { uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (20))); _r13 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (24))); CTC2(_r12, 5); _r14 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (28))); CTC2(_r13, 6); CTC2(_r14, 7); } while (0)
+#define gte_SetTransMatrix( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (20))); _r13 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (24))); CTC2(_r12, 5); _r14 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (28))); CTC2(_r13, 6); CTC2(_r14, 7); } while (0)
 #undef gte_ldtr
-#define gte_ldtr( r0, r1, r2 ) do { CTC2(((uint32_t)(uintptr_t)(r0)), 5); CTC2(((uint32_t)(uintptr_t)(r1)), 6); CTC2(((uint32_t)(uintptr_t)(r2)), 7); } while (0)
+#define gte_ldtr( r0, r1, r2 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); uintptr_t _op2 = (uintptr_t)(r2); CTC2(((uint32_t)_op0), 5); CTC2(((uint32_t)_op1), 6); CTC2(((uint32_t)_op2), 7); } while (0)
 #undef gte_SetTransVector
-#define gte_SetTransVector( r0 ) do { uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))); _r14 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))); CTC2(_r12, 5); CTC2(_r13, 6); CTC2(_r14, 7); } while (0)
+#define gte_SetTransVector( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (4))); _r14 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (8))); CTC2(_r12, 5); CTC2(_r13, 6); CTC2(_r14, 7); } while (0)
 #undef gte_ld_intpol_uv0
-#define gte_ld_intpol_uv0( r0 ) do { uint32_t _r12, _r13; _r12 = (uint32_t)(*(uint8_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(*(uint8_t *)(((char *)(uintptr_t)(r0)) + (1))); CTC2(_r12, 21); CTC2(_r13, 22); } while (0)
+#define gte_ld_intpol_uv0( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13; _r12 = (uint32_t)(*(uint8_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(*(uint8_t *)(((char *)_op0) + (1))); CTC2(_r12, 21); CTC2(_r13, 22); } while (0)
 #undef gte_ld_intpol_uv1
-#define gte_ld_intpol_uv1( r0 ) do { uint32_t _r12, _r13; _r12 = (uint32_t)(*(uint8_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(*(uint8_t *)(((char *)(uintptr_t)(r0)) + (1))); MTC2(_r12, 9); MTC2(_r13, 10); } while (0)
+#define gte_ld_intpol_uv1( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13; _r12 = (uint32_t)(*(uint8_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(*(uint8_t *)(((char *)_op0) + (1))); MTC2(_r12, 9); MTC2(_r13, 10); } while (0)
 #undef gte_ld_intpol_bv0
-#define gte_ld_intpol_bv0( r0 ) do { uint32_t _r12, _r13; _r12 = (uint32_t)(*(uint8_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(*(uint8_t *)(((char *)(uintptr_t)(r0)) + (1))); CTC2(_r12, 21); CTC2(_r13, 22); } while (0)
+#define gte_ld_intpol_bv0( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13; _r12 = (uint32_t)(*(uint8_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(*(uint8_t *)(((char *)_op0) + (1))); CTC2(_r12, 21); CTC2(_r13, 22); } while (0)
 #undef gte_ld_intpol_bv1
-#define gte_ld_intpol_bv1( r0 ) do { uint32_t _r12, _r13; _r12 = (uint32_t)(*(uint8_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(*(uint8_t *)(((char *)(uintptr_t)(r0)) + (1))); MTC2(_r12, 9); MTC2(_r13, 10); } while (0)
+#define gte_ld_intpol_bv1( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13; _r12 = (uint32_t)(*(uint8_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(*(uint8_t *)(((char *)_op0) + (1))); MTC2(_r12, 9); MTC2(_r13, 10); } while (0)
 #undef gte_ld_intpol_sv0
-#define gte_ld_intpol_sv0( r0 ) do { uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(int32_t)(*(int16_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(int32_t)(*(int16_t *)(((char *)(uintptr_t)(r0)) + (2))); _r14 = (uint32_t)(int32_t)(*(int16_t *)(((char *)(uintptr_t)(r0)) + (4))); CTC2(_r12, 21); CTC2(_r13, 22); CTC2(_r14, 23); } while (0)
+#define gte_ld_intpol_sv0( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(int32_t)(*(int16_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(int32_t)(*(int16_t *)(((char *)_op0) + (2))); _r14 = (uint32_t)(int32_t)(*(int16_t *)(((char *)_op0) + (4))); CTC2(_r12, 21); CTC2(_r13, 22); CTC2(_r14, 23); } while (0)
 #undef gte_ld_intpol_sv1
-#define gte_ld_intpol_sv1( r0 ) do { uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(int32_t)(*(int16_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(int32_t)(*(int16_t *)(((char *)(uintptr_t)(r0)) + (2))); _r14 = (uint32_t)(int32_t)(*(int16_t *)(((char *)(uintptr_t)(r0)) + (4))); MTC2(_r12, 9); MTC2(_r13, 10); MTC2(_r14, 11); } while (0)
+#define gte_ld_intpol_sv1( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(int32_t)(*(int16_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(int32_t)(*(int16_t *)(((char *)_op0) + (2))); _r14 = (uint32_t)(int32_t)(*(int16_t *)(((char *)_op0) + (4))); MTC2(_r12, 9); MTC2(_r13, 10); MTC2(_r14, 11); } while (0)
 #undef gte_ldfc
-#define gte_ldfc( r0 ) do { uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))); _r14 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))); CTC2(_r12, 21); CTC2(_r13, 22); CTC2(_r14, 23); } while (0)
+#define gte_ldfc( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (4))); _r14 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (8))); CTC2(_r12, 21); CTC2(_r13, 22); CTC2(_r14, 23); } while (0)
 #undef gte_ldopv2SV
-#define gte_ldopv2SV( r0 ) do { uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(int32_t)(*(int16_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(int32_t)(*(int16_t *)(((char *)(uintptr_t)(r0)) + (2))); _r14 = (uint32_t)(int32_t)(*(int16_t *)(((char *)(uintptr_t)(r0)) + (4))); MTC2(_r12, 9); MTC2(_r13, 10); MTC2(_r14, 11); } while (0)
+#define gte_ldopv2SV( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(int32_t)(*(int16_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(int32_t)(*(int16_t *)(((char *)_op0) + (2))); _r14 = (uint32_t)(int32_t)(*(int16_t *)(((char *)_op0) + (4))); MTC2(_r12, 9); MTC2(_r13, 10); MTC2(_r14, 11); } while (0)
 #undef gte_ldopv1SV
-#define gte_ldopv1SV( r0 ) do { uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(int32_t)(*(int16_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(int32_t)(*(int16_t *)(((char *)(uintptr_t)(r0)) + (2))); CTC2(_r12, 0); _r14 = (uint32_t)(int32_t)(*(int16_t *)(((char *)(uintptr_t)(r0)) + (4))); CTC2(_r13, 2); CTC2(_r14, 4); } while (0)
+#define gte_ldopv1SV( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13, _r14; _r12 = (uint32_t)(int32_t)(*(int16_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(int32_t)(*(int16_t *)(((char *)_op0) + (2))); CTC2(_r12, 0); _r14 = (uint32_t)(int32_t)(*(int16_t *)(((char *)_op0) + (4))); CTC2(_r13, 2); CTC2(_r14, 4); } while (0)
 #undef gte_rtps
 #define gte_rtps() do { doCOP2(0x00180001); } while (0)
 #undef gte_rtpt
@@ -242,7 +242,7 @@
 #undef gte_gpl0
 #define gte_gpl0() do { doCOP2(0x01a0003e); } while (0)
 #undef gte_mvmva_core
-#define gte_mvmva_core( r0 ) do { doCOP2(%0); } while (0)
+#define gte_mvmva_core( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); doCOP2(%0); } while (0)
 #undef gte_rtps_b
 #define gte_rtps_b() do { doCOP2(0x00180001); } while (0)
 #undef gte_rtpt_b
@@ -374,95 +374,95 @@
 #undef gte_gpl0_b
 #define gte_gpl0_b() do { doCOP2(0x01a0003e); } while (0)
 #undef gte_mvmva_core_b
-#define gte_mvmva_core_b( r0 ) do { doCOP2(%0); } while (0)
+#define gte_mvmva_core_b( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); doCOP2(%0); } while (0)
 #undef gte_stsxy
-#define gte_stsxy( r0 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(14); } while (0)
+#define gte_stsxy( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(14); } while (0)
 #undef gte_stsxy3
-#define gte_stsxy3( r0, r1, r2 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(12); (*(uint32_t *)(((char *)(uintptr_t)(r1)) + (0))) = MFC2(13); (*(uint32_t *)(((char *)(uintptr_t)(r2)) + (0))) = MFC2(14); } while (0)
+#define gte_stsxy3( r0, r1, r2 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); uintptr_t _op2 = (uintptr_t)(r2); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(12); (*(uint32_t *)(((char *)_op1) + (0))) = MFC2(13); (*(uint32_t *)(((char *)_op2) + (0))) = MFC2(14); } while (0)
 #undef gte_stsxy3c
-#define gte_stsxy3c( r0 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(12); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))) = MFC2(13); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))) = MFC2(14); } while (0)
+#define gte_stsxy3c( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(12); (*(uint32_t *)(((char *)_op0) + (4))) = MFC2(13); (*(uint32_t *)(((char *)_op0) + (8))) = MFC2(14); } while (0)
 #undef gte_stsxy2
-#define gte_stsxy2( r0 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(14); } while (0)
+#define gte_stsxy2( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(14); } while (0)
 #undef gte_stsxy1
-#define gte_stsxy1( r0 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(13); } while (0)
+#define gte_stsxy1( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(13); } while (0)
 #undef gte_stsxy0
-#define gte_stsxy0( r0 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(12); } while (0)
+#define gte_stsxy0( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(12); } while (0)
 #undef gte_stsxy01
-#define gte_stsxy01( r0, r1 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(12); (*(uint32_t *)(((char *)(uintptr_t)(r1)) + (0))) = MFC2(13); } while (0)
+#define gte_stsxy01( r0, r1 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(12); (*(uint32_t *)(((char *)_op1) + (0))) = MFC2(13); } while (0)
 #undef gte_stsxy01c
-#define gte_stsxy01c( r0 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(12); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))) = MFC2(13); } while (0)
+#define gte_stsxy01c( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(12); (*(uint32_t *)(((char *)_op0) + (4))) = MFC2(13); } while (0)
 #undef gte_stdp
-#define gte_stdp( r0 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(8); } while (0)
+#define gte_stdp( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(8); } while (0)
 #undef gte_stflg
-#define gte_stflg( r0 ) do { uint32_t _r12; _r12 = CFC2(31); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = (uint32_t)_r12; } while (0)
+#define gte_stflg( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12; _r12 = CFC2(31); (*(uint32_t *)(((char *)_op0) + (0))) = (uint32_t)_r12; } while (0)
 #undef gte_stflg_4
-#define gte_stflg_4( r0 ) do { uint32_t _r12, _r13; _r12 = CFC2(31); _r13 = (0u + (uint32_t)(4)); _r13 = (_r13 << 16); _r12 = (_r12 & _r13); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = (uint32_t)_r12; } while (0)
+#define gte_stflg_4( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13; _r12 = CFC2(31); _r13 = (0u + (uint32_t)(4)); _r13 = (_r13 << 16); _r12 = (_r12 & _r13); (*(uint32_t *)(((char *)_op0) + (0))) = (uint32_t)_r12; } while (0)
 #undef gte_stsz
-#define gte_stsz( r0 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(19); } while (0)
+#define gte_stsz( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(19); } while (0)
 #undef gte_stsz3
-#define gte_stsz3( r0, r1, r2 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(17); (*(uint32_t *)(((char *)(uintptr_t)(r1)) + (0))) = MFC2(18); (*(uint32_t *)(((char *)(uintptr_t)(r2)) + (0))) = MFC2(19); } while (0)
+#define gte_stsz3( r0, r1, r2 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); uintptr_t _op2 = (uintptr_t)(r2); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(17); (*(uint32_t *)(((char *)_op1) + (0))) = MFC2(18); (*(uint32_t *)(((char *)_op2) + (0))) = MFC2(19); } while (0)
 #undef gte_stsz4
-#define gte_stsz4( r0, r1, r2, r3 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(16); (*(uint32_t *)(((char *)(uintptr_t)(r1)) + (0))) = MFC2(17); (*(uint32_t *)(((char *)(uintptr_t)(r2)) + (0))) = MFC2(18); (*(uint32_t *)(((char *)(uintptr_t)(r3)) + (0))) = MFC2(19); } while (0)
+#define gte_stsz4( r0, r1, r2, r3 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); uintptr_t _op2 = (uintptr_t)(r2); uintptr_t _op3 = (uintptr_t)(r3); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(16); (*(uint32_t *)(((char *)_op1) + (0))) = MFC2(17); (*(uint32_t *)(((char *)_op2) + (0))) = MFC2(18); (*(uint32_t *)(((char *)_op3) + (0))) = MFC2(19); } while (0)
 #undef gte_stsz3c
-#define gte_stsz3c( r0 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(17); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))) = MFC2(18); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))) = MFC2(19); } while (0)
+#define gte_stsz3c( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(17); (*(uint32_t *)(((char *)_op0) + (4))) = MFC2(18); (*(uint32_t *)(((char *)_op0) + (8))) = MFC2(19); } while (0)
 #undef gte_stsz4c
-#define gte_stsz4c( r0 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(16); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))) = MFC2(17); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))) = MFC2(18); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (12))) = MFC2(19); } while (0)
+#define gte_stsz4c( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(16); (*(uint32_t *)(((char *)_op0) + (4))) = MFC2(17); (*(uint32_t *)(((char *)_op0) + (8))) = MFC2(18); (*(uint32_t *)(((char *)_op0) + (12))) = MFC2(19); } while (0)
 #undef gte_stszotz
-#define gte_stszotz( r0 ) do { uint32_t _r12; _r12 = MFC2(19); _r12 = (uint32_t)((int32_t)_r12 >> 2); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = (uint32_t)_r12; } while (0)
+#define gte_stszotz( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12; _r12 = MFC2(19); _r12 = (uint32_t)((int32_t)_r12 >> 2); (*(uint32_t *)(((char *)_op0) + (0))) = (uint32_t)_r12; } while (0)
 #undef gte_stotz
-#define gte_stotz( r0 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(7); } while (0)
+#define gte_stotz( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(7); } while (0)
 #undef gte_stopz
-#define gte_stopz( r0 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(24); } while (0)
+#define gte_stopz( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(24); } while (0)
 #undef gte_stlvl
-#define gte_stlvl( r0 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(9); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))) = MFC2(10); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))) = MFC2(11); } while (0)
+#define gte_stlvl( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(9); (*(uint32_t *)(((char *)_op0) + (4))) = MFC2(10); (*(uint32_t *)(((char *)_op0) + (8))) = MFC2(11); } while (0)
 #undef gte_stlvnl
-#define gte_stlvnl( r0 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(25); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))) = MFC2(26); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))) = MFC2(27); } while (0)
+#define gte_stlvnl( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(25); (*(uint32_t *)(((char *)_op0) + (4))) = MFC2(26); (*(uint32_t *)(((char *)_op0) + (8))) = MFC2(27); } while (0)
 #undef gte_stlvnl0
-#define gte_stlvnl0( r0 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(25); } while (0)
+#define gte_stlvnl0( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(25); } while (0)
 #undef gte_stlvnl1
-#define gte_stlvnl1( r0 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(26); } while (0)
+#define gte_stlvnl1( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(26); } while (0)
 #undef gte_stlvnl2
-#define gte_stlvnl2( r0 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(27); } while (0)
+#define gte_stlvnl2( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(27); } while (0)
 #undef gte_stsv
-#define gte_stsv( r0 ) do { uint32_t _r12, _r13, _r14; _r12 = MFC2(9); _r13 = MFC2(10); _r14 = MFC2(11); (*(uint16_t *)(((char *)(uintptr_t)(r0)) + (0))) = (uint16_t)_r12; (*(uint16_t *)(((char *)(uintptr_t)(r0)) + (2))) = (uint16_t)_r13; (*(uint16_t *)(((char *)(uintptr_t)(r0)) + (4))) = (uint16_t)_r14; } while (0)
+#define gte_stsv( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13, _r14; _r12 = MFC2(9); _r13 = MFC2(10); _r14 = MFC2(11); (*(uint16_t *)(((char *)_op0) + (0))) = (uint16_t)_r12; (*(uint16_t *)(((char *)_op0) + (2))) = (uint16_t)_r13; (*(uint16_t *)(((char *)_op0) + (4))) = (uint16_t)_r14; } while (0)
 #undef gte_stclmv
-#define gte_stclmv( r0 ) do { uint32_t _r12, _r13, _r14; _r12 = MFC2(9); _r13 = MFC2(10); _r14 = MFC2(11); (*(uint16_t *)(((char *)(uintptr_t)(r0)) + (0))) = (uint16_t)_r12; (*(uint16_t *)(((char *)(uintptr_t)(r0)) + (6))) = (uint16_t)_r13; (*(uint16_t *)(((char *)(uintptr_t)(r0)) + (12))) = (uint16_t)_r14; } while (0)
+#define gte_stclmv( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13, _r14; _r12 = MFC2(9); _r13 = MFC2(10); _r14 = MFC2(11); (*(uint16_t *)(((char *)_op0) + (0))) = (uint16_t)_r12; (*(uint16_t *)(((char *)_op0) + (6))) = (uint16_t)_r13; (*(uint16_t *)(((char *)_op0) + (12))) = (uint16_t)_r14; } while (0)
 #undef gte_stbv
-#define gte_stbv( r0 ) do { uint32_t _r12, _r13; _r12 = MFC2(9); _r13 = MFC2(10); (*(uint8_t *)(((char *)(uintptr_t)(r0)) + (0))) = (uint8_t)_r12; (*(uint8_t *)(((char *)(uintptr_t)(r0)) + (1))) = (uint8_t)_r13; } while (0)
+#define gte_stbv( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13; _r12 = MFC2(9); _r13 = MFC2(10); (*(uint8_t *)(((char *)_op0) + (0))) = (uint8_t)_r12; (*(uint8_t *)(((char *)_op0) + (1))) = (uint8_t)_r13; } while (0)
 #undef gte_stcv
-#define gte_stcv( r0 ) do { uint32_t _r12, _r13, _r14; _r12 = MFC2(9); _r13 = MFC2(10); _r14 = MFC2(11); (*(uint8_t *)(((char *)(uintptr_t)(r0)) + (0))) = (uint8_t)_r12; (*(uint8_t *)(((char *)(uintptr_t)(r0)) + (1))) = (uint8_t)_r13; (*(uint8_t *)(((char *)(uintptr_t)(r0)) + (2))) = (uint8_t)_r14; } while (0)
+#define gte_stcv( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13, _r14; _r12 = MFC2(9); _r13 = MFC2(10); _r14 = MFC2(11); (*(uint8_t *)(((char *)_op0) + (0))) = (uint8_t)_r12; (*(uint8_t *)(((char *)_op0) + (1))) = (uint8_t)_r13; (*(uint8_t *)(((char *)_op0) + (2))) = (uint8_t)_r14; } while (0)
 #undef gte_strgb
-#define gte_strgb( r0 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(22); } while (0)
+#define gte_strgb( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(22); } while (0)
 #undef gte_strgb3
-#define gte_strgb3( r0, r1, r2 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(20); (*(uint32_t *)(((char *)(uintptr_t)(r1)) + (0))) = MFC2(21); (*(uint32_t *)(((char *)(uintptr_t)(r2)) + (0))) = MFC2(22); } while (0)
+#define gte_strgb3( r0, r1, r2 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); uintptr_t _op2 = (uintptr_t)(r2); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(20); (*(uint32_t *)(((char *)_op1) + (0))) = MFC2(21); (*(uint32_t *)(((char *)_op2) + (0))) = MFC2(22); } while (0)
 #undef gte_ReadGeomOffset
-#define gte_ReadGeomOffset( r0, r1 ) do { uint32_t _r12, _r13; _r12 = CFC2(24); _r13 = CFC2(25); _r12 = (uint32_t)((int32_t)_r12 >> 16); _r13 = (uint32_t)((int32_t)_r13 >> 16); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = (uint32_t)_r12; (*(uint32_t *)(((char *)(uintptr_t)(r1)) + (0))) = (uint32_t)_r13; } while (0)
+#define gte_ReadGeomOffset( r0, r1 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); uint32_t _r12, _r13; _r12 = CFC2(24); _r13 = CFC2(25); _r12 = (uint32_t)((int32_t)_r12 >> 16); _r13 = (uint32_t)((int32_t)_r13 >> 16); (*(uint32_t *)(((char *)_op0) + (0))) = (uint32_t)_r12; (*(uint32_t *)(((char *)_op1) + (0))) = (uint32_t)_r13; } while (0)
 #undef gte_ReadGeomScreen
-#define gte_ReadGeomScreen( r0 ) do { uint32_t _r12; _r12 = CFC2(26); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = (uint32_t)_r12; } while (0)
+#define gte_ReadGeomScreen( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12; _r12 = CFC2(26); (*(uint32_t *)(((char *)_op0) + (0))) = (uint32_t)_r12; } while (0)
 #undef gte_ReadRotMatrix
-#define gte_ReadRotMatrix( r0 ) do { uint32_t _r12, _r13, _r14; _r12 = CFC2(0); _r13 = CFC2(1); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = (uint32_t)_r12; (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))) = (uint32_t)_r13; _r12 = CFC2(2); _r13 = CFC2(3); _r14 = CFC2(4); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))) = (uint32_t)_r12; (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (12))) = (uint32_t)_r13; (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (16))) = (uint32_t)_r14; _r12 = CFC2(5); _r13 = CFC2(6); _r14 = CFC2(7); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (20))) = (uint32_t)_r12; (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (24))) = (uint32_t)_r13; (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (28))) = (uint32_t)_r14; } while (0)
+#define gte_ReadRotMatrix( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13, _r14; _r12 = CFC2(0); _r13 = CFC2(1); (*(uint32_t *)(((char *)_op0) + (0))) = (uint32_t)_r12; (*(uint32_t *)(((char *)_op0) + (4))) = (uint32_t)_r13; _r12 = CFC2(2); _r13 = CFC2(3); _r14 = CFC2(4); (*(uint32_t *)(((char *)_op0) + (8))) = (uint32_t)_r12; (*(uint32_t *)(((char *)_op0) + (12))) = (uint32_t)_r13; (*(uint32_t *)(((char *)_op0) + (16))) = (uint32_t)_r14; _r12 = CFC2(5); _r13 = CFC2(6); _r14 = CFC2(7); (*(uint32_t *)(((char *)_op0) + (20))) = (uint32_t)_r12; (*(uint32_t *)(((char *)_op0) + (24))) = (uint32_t)_r13; (*(uint32_t *)(((char *)_op0) + (28))) = (uint32_t)_r14; } while (0)
 #undef gte_sttr
-#define gte_sttr( r0 ) do { uint32_t _r12, _r13, _r14; _r12 = CFC2(5); _r13 = CFC2(6); _r14 = CFC2(7); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = (uint32_t)_r12; (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))) = (uint32_t)_r13; (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))) = (uint32_t)_r14; } while (0)
+#define gte_sttr( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13, _r14; _r12 = CFC2(5); _r13 = CFC2(6); _r14 = CFC2(7); (*(uint32_t *)(((char *)_op0) + (0))) = (uint32_t)_r12; (*(uint32_t *)(((char *)_op0) + (4))) = (uint32_t)_r13; (*(uint32_t *)(((char *)_op0) + (8))) = (uint32_t)_r14; } while (0)
 #undef gte_ReadLightMatrix
-#define gte_ReadLightMatrix( r0 ) do { uint32_t _r12, _r13, _r14; _r12 = CFC2(8); _r13 = CFC2(9); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = (uint32_t)_r12; (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))) = (uint32_t)_r13; _r12 = CFC2(10); _r13 = CFC2(11); _r14 = CFC2(12); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))) = (uint32_t)_r12; (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (12))) = (uint32_t)_r13; (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (16))) = (uint32_t)_r14; _r12 = CFC2(13); _r13 = CFC2(14); _r14 = CFC2(15); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (20))) = (uint32_t)_r12; (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (24))) = (uint32_t)_r13; (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (28))) = (uint32_t)_r14; } while (0)
+#define gte_ReadLightMatrix( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13, _r14; _r12 = CFC2(8); _r13 = CFC2(9); (*(uint32_t *)(((char *)_op0) + (0))) = (uint32_t)_r12; (*(uint32_t *)(((char *)_op0) + (4))) = (uint32_t)_r13; _r12 = CFC2(10); _r13 = CFC2(11); _r14 = CFC2(12); (*(uint32_t *)(((char *)_op0) + (8))) = (uint32_t)_r12; (*(uint32_t *)(((char *)_op0) + (12))) = (uint32_t)_r13; (*(uint32_t *)(((char *)_op0) + (16))) = (uint32_t)_r14; _r12 = CFC2(13); _r13 = CFC2(14); _r14 = CFC2(15); (*(uint32_t *)(((char *)_op0) + (20))) = (uint32_t)_r12; (*(uint32_t *)(((char *)_op0) + (24))) = (uint32_t)_r13; (*(uint32_t *)(((char *)_op0) + (28))) = (uint32_t)_r14; } while (0)
 #undef gte_ReadColorMatrix
-#define gte_ReadColorMatrix( r0 ) do { uint32_t _r12, _r13, _r14; _r12 = CFC2(16); _r13 = CFC2(17); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = (uint32_t)_r12; (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))) = (uint32_t)_r13; _r12 = CFC2(18); _r13 = CFC2(19); _r14 = CFC2(20); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))) = (uint32_t)_r12; (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (12))) = (uint32_t)_r13; (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (16))) = (uint32_t)_r14; _r12 = CFC2(21); _r13 = CFC2(22); _r14 = CFC2(23); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (20))) = (uint32_t)_r12; (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (24))) = (uint32_t)_r13; (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (28))) = (uint32_t)_r14; } while (0)
+#define gte_ReadColorMatrix( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13, _r14; _r12 = CFC2(16); _r13 = CFC2(17); (*(uint32_t *)(((char *)_op0) + (0))) = (uint32_t)_r12; (*(uint32_t *)(((char *)_op0) + (4))) = (uint32_t)_r13; _r12 = CFC2(18); _r13 = CFC2(19); _r14 = CFC2(20); (*(uint32_t *)(((char *)_op0) + (8))) = (uint32_t)_r12; (*(uint32_t *)(((char *)_op0) + (12))) = (uint32_t)_r13; (*(uint32_t *)(((char *)_op0) + (16))) = (uint32_t)_r14; _r12 = CFC2(21); _r13 = CFC2(22); _r14 = CFC2(23); (*(uint32_t *)(((char *)_op0) + (20))) = (uint32_t)_r12; (*(uint32_t *)(((char *)_op0) + (24))) = (uint32_t)_r13; (*(uint32_t *)(((char *)_op0) + (28))) = (uint32_t)_r14; } while (0)
 #undef gte_stlzc
-#define gte_stlzc( r0 ) do { (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = MFC2(31); } while (0)
+#define gte_stlzc( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); (*(uint32_t *)(((char *)_op0) + (0))) = MFC2(31); } while (0)
 #undef gte_stfc
-#define gte_stfc( r0 ) do { uint32_t _r12, _r13, _r14; _r12 = CFC2(21); _r13 = CFC2(22); _r14 = CFC2(23); (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))) = (uint32_t)_r12; (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (4))) = (uint32_t)_r13; (*(uint32_t *)(((char *)(uintptr_t)(r0)) + (8))) = (uint32_t)_r14; } while (0)
+#define gte_stfc( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); uint32_t _r12, _r13, _r14; _r12 = CFC2(21); _r13 = CFC2(22); _r14 = CFC2(23); (*(uint32_t *)(((char *)_op0) + (0))) = (uint32_t)_r12; (*(uint32_t *)(((char *)_op0) + (4))) = (uint32_t)_r13; (*(uint32_t *)(((char *)_op0) + (8))) = (uint32_t)_r14; } while (0)
 #undef gte_mvlvtr
 #define gte_mvlvtr() do { uint32_t _r12, _r13, _r14; _r12 = MFC2(25); _r13 = MFC2(26); _r14 = MFC2(27); CTC2(_r12, 5); CTC2(_r13, 6); CTC2(_r14, 7); } while (0)
 #undef gte_nop
 #define gte_nop() do {  } while (0)
 #undef gte_subdvl
-#define gte_subdvl( r0, r1, r2 ) do { uint32_t _r12, _r13, _r15; _r12 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r1)) + (0))); MTC2(_r12, 9); MTC2(_r13, 10); _r12 = (uint32_t)((int32_t)_r12 >> 16); _r13 = (uint32_t)((int32_t)_r13 >> 16); _r15 = (_r12 - _r13); _r12 = MFC2(9); _r13 = MFC2(10); (*(uint32_t *)(((char *)(uintptr_t)(r2)) + (4))) = (uint32_t)_r15; _r12 = (_r12 - _r13); (*(uint32_t *)(((char *)(uintptr_t)(r2)) + (0))) = (uint32_t)_r12; } while (0)
+#define gte_subdvl( r0, r1, r2 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); uintptr_t _op2 = (uintptr_t)(r2); uint32_t _r12, _r13, _r15; _r12 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)_op1) + (0))); MTC2(_r12, 9); MTC2(_r13, 10); _r12 = (uint32_t)((int32_t)_r12 >> 16); _r13 = (uint32_t)((int32_t)_r13 >> 16); _r15 = (_r12 - _r13); _r12 = MFC2(9); _r13 = MFC2(10); (*(uint32_t *)(((char *)_op2) + (4))) = (uint32_t)_r15; _r12 = (_r12 - _r13); (*(uint32_t *)(((char *)_op2) + (0))) = (uint32_t)_r12; } while (0)
 #undef gte_subdvd
-#define gte_subdvd( r0, r1, r2 ) do { uint32_t _r12, _r13, _r15; _r12 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r1)) + (0))); MTC2(_r12, 9); MTC2(_r13, 10); _r12 = (uint32_t)((int32_t)_r12 >> 16); _r13 = (uint32_t)((int32_t)_r13 >> 16); _r15 = (_r12 - _r13); _r12 = MFC2(9); _r13 = MFC2(10); (*(uint16_t *)(((char *)(uintptr_t)(r2)) + (2))) = (uint16_t)_r15; _r12 = (_r12 - _r13); (*(uint16_t *)(((char *)(uintptr_t)(r2)) + (0))) = (uint16_t)_r12; } while (0)
+#define gte_subdvd( r0, r1, r2 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); uintptr_t _op2 = (uintptr_t)(r2); uint32_t _r12, _r13, _r15; _r12 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)_op1) + (0))); MTC2(_r12, 9); MTC2(_r13, 10); _r12 = (uint32_t)((int32_t)_r12 >> 16); _r13 = (uint32_t)((int32_t)_r13 >> 16); _r15 = (_r12 - _r13); _r12 = MFC2(9); _r13 = MFC2(10); (*(uint16_t *)(((char *)_op2) + (2))) = (uint16_t)_r15; _r12 = (_r12 - _r13); (*(uint16_t *)(((char *)_op2) + (0))) = (uint16_t)_r12; } while (0)
 #undef gte_adddvl
-#define gte_adddvl( r0, r1, r2 ) do { uint32_t _r12, _r13, _r15; _r12 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r1)) + (0))); MTC2(_r12, 9); MTC2(_r13, 10); _r12 = (uint32_t)((int32_t)_r12 >> 16); _r13 = (uint32_t)((int32_t)_r13 >> 16); _r15 = (_r12 + _r13); _r12 = MFC2(9); _r13 = MFC2(10); (*(uint32_t *)(((char *)(uintptr_t)(r2)) + (4))) = (uint32_t)_r15; _r12 = (_r12 + _r13); (*(uint32_t *)(((char *)(uintptr_t)(r2)) + (0))) = (uint32_t)_r12; } while (0)
+#define gte_adddvl( r0, r1, r2 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); uintptr_t _op2 = (uintptr_t)(r2); uint32_t _r12, _r13, _r15; _r12 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)_op1) + (0))); MTC2(_r12, 9); MTC2(_r13, 10); _r12 = (uint32_t)((int32_t)_r12 >> 16); _r13 = (uint32_t)((int32_t)_r13 >> 16); _r15 = (_r12 + _r13); _r12 = MFC2(9); _r13 = MFC2(10); (*(uint32_t *)(((char *)_op2) + (4))) = (uint32_t)_r15; _r12 = (_r12 + _r13); (*(uint32_t *)(((char *)_op2) + (0))) = (uint32_t)_r12; } while (0)
 #undef gte_adddvd
-#define gte_adddvd( r0, r1, r2 ) do { uint32_t _r12, _r13, _r15; _r12 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r0)) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)(uintptr_t)(r1)) + (0))); MTC2(_r12, 9); MTC2(_r13, 10); _r12 = (uint32_t)((int32_t)_r12 >> 16); _r13 = (uint32_t)((int32_t)_r13 >> 16); _r15 = (_r12 + _r13); _r12 = MFC2(9); _r13 = MFC2(10); (*(uint16_t *)(((char *)(uintptr_t)(r2)) + (2))) = (uint16_t)_r15; _r12 = (_r12 + _r13); (*(uint16_t *)(((char *)(uintptr_t)(r2)) + (0))) = (uint16_t)_r12; } while (0)
+#define gte_adddvd( r0, r1, r2 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); uintptr_t _op2 = (uintptr_t)(r2); uint32_t _r12, _r13, _r15; _r12 = (uint32_t)(*(uint32_t *)(((char *)_op0) + (0))); _r13 = (uint32_t)(*(uint32_t *)(((char *)_op1) + (0))); MTC2(_r12, 9); MTC2(_r13, 10); _r12 = (uint32_t)((int32_t)_r12 >> 16); _r13 = (uint32_t)((int32_t)_r13 >> 16); _r15 = (_r12 + _r13); _r12 = MFC2(9); _r13 = MFC2(10); (*(uint16_t *)(((char *)_op2) + (2))) = (uint16_t)_r15; _r12 = (_r12 + _r13); (*(uint16_t *)(((char *)_op2) + (0))) = (uint16_t)_r12; } while (0)
 #undef gte_FlipRotMatrixX
 #define gte_FlipRotMatrixX() do { uint32_t _r12, _r13, _r14, _r15; _r12 = CFC2(0); _r13 = CFC2(1); _r14 = (_r12 << 16); _r14 = (uint32_t)((int32_t)_r14 >> 16); _r14 = (0u - _r14); _r15 = (uint32_t)((int32_t)_r12 >> 16); _r15 = (0u - _r15); _r15 = (_r15 << 16); _r14 = (_r14 << 16); _r14 = (_r14 >> 16); _r14 = (_r14 | _r15); CTC2(_r14, 0); _r14 = (_r13 << 16); _r14 = (uint32_t)((int32_t)_r14 >> 16); _r14 = (0u - _r14); _r15 = (uint32_t)((int32_t)_r13 >> 16); _r15 = (_r15 << 16); _r14 = (_r14 << 16); _r14 = (_r14 >> 16); _r14 = (_r14 | _r15); CTC2(_r14, 1); } while (0)
 #undef gte_FlipTRX
@@ -472,22 +472,22 @@
 #undef gte_read_opz
 #define gte_read_opz( r0 ) do { (r0) = MFC2(24); } while (0)
 #undef gte_ldVXY0
-#define gte_ldVXY0( r0 ) do { MTC2(((uint32_t)(uintptr_t)(r0)), 0); } while (0)
+#define gte_ldVXY0( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2(((uint32_t)_op0), 0); } while (0)
 #undef gte_ldVZ0
-#define gte_ldVZ0( r0 ) do { MTC2(((uint32_t)(uintptr_t)(r0)), 1); } while (0)
+#define gte_ldVZ0( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2(((uint32_t)_op0), 1); } while (0)
 #undef gte_ldVXY1
-#define gte_ldVXY1( r0 ) do { MTC2(((uint32_t)(uintptr_t)(r0)), 2); } while (0)
+#define gte_ldVXY1( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2(((uint32_t)_op0), 2); } while (0)
 #undef gte_ldVZ1
-#define gte_ldVZ1( r0 ) do { MTC2(((uint32_t)(uintptr_t)(r0)), 3); } while (0)
+#define gte_ldVZ1( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2(((uint32_t)_op0), 3); } while (0)
 #undef gte_ldVXY2
-#define gte_ldVXY2( r0 ) do { MTC2(((uint32_t)(uintptr_t)(r0)), 4); } while (0)
+#define gte_ldVXY2( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2(((uint32_t)_op0), 4); } while (0)
 #undef gte_ldVZ2
-#define gte_ldVZ2( r0 ) do { MTC2(((uint32_t)(uintptr_t)(r0)), 5); } while (0)
+#define gte_ldVZ2( r0 ) do { uintptr_t _op0 = (uintptr_t)(r0); MTC2(((uint32_t)_op0), 5); } while (0)
 #undef gte_ldVXYZ0
-#define gte_ldVXYZ0( r0, r1 ) do { MTC2(((uint32_t)(uintptr_t)(r0)), 0); MTC2(((uint32_t)(uintptr_t)(r1)), 1); } while (0)
+#define gte_ldVXYZ0( r0, r1 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); MTC2(((uint32_t)_op0), 0); MTC2(((uint32_t)_op1), 1); } while (0)
 #undef gte_ldVXYZ1
-#define gte_ldVXYZ1( r0, r1 ) do { MTC2(((uint32_t)(uintptr_t)(r0)), 2); MTC2(((uint32_t)(uintptr_t)(r1)), 3); } while (0)
+#define gte_ldVXYZ1( r0, r1 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); MTC2(((uint32_t)_op0), 2); MTC2(((uint32_t)_op1), 3); } while (0)
 #undef gte_ldVXYZ2
-#define gte_ldVXYZ2( r0, r1 ) do { MTC2(((uint32_t)(uintptr_t)(r0)), 4); MTC2(((uint32_t)(uintptr_t)(r1)), 5); } while (0)
+#define gte_ldVXYZ2( r0, r1 ) do { uintptr_t _op0 = (uintptr_t)(r0); uintptr_t _op1 = (uintptr_t)(r1); MTC2(((uint32_t)_op0), 4); MTC2(((uint32_t)_op1), 5); } while (0)
 
 #endif
