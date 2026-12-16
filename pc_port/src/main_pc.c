@@ -21,6 +21,7 @@ extern void PsyX_CDFS_Init(const char *imageFileName, int track, int sectorSize)
 
 extern const char *g_mgs_warp_stage;
 extern int         g_mgs_warp_frame;
+extern int         g_mgs_debug_movie;
 
 /* 1: play streamed audio (demo soundtracks, voices, Codec) through the sound
    driver; 0 (-stream 0): skip it, as the port did before the SPU interrupt was
@@ -106,6 +107,10 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "-stream") && i + 1 < argc)
         {
             mgs_pc_stream_audio = atoi(argv[++i]);
+        }
+        else if (!strcmp(argv[i], "-movie") && i + 1 < argc)
+        {
+            g_mgs_debug_movie = (int)strtol(argv[++i], NULL, 0);
         }
         else if (!strcmp(argv[i], "-warp-frame") && i + 1 < argc)
         {

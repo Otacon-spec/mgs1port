@@ -26,29 +26,7 @@ void SetPriority(void *p, int pbc, int pbw)
     if (p) *(unsigned int *)p = 0; /* zero-length tag: skipped by DrawOTag */
 }
 
-/* ---------------------------------------------------------------------------
- * FMV: MDEC decoder (libpress) and CD streaming (libcd St*). Not implemented.
- * game/movie.c skips its movies on PC; the other users (title attract movie,
- * ending, camera album) see a stream that never delivers a frame.
- * ------------------------------------------------------------------------ */
-void DecDCTReset(int mode) { (void)mode; }
-void DecDCTvlcBuild(void *table) { (void)table; }
-int  DecDCTvlc2(void *bs, void *buf, void *table) { (void)bs; (void)buf; (void)table; return 0; }
-void DecDCTin(void *buf, int mode) { (void)buf; (void)mode; }
-void DecDCTout(void *buf, int size) { (void)buf; (void)size; }
-int  DecDCToutSync(int mode) { (void)mode; return 0; }
-void *DecDCToutCallback(void (*func)(void)) { (void)func; return 0; }
-
-void StSetRing(void *ring, unsigned int size) { (void)ring; (void)size; }
-void StUnSetRing(void) { }
-void StSetStream(unsigned int mode, unsigned int start, unsigned int end, void (*f1)(void), void (*f2)(void))
-{
-    (void)mode; (void)start; (void)end; (void)f1; (void)f2;
-}
-unsigned int StGetNext(void **addr, void **header) { (void)addr; (void)header; return 1; /* no frame ready */ }
-unsigned int StFreeRing(void *base) { (void)base; return 0; }
-
-int CdRead2(int mode) { (void)mode; return 1; }
+/* libcd: nothing polls the drive this way on an image. */
 int CdReady(int mode, unsigned char *result) { (void)mode; (void)result; return 0; /* CdlNoIntr */ }
 
 /* PocketStation (libmcx): none attached. */

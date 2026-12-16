@@ -148,6 +148,18 @@ int mgs_CdGetSector(void *madr, int words)
     return 1;
 }
 
+/* For src/fmv_pc.c: where the drive head is, and a raw 2352-byte sector. */
+int mgs_cd_pos(void)
+{
+    return s_pos;
+}
+
+int mgs_cd_read_raw(int lba, unsigned char *buf)
+{
+    return s_disc && fseek(s_disc, (long)lba * SECTOR_RAW, SEEK_SET) == 0 &&
+           fread(buf, 1, SECTOR_RAW, s_disc) == SECTOR_RAW;
+}
+
 /* Called once per emulated vblank (mts_pc.c). */
 void mgs_cd_on_vblank(void)
 {

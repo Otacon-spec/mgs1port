@@ -175,6 +175,15 @@
 #endif
 #endif
 
+#ifdef MGS_SF_GAME_MOVIE /* source/game/movie.c */
+#ifdef DecDCTvlcBuild
+#undef DecDCTvlcBuild
+#define DecDCTvlcBuild MGS_SF_OVL(DecDCTvlcBuild__sf_a1i)
+#else
+#define DecDCTvlcBuild DecDCTvlcBuild__sf_a1i
+#endif
+#endif
+
 #ifdef MGS_SF_OKAJIMA_DUCTMOUS /* source/okajima/ductmous.c */
 #ifdef AN_Unknown_800CA458
 #undef AN_Unknown_800CA458

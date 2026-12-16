@@ -7,6 +7,7 @@
 
 extern int  DrawSync(int mode);
 extern void PsyX_EndScene(void);
+extern void mgs_pc_fmv_draw(void);
 extern int  g_GPUDisabledState;
 extern DISPENV activeDispEnv;
 extern DRAWENV activeDrawEnv;
@@ -24,9 +25,44 @@ extern int GM_SetArea(int stage_id, char *stage_name);
 extern int GV_StrCode(const char *string);
 extern void mgs_pc_set_stage_flags(int code);
 
+/* Debug: -movie ID plays that FMV (an id from the disc's movie table) 240
+   frames after the warp, through the warped stage's movie chara (only the
+   stages whose overlay links game/movie.c have one, e.g. s04c). */
+int g_mgs_debug_movie = -1;
+extern void *GM_GetCharaID(int chara_id);
+extern void *FS_GetMovieInfo(unsigned int id);
+
+static void mgs_pc_debug_movie(void)
+{
+    void *(*new_movie)(unsigned int);
+    int   i;
+
+    if (g_mgs_debug_movie < 0 || g_mgs_presented != g_mgs_warp_frame + 240)
+    {
+        return;
+    }
+    printf("[MGS] movie ids on this disc:");
+    for (i = 0; i < 0x10000; i++)
+    {
+        if (FS_GetMovieInfo((unsigned int)i))
+        {
+            printf(" %d", i);
+        }
+    }
+    printf("\n");
+    new_movie = (void *(*)(unsigned int))GM_GetCharaID(0x3453); /* CHARA_MOVIE */
+    printf("[MGS] debug movie %d (%s)\n", g_mgs_debug_movie, new_movie ? "playing" : "this stage has no movie chara");
+    if (new_movie)
+    {
+        new_movie((unsigned int)g_mgs_debug_movie);
+    }
+    g_mgs_debug_movie = -1;
+}
+
 static void mgs_pc_debug_warp(void)
 {
     int code;
+
 
     if (!g_mgs_warp_stage || g_mgs_presented != g_mgs_warp_frame)
     {
@@ -43,10 +79,12 @@ void mgs_pc_present(void)
 {
     g_mgs_presented++;
     mgs_pc_debug_warp();
+    mgs_pc_debug_movie();
     DrawSync(0);
 #ifdef MGS_PC_TEST_RED
     { RECT r = { 0, 0, 1024, 512 }; ClearImage(&r, 255, 0, 0); DrawSync(0); }
 #endif
+    mgs_pc_fmv_draw(); /* a playing movie goes over the scene (subtitles sit below it) */
     PsyX_EndScene();
 }
 
