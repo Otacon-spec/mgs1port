@@ -81,6 +81,17 @@ static void fix_chara_table(const char *name, PcChara *table)
     }
 }
 
+/* Overlays are linked in statically, so their data is patched once. */
+void mgs_pc_apply_data_fixups(void)
+{
+    const MgsDataFixup *fix;
+
+    for (fix = mgs_data_fixups; fix->word; fix++)
+    {
+        *(void **)fix->word = fix->value;
+    }
+}
+
 void mgs_pc_overlay_select(int id)
 {
     int i;

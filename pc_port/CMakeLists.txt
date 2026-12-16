@@ -162,7 +162,7 @@ target_compile_options(ovl_probe PRIVATE -include "${CMAKE_SOURCE_DIR}/include/p
 
 set(MGS_GEN_DIR "${CMAKE_SOURCE_DIR}/gen")
 if(EXISTS "${MGS_GEN_DIR}/overlay_registry.c")
-    target_sources(mgs PRIVATE "${MGS_GEN_DIR}/overlay_registry.c" "${MGS_GEN_DIR}/chara_fixups.c")
+    target_sources(mgs PRIVATE "${MGS_GEN_DIR}/overlay_registry.c" "${MGS_GEN_DIR}/chara_fixups.c" "${MGS_GEN_DIR}/data_fixups.c")
     foreach(ov ${MGS_OVERLAYS})
         if(EXISTS "${MGS_GEN_DIR}/ovl_${ov}.h")
             add_library(ovl_${ov} OBJECT ${MGS_OVL_${ov}_SOURCES})

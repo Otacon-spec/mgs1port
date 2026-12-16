@@ -130,6 +130,7 @@ int main(int argc, char **argv)
 
     MGS_LOG("Metal Gear Solid - PC port (decomp + PsyCross), disc '%s'", s_disc);
     PsxMemory_Init();
+    mgs_pc_apply_data_fixups();
 
     PsyX_Initialise("Metal Gear Solid", 640, 480, 0);
     PsyX_CDFS_Init(s_disc, 0, 0);

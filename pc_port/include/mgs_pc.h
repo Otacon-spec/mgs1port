@@ -45,6 +45,17 @@ typedef struct
 
 extern const MgsCharaFixupSet mgs_chara_fixups[];
 
+/* gen/data_fixups.c: overlay data words that hold a PSX address, and the
+   native address that belongs there (tools/gen_data_fixups.py). */
+typedef struct
+{
+    void *word;
+    void *value;
+} MgsDataFixup;
+
+extern const MgsDataFixup mgs_data_fixups[];
+void mgs_pc_apply_data_fixups(void);
+
 /* src/cd_pc.c */
 int  mgs_cd_open(const char *path);
 void mgs_cd_on_vblank(void);
