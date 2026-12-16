@@ -73,32 +73,34 @@ SKELETON_PRESETS = {
     "guard": (MGS1_GUARD_REST_WORLD, 1000.0, -45.0),
 }
 
-# Verified Twin Snakes 21-joint -> MGS1 16-bone mapping (per
-# docs/spec/player/tts-held-handgun-presentation.md section 3.1:
-# 0->1->2 spine; 2->3->4->5->6 RIGHT arm; 2->7->8->9->10 LEFT arm;
-# 11->12 neck/head; 13..16 RIGHT leg (-X); 17..20 LEFT leg (+X)).
+# After rotating catalog32 (-Z forward) by 180 deg around Y (-x, y, -z) to match
+# MGS1 (+Z forward, det=+1 so GL_CCW front-face winding is preserved!):
+#   joints 7..10 (+X -> -X = -161 mm) align with MGS1 bones 2..4 (-190 mm)
+#   joints 3..6  (-X -> +X = +161 mm) align with MGS1 bones 7..9 (+190 mm)
+#   joints 17..20 (+X -> -X = -122 mm) align with MGS1 bones 10..12 (-90 mm)
+#   joints 13..16 (-X -> +X = +122 mm) align with MGS1 bones 13..15 (+90 mm)
 TTS_TO_MGS1_BONES = {
     0:  [(0, 1.0)],              # pelvis
     1:  [(0, 0.5), (1, 0.5)],    # lower spine
     2:  [(1, 1.0)],              # chest
-    3:  [(1, 0.65), (2, 0.35)],  # R clavicle (-X)
-    4:  [(2, 1.0)],              # R upper arm (-X)
-    5:  [(3, 1.0)],              # R forearm (-X)
-    6:  [(4, 1.0)],              # R hand (-X, weapon grip ordinal 6)
-    7:  [(1, 0.65), (7, 0.35)],  # L clavicle (+X)
-    8:  [(7, 1.0)],              # L upper arm (+X)
-    9:  [(8, 1.0)],              # L forearm (+X)
-    10: [(9, 1.0)],              # L hand (+X)
+    3:  [(1, 0.65), (7, 0.35)],  # +X clavicle after Ry(180)
+    4:  [(7, 1.0)],              # +X upper arm
+    5:  [(8, 1.0)],              # +X forearm
+    6:  [(9, 1.0)],              # +X hand
+    7:  [(1, 0.65), (2, 0.35)],  # -X clavicle after Ry(180)
+    8:  [(2, 1.0)],              # -X upper arm
+    9:  [(3, 1.0)],              # -X forearm
+    10: [(4, 1.0)],              # -X hand
     11: [(5, 1.0)],              # neck
-    12: [(6, 1.0)],              # head (bandana anchor ordinal 12)
-    13: [(10, 1.0)],             # R thigh (-X)
-    14: [(11, 1.0)],             # R shin (-X)
-    15: [(12, 1.0)],             # R ankle (-X)
-    16: [(12, 1.0)],             # R toe (-X)
-    17: [(13, 1.0)],             # L thigh (+X)
-    18: [(14, 1.0)],             # L shin (+X)
-    19: [(15, 1.0)],             # L ankle (+X)
-    20: [(15, 1.0)],             # L toe (+X)
+    12: [(6, 1.0)],              # head
+    13: [(13, 1.0)],             # +X thigh after Ry(180)
+    14: [(14, 1.0)],             # +X shin
+    15: [(15, 1.0)],             # +X ankle
+    16: [(15, 1.0)],             # +X toe
+    17: [(10, 1.0)],             # -X thigh after Ry(180)
+    18: [(11, 1.0)],             # -X shin
+    19: [(12, 1.0)],             # -X ankle
+    20: [(12, 1.0)],             # -X toe
 }
 
 COMPONENT_FMT = {
@@ -179,7 +181,7 @@ def remap_skin(joints4, weights4, remap_table, n_bones):
     return tuple(js), tuple(ws)
 
 
-def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_shift=-120.0, unreflect_z=True):
+def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_shift=-120.0, rotate_y180=True):
     if rest_world is None:
         rest_world = MGS1_SNAKE_REST_WORLD
 
@@ -275,21 +277,15 @@ def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_
             else:
                 indices = list(range(len(positions)))
 
-            # Undo Z-reflection (x, y, -z): flips handedness back to right-handed,
-            # so reverse triangle winding (a, b, c) -> (a, c, b)!
-            if unreflect_z:
-                flipped = []
-                for t in range(0, len(indices) - 2, 3):
-                    flipped.extend((indices[t], indices[t + 2], indices[t + 1]))
-                indices = flipped
-
+            # Ry(180 deg) = (-x, y, -z) has det = +1, so CCW triangle winding
+            # (a, b, c) is preserved unchanged!
             v_chunk = []
             for p, n, uv, j4, w4 in zip(positions, normals, uvs, joints, weights):
                 px, py, pz = float(p[0]), float(p[1]), float(p[2])
                 nx, ny, nz = float(n[0]), float(n[1]), float(n[2])
-                if unreflect_z:
-                    pz = -pz
-                    nz = -nz
+                if rotate_y180:
+                    px, pz = -px, -pz
+                    nx, nz = -nx, -nz
                 px = px * scale
                 py = py * scale + y_shift
                 pz = pz * scale

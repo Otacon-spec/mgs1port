@@ -52,6 +52,10 @@ extern float  g_PsxWorldOrtho[4];
 extern int    g_PsxWorldOrthoValid;
 extern SVECTOR DG_Ambient;
 extern int    GM_GameStatus;
+#include "game/game.h"
+extern DG_CHANL DG_Chanls[3];
+
+static int s_debug_cam_mode = 0;
 
 #define HD_MAX_BONES   24
 #define HD_MAX_DRAWS   64
@@ -341,6 +345,69 @@ void mgs_hd_set_enabled(int enabled)
 EMSCRIPTEN_KEEPALIVE void mgs_pc_dev_set_hd_models(int on)
 {
     mgs_hd_set_enabled(on);
+}
+
+void mgs_hd_set_debug_camera(int mode)
+{
+    s_debug_cam_mode = mode;
+    MGS_LOG("[HD] Debug close-up camera mode: %d", s_debug_cam_mode);
+}
+
+EMSCRIPTEN_KEEPALIVE void mgs_pc_dev_set_closeup(int mode)
+{
+    mgs_hd_set_debug_camera(mode);
+}
+
+int mgs_hd_override_lookat(DG_CHANL *chanl, void *eye_sv, void *center_sv, int *clip_distance)
+{
+    if (s_debug_cam_mode <= 0 || chanl != &DG_Chanls[1])
+        return 0;
+    if (!GM_PlayerBody || !GM_PlayerBody->objs)
+        return 0;
+
+    SVECTOR *eye    = (SVECTOR *)eye_sv;
+    SVECTOR *center = (SVECTOR *)center_sv;
+    const MATRIX *w = &GM_PlayerBody->objs->world;
+
+    /* Column 2 of objs->world is Snake's local +Z (forward), Column 0 is +X (left), 1.3.12 fixed */
+    float fx = (float)w->m[0][2] / 4096.0f;
+    float fz = (float)w->m[2][2] / 4096.0f;
+    float flen = sqrtf(fx * fx + fz * fz);
+    if (flen < 1e-3f) { fx = 0.0f; fz = 1.0f; }
+    else { fx /= flen; fz /= flen; }
+    /* Left vector in XZ plane */
+    float lx = fz;
+    float lz = -fx;
+
+    int px = w->t[0];
+    int py = w->t[1];
+    int pz = w->t[2];
+
+    if (s_debug_cam_mode == 1)
+    {
+        /* Full-body 3/4 hero close-up (head to boots) */
+        center->vx = (short)px;
+        center->vy = (short)(py - 140);
+        center->vz = (short)pz;
+        eye->vx    = (short)(px + (int)(fx * 2350.0f + lx * 560.0f));
+        eye->vy    = (short)(py + 150);
+        eye->vz    = (short)(pz + (int)(fz * 2350.0f + lz * 560.0f));
+        *clip_distance = 320;
+        return 1;
+    }
+    else if (s_debug_cam_mode == 2)
+    {
+        /* Face & upper-torso close-up portrait (head is at py + 404) */
+        center->vx = (short)px;
+        center->vy = (short)(py + 310);
+        center->vz = (short)pz;
+        eye->vx    = (short)(px + (int)(fx * 960.0f + lx * 210.0f));
+        eye->vy    = (short)(py + 365);
+        eye->vz    = (short)(pz + (int)(fz * 960.0f + lz * 210.0f));
+        *clip_distance = 340;
+        return 1;
+    }
+    return 0;
 }
 
 int mgs_hd_is_enabled(void)
@@ -718,7 +785,7 @@ void mgs_hd_render_pass(void)
             {
                 glEnable(GL_CULL_FACE);
                 glCullFace(GL_BACK);
-                glFrontFace(GL_CW);
+                glFrontFace(GL_CCW);
             }
 
             glUniform4f(s_u_params, cmd->alpha,

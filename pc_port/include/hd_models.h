@@ -38,6 +38,10 @@ int  mgs_hd_has_draws(void);
  * depth testing, then restore all OpenGL/WebGL2 state cleanly. */
 void mgs_hd_render_pass(void);
 
+/* Optional live debug close-up camera framing Snake (0=off, 1=full 3/4, 2=face). */
+void mgs_hd_set_debug_camera(int mode);
+int  mgs_hd_override_lookat(struct DG_CHANL *chanl, void *eye_sv, void *center_sv, int *clip_distance);
+
 #ifdef __cplusplus
 }
 #endif

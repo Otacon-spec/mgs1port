@@ -71,6 +71,7 @@ canvas{display:block;max-width:100vw;max-height:82vh;width:auto;height:auto;outl
     </div>
     <button id="dev-warp" class="btn" style="margin:0;padding:4px 10px">Warp Now</button>
   </div>
+  <label style="margin-top:7px">Camera <select id="dev-cam" style="width:165px"><option value="0">Game Default</option><option value="1">Snake Full 3/4</option><option value="2">Snake Face Close-up</option></select></label>
   <div class="note">Start New Game / Load Game first (do not warp from the Konami logo or Title Screen).</div>
 </div>
 <div id="opt-panel">
@@ -194,6 +195,11 @@ if (mgsArgs.indexOf('-wide') >= 0 && mgsArgs[mgsArgs.indexOf('-wide') + 1] === '
   devHd.onchange = function () {
     if (Module && Module.ccall) {
       Module.ccall('mgs_pc_dev_set_hd_models', null, ['number'], [this.checked ? 1 : 0]);
+    }
+  };
+  document.getElementById('dev-cam').onchange = function () {
+    if (Module && Module.ccall) {
+      Module.ccall('mgs_pc_dev_set_closeup', null, ['number'], [parseInt(this.value, 10) || 0]);
     }
   };
   document.getElementById('opt-apply').onclick = function () {
