@@ -152,9 +152,10 @@ For agents contributing code to this repository, see [`AGENTS.md`](AGENTS.md) an
 - [ ] Fix any remaining Clang UB, pointer-tag, or overlay edge cases
 
 ### Milestone 5 — PC Enhancements (sh1pc-style)
-- [x] Internal HD resolution (`1280×960` default, configurable via `-res WxH`)
-- [ ] PGXP (vertex jitter elimination)
-- [ ] Widescreen support & optional 60 fps mode
+- [x] Internal HD resolution (`1280×720` 16:9 / `1280×960` 4:3, configurable via Quick Options or `-res WxH`)
+- [x] PGXP (DuckStation-style shadow-memory vertex precision & perspective-correct textures)
+- [x] Widescreen 16:9 Hor+ support (with widened frustum culling & full-width cinema bars)
+- [ ] Optional 60 fps mode
 - [ ] Remappable controls & desktop launcher
 
 ---
@@ -167,3 +168,5 @@ This port would not exist without the years of reverse-engineering and engineeri
 - **[SlickAmogus/sh1pc](https://github.com/SlickAmogus/sh1pc)** & **[SlickAmogus/PsyCross](https://github.com/SlickAmogus/PsyCross)** — for the PC port architecture and the maintained PsyCross fork used as our hardware abstraction layer.
 - **[OpenDriver2/PsyCross](https://github.com/OpenDriver2/PsyCross)** — for the original PsyQ SDK compatibility layer.
 - **Konami** — original creators and copyright holders of *Metal Gear Solid*. This project is an unofficial, non-commercial community effort and is not affiliated with or endorsed by Konami.
+
+> **A special thank you to Hideo Kojima and the entire original KCE Japan team** for creating this unforgettable masterpiece that has kept us company from childhood all the way to today. Across all these years, *Metal Gear Solid* has never stopped inspiring us — this port is a heartfelt tribute to you, so that your work may live on forever.
