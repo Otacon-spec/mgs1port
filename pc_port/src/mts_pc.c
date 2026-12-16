@@ -232,6 +232,61 @@ int mts_pc_vblank_count(void)
     return s_vblank_count;
 }
 
+/* ---------------------------------------------------------------------------
+ * SPU interrupt
+ *
+ * The sound driver keeps voice 23 looping over 512 bytes of silence at 44.1 kHz
+ * and moves the SPU IRQ address between the two halves of that loop, so the
+ * interrupt fires every 256 bytes of ADPCM = 16 blocks = 448 samples. That
+ * interrupt is the driver's only clock (sequencer, SE, stream refill). PsyCross
+ * does not emulate it, so it is raised here from the same pump as the vblank.
+ * ------------------------------------------------------------------------ */
+
+#define PC_SPU_IRQ_MS (448.0 * 1000.0 / 44100.0)
+
+static void (*s_spu_irq_cb)(void);
+static int    s_spu_irq_on;
+static double s_next_spu_irq_ms;
+
+int mgs_SpuSetIRQ(int on_off)
+{
+    s_spu_irq_on = (on_off != 0); /* SPU_ON and SPU_RESET both (re)arm it */
+    return on_off;
+}
+
+unsigned int mgs_SpuSetIRQAddr(unsigned int addr)
+{
+    return addr;
+}
+
+void *mgs_SpuSetIRQCallback(void (*func)(void))
+{
+    void *old = (void *)s_spu_irq_cb;
+    s_spu_irq_cb = func;
+    return old;
+}
+
+/* Raise every SPU interrupt that is due at `now`; each one runs the task it
+ * woke before the next is raised, as the real interrupt would. */
+static void pc_spu_irq_deliver(double now)
+{
+    if (!s_spu_irq_on || !s_spu_irq_cb)
+    {
+        s_next_spu_irq_ms = 0.0;
+        return;
+    }
+    if (s_next_spu_irq_ms == 0.0 || now - s_next_spu_irq_ms > 100.0)
+    {
+        s_next_spu_irq_ms = now; /* first tick, or too far behind to catch up */
+    }
+    while (s_spu_irq_on && s_spu_irq_cb && now >= s_next_spu_irq_ms)
+    {
+        s_next_spu_irq_ms += PC_SPU_IRQ_MS;
+        s_spu_irq_cb();
+        mts_pc_after_interrupt();
+    }
+}
+
 /* Hooks run on every emulated vblank, before the game's callback. */
 extern void mgs_pc_on_vblank(void);
 
@@ -246,10 +301,17 @@ void mts_pc_pump_vsync(void)
     {
         s_next_vblank_ms = now; /* first call, or we fell far behind */
     }
+    pc_spu_irq_deliver(now);
     while (now < s_next_vblank_ms)
     {
-        pc_sleep_ms(s_next_vblank_ms - now);
+        double until = s_next_vblank_ms;
+        if (s_next_spu_irq_ms != 0.0 && s_next_spu_irq_ms < until)
+        {
+            until = s_next_spu_irq_ms;
+        }
+        pc_sleep_ms(until - now);
         now = pc_now_ms();
+        pc_spu_irq_deliver(now);
     }
     s_next_vblank_ms += 1000.0 / PC_VBLANK_HZ;
 

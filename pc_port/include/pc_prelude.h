@@ -36,6 +36,12 @@ int mgs_fprintf(int stream, const char *fmt, ...);
 #define VSyncCallback           mgs_VSyncCallback
 #define ResetCallback           mgs_ResetCallback
 
+/* SPU interrupt: PsyCross has none, and the sound driver's whole tick hangs
+ * off it (pc_port/src/mts_pc.c). */
+#define SpuSetIRQ               mgs_SpuSetIRQ
+#define SpuSetIRQAddr           mgs_SpuSetIRQAddr
+#define SpuSetIRQCallback       mgs_SpuSetIRQCallback
+
 /* The PSX main() becomes a function called by pc_port/src/main_pc.c */
 #define main                    mgs_game_main
 
