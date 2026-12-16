@@ -22,6 +22,13 @@ int  mts_pc_vblank_count(void);
 
 /* src/present.c: finish the frame just submitted with DrawOTag and show it */
 void mgs_pc_present(void);
+struct _GV_ACT;
+void mgs_pc_kogaku_register(struct _GV_ACT *act);
+void mgs_pc_kogaku_unregister(struct _GV_ACT *act);
+void mgs_pc_kogaku_clear_all(void);
+void mgs_pc_kogaku_pre_draw(int which);
+int  mgs_pc_in_pre_draw(void);
+int  mgs_pc_pre_draw_which(void);
 
 /* src/overlay_pc.c: stage overlays linked into the executable */
 void  mgs_pc_overlay_select(int strcode_id);

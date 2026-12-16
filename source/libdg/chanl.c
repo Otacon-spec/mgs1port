@@ -160,6 +160,9 @@ void DG_DrawOTag( int which )
     gCurrentRootCnt_800AB984 = GetRCnt(RCntCNT1);
 
     /* channels 1 and 2 are linked into channel 0 */
+#ifdef MGS_PC_PORT
+    mgs_pc_kogaku_pre_draw(which);
+#endif
     DrawOTag(&DG_Chanls[0].env1[which].tag);
 #ifdef MGS_PC_PORT
     mgs_pc_present(); /* the PSX GPU scans out on its own; the PC flips here */

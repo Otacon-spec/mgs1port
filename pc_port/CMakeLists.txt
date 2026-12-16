@@ -47,6 +47,11 @@ if(EMSCRIPTEN)
     file(MAKE_DIRECTORY "${PSYCROSS_PATCHED}/include/PsyX" "${PSYCROSS_PATCHED}/src/gpu" "${PSYCROSS_PATCHED}/src/gte" "${PSYCROSS_PATCHED}/src/audio" "${PSYCROSS_PATCHED}/src/render")
     file(READ "${PSYCROSS_DIR}/include/PsyX/PsyX_render.h" _px_hdr)
     string(REPLACE "#define MAX_VERTEX_BUFFER_SIZE\t(1 << 18)" "#define MAX_VERTEX_BUFFER_SIZE\t(1 << 15)" _px_hdr "${_px_hdr}")
+    # WebGL2 (OGLES 3.0) supports GL_RG8 natively and rejects GL_LUMINANCE_ALPHA
+    # as an FBO color attachment; use GL_RG / GL_RG8 so GR_StoreFrameBufferPsx
+    # can render packed RGB555 feedback into VRAM (Stealth Camo, underwater view,
+    # blur, focus, Codec background).
+    string(REPLACE "#\tdefine VRAM_FORMAT            GL_LUMINANCE_ALPHA\n#\tdefine VRAM_INTERNAL_FORMAT   GL_LUMINANCE_ALPHA" "#\tdefine VRAM_FORMAT            GL_RG\n#\tdefine VRAM_INTERNAL_FORMAT   GL_RG8" _px_hdr "${_px_hdr}")
     file(WRITE "${PSYCROSS_PATCHED}/include/PsyX/PsyX_render.h" "${_px_hdr}")
     file(READ "${PSYCROSS_DIR}/src/gpu/PsyX_GPU.cpp" _px_gpu)
     string(REPLACE "#define SHADOW_BITS 21" "#define SHADOW_BITS 16" _px_gpu "${_px_gpu}")
@@ -61,9 +66,27 @@ if(EMSCRIPTEN)
     string(REPLACE "eprintf(\"Mask setting: %08x\\n\", code);" "(void)0;" _px_gpu "${_px_gpu}")
     # MGS uses a horizontal double buffer (0..319 and 320..639), whereas Silent Hill
     # uses a vertical one. Prevent PsyCross from mistaking buffer 1's radar DR_AREA
-    # (x=555, w=69, h=52) for an offscreen VRAM scratchpad (dfe=0).
+    # (x=555, w=69, h=52) for an offscreen VRAM scratchpad (dfe=0), and widen the
+    # 16bpp display-buffer feedback band from x < 320 to x < 640 (y == 0) so both
+    # display buffers arm GR_NoteFeedbackSamplerPrim (Stealth Camo, underwater
+    # refraction, motion blur, focus, Codec background).
     string(REPLACE "if (activeDrawEnv.clip.x >= 320 &&" "if (activeDrawEnv.clip.x >= 640 &&" _px_gpu "${_px_gpu}")
     string(REPLACE "else if (activeDrawEnv.clip.x >= 320 &&" "else if (activeDrawEnv.clip.x >= 640 &&" _px_gpu "${_px_gpu}")
+    string(REPLACE "((tpage & 0xF) * 64) < 320" "((tpage & 0xF) * 64) < 640 && ((tpage >> 4) & 1) == 0" _px_gpu "${_px_gpu}")
+    string(REPLACE "((activeDrawEnv.tpage & 0xF) * 64) < 320" "((activeDrawEnv.tpage & 0xF) * 64) < 640 && ((activeDrawEnv.tpage >> 4) & 1) == 0" _px_gpu "${_px_gpu}")
+    # Let 16bpp display-buffer feedback POLY_GT4s (Stealth Camo optical refraction
+    # in kogaku2.c) sample the HD render-resolution feedback capture (g_fbPackTex)
+    # directly via GR_FeedbackSampleTexture (UV mode 2, Y-flipped) just like SPRT.
+    # Also disable g_PsxMixedShader inside AddSplit when overrideTexture != 0 so
+    # feedback POLY_GT4s are not coerced back to g_vramTexture!
+    string(REPLACE
+        "const int mixed = (g_PsxMixedShader && g_PsxMixedShaderOk && (!textured || texFormat <= TF_16_BIT)) ? 1 : 0;"
+        "const int mixed = (g_PsxMixedShader && g_PsxMixedShaderOk && !(textured && overrideTexture != 0) && (!textured || texFormat <= TF_16_BIT)) ? 1 : 0;"
+        _px_gpu "${_px_gpu}")
+    string(REPLACE
+        "WM_CYC(2, ApplyHiresOverride(poly->tpage, poly->clut));"
+        "WM_CYC(2, ApplyHiresOverride(poly->tpage, poly->clut)); if (s_curPrimIsFeedback && overrideTexture == 0) { const int _tp = poly->tpage; const int _px = (_tp & 0xF) * 64; const int _py = ((_tp >> 4) & 1) * 256; int _m = 0, _ox = 0, _oy = 0, _nw = 0, _nh = 0; const unsigned int _ft = GR_FeedbackSampleTexture(0, _px, _py, 0, 0, -9999, -9999, 64, 224, &_m, &_ox, &_oy, &_nw, &_nh); if (_ft != 0 && _m != 0) { overrideTexture = (TextureID)_ft; overrideNormalTexture = 0; overrideOrmTexture = 0; overrideTextureWidth = _nw; overrideTextureHeight = _nh; overrideTextureOffsetX = _ox; overrideTextureOffsetY = _oy; overrideTextureHiresW = 0; overrideTextureHiresH = 0; overrideFeedbackScreen = _m | (semiTrans ? 4 : 0); } else { return 12; } }"
+        _px_gpu "${_px_gpu}")
     file(WRITE "${PSYCROSS_PATCHED}/src/gpu/PsyX_GPU.cpp" "${_px_gpu}")
     file(READ "${PSYCROSS_DIR}/src/gte/PsyX_GTE.cpp" _px_gte)
     string(REPLACE "#define TWIN_BITS 14" "#define TWIN_BITS 12" _px_gte "${_px_gte}")
@@ -82,7 +105,27 @@ if(EMSCRIPTEN)
     # (g_PsxWorldOrtho / s_vpCache), normalizing horizontal double-buffer X
     # (rect->x >= 320 ? rect->x - 320 : rect->x) because MGS draws to buffer 0
     # while displaying buffer 1 (so rect->x - disp.x would be negative or +555).
+    # Also enable GR_SceneAlwaysOffscreen() on WebGL2 so the scene renders into a
+    # single-sample internal FBO (blitting from a multisampled WebGL2 canvas FBO 0
+    # fails silently).
     file(READ "${PSYCROSS_DIR}/src/render/PsyX_render.cpp" _px_ren)
+    string(REPLACE
+        "return g_grActiveBackend == PSYX_BACKEND_GL && !g_grIsGLES;"
+        "return 1;"
+        _px_ren "${_px_ren}")
+    # GR_CaptureFrameToTex blits unflipped (row 0 = screen bottom), while PSX UVs
+    # have v=0 at screen top: flip Y in the UV-sampled feedback branch (u_fbScreen == 2).
+    # Also note that MakeTexcoordQuad sets bright=2 (so the vertex shader already
+    # multiplies v_color.rgb by 2.0: r=128/255 -> v_color.r=256/255); scale by 64.0
+    # instead of 127.5 so modulation 128 stays 1.0x (identity) rather than 2.0x!
+    string(REPLACE
+        ": (v_texcoord.xy + u_texOffset) * texelSize;"
+        ": vec2((v_texcoord.x + u_texOffset.x) * texelSize.x, 1.0 - (v_texcoord.y + u_texOffset.y) * texelSize.y);"
+        _px_ren "${_px_ren}")
+    string(REPLACE
+        "vec3 fbM = floor(v_color.rgb * 127.5 + 0.5);"
+        "vec3 fbM = floor(v_color.rgb * 63.75 + 0.5);"
+        _px_ren "${_px_ren}")
     string(REPLACE
         "GR_Scissor((GLint)crx, (GLint)(flipOffset - cry), (GLint)crw, (GLint)crh);"
         "{ extern float g_PsxWorldOrtho[4]; extern int g_PsxWorldOrthoValid; if (g_PsxWorldOrthoValid && g_PsxWorldOrtho[1] > g_PsxWorldOrtho[0] && g_PsxWorldOrtho[3] > g_PsxWorldOrtho[2] && s_vpCache[2] > 0 && s_vpCache[3] > 0) { const float _sx = (float)s_vpCache[2] / (g_PsxWorldOrtho[1] - g_PsxWorldOrtho[0]); const float _sy = (float)s_vpCache[3] / (g_PsxWorldOrtho[3] - g_PsxWorldOrtho[2]); const float _px = (float)((rect->x >= 320 && rect->x < 640) ? (rect->x - 320) : rect->x); const float _py = (float)(rect->y - activeDispEnv.disp.y); const float _gx = (float)s_vpCache[0] + (_px - g_PsxWorldOrtho[0]) * _sx; const float _gw = (float)rect->w * _sx; const float _gy = (float)s_vpCache[1] + (float)s_vpCache[3] - (_py + (float)rect->h - g_PsxWorldOrtho[2]) * _sy; const float _gh = (float)rect->h * _sy; GR_Scissor((GLint)(_gx + 0.5f), (GLint)(_gy + 0.5f), (GLint)(_gw + 0.5f), (GLint)(_gh + 0.5f)); } else { GR_Scissor((GLint)crx, (GLint)(flipOffset - cry), (GLint)crw, (GLint)crh); } }"

@@ -5,6 +5,7 @@
 #include <libgte.h>
 #include <libgpu.h>
 #include "mgs_pc.h"
+#include "libgv/libgv.h"
 #include "libdg/libdg.h"
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -37,6 +38,7 @@ const char *g_mgs_warp_stage;
 int         g_mgs_warp_frame = 2400;
 
 extern int GM_LoadRequest;
+extern int GV_PauseLevel;
 extern int GM_SetArea(int stage_id, char *stage_name);
 extern int GV_StrCode(const char *string);
 extern void mgs_pc_set_stage_flags(int code);
@@ -99,16 +101,30 @@ static void mgs_pc_debug_warp(void)
 
     if (s_dev_warp_pending)
     {
+        if (GV_PauseLevel != 0)
+        {
+            return; /* wait until Codec / pause menu closes so radio task isn't killed mid-call */
+        }
         s_dev_warp_pending = 0;
         stage = s_dev_warp_buf;
     }
-    else if (g_mgs_warp_stage && g_mgs_presented == g_mgs_warp_frame)
+    else if (g_mgs_warp_stage && g_mgs_presented >= g_mgs_warp_frame)
     {
+        if (GV_PauseLevel != 0)
+        {
+            return;
+        }
         stage = g_mgs_warp_stage;
+        g_mgs_warp_stage = NULL;
     }
-    else if (g_mgs_warp2_stage && g_mgs_presented == g_mgs_warp2_frame)
+    else if (g_mgs_warp2_stage && g_mgs_presented >= g_mgs_warp2_frame)
     {
+        if (GV_PauseLevel != 0)
+        {
+            return;
+        }
         stage = g_mgs_warp2_stage; /* e.g. after "-warp change" put disc 2 in */
+        g_mgs_warp2_stage = NULL;
     }
     if (!stage)
     {
@@ -175,6 +191,82 @@ EMSCRIPTEN_KEEPALIVE void mgs_pc_set_brightness(int pct)
 EMSCRIPTEN_KEEPALIVE void mgs_pc_set_pgxp(int on)
 {
     g_PsxUsePgxp = on ? 1 : 0;
+}
+
+/* On PS1, DrawOTag in DG_SwapFrame starts an async GPU DMA while kogaku2.c
+ * runs at GV_ACTOR_MANAGER and patches packs[1 - GV_Clock] in CPU RAM right
+ * before the GPU reaches Snake's OT buckets. On PC, DrawOTag parses the whole
+ * OT synchronously inside DG_SwapFrame, BEFORE GV_ACTOR_MANAGER runs! Keep a
+ * tiny table of live kogaku2 actors and invoke their act() callback right
+ * before DrawOTag so packs[1 - GV_Clock] gets its 16-bit display-buffer tpage
+ * and refracted screen-space UVs in time for DrawOTag. */
+static GV_ACT *s_kogaku_acts[8];
+static int     s_in_pre_draw;
+static int     s_pre_draw_which;
+
+int mgs_pc_in_pre_draw(void)
+{
+    return s_in_pre_draw;
+}
+
+int mgs_pc_pre_draw_which(void)
+{
+    return s_pre_draw_which;
+}
+
+void mgs_pc_kogaku_register(GV_ACT *act)
+{
+    int i;
+    for (i = 0; i < 8; i++)
+    {
+        if (s_kogaku_acts[i] == act) return;
+    }
+    for (i = 0; i < 8; i++)
+    {
+        if (!s_kogaku_acts[i])
+        {
+            s_kogaku_acts[i] = act;
+            return;
+        }
+    }
+}
+
+void mgs_pc_kogaku_unregister(GV_ACT *act)
+{
+    int i;
+    for (i = 0; i < 8; i++)
+    {
+        if (s_kogaku_acts[i] == act)
+        {
+            s_kogaku_acts[i] = NULL;
+        }
+    }
+}
+
+void mgs_pc_kogaku_clear_all(void)
+{
+    memset(s_kogaku_acts, 0, sizeof(s_kogaku_acts));
+}
+
+void mgs_pc_kogaku_pre_draw(int which)
+{
+    int i;
+    s_in_pre_draw = 1;
+    s_pre_draw_which = which;
+    for (i = 0; i < 8; i++)
+    {
+        GV_ACT *a = s_kogaku_acts[i];
+        if (a && a->act && a->filename && !strcmp(a->filename, "kogaku2.c") &&
+            a->act != (GV_ACTFUNC)GV_DestroyActorQuick)
+        {
+            a->act(a);
+        }
+        else if (a && (!a->filename || strcmp(a->filename, "kogaku2.c")))
+        {
+            s_kogaku_acts[i] = NULL;
+        }
+    }
+    s_in_pre_draw = 0;
 }
 
 void mgs_pc_present(void)

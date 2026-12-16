@@ -71,6 +71,13 @@ void GV_InitActorSystem( void )
         list->kill_level = levels[ i ].kill;
         list++;
     }
+#ifdef MGS_PC_PORT
+    /* Re-init actor system clears any surviving registered kogaku pointers. */
+    {
+        extern void mgs_pc_kogaku_clear_all(void);
+        mgs_pc_kogaku_clear_all();
+    }
+#endif
     GV_PauseLevel = GV_PAUSE_NOSTOP;
 }
 

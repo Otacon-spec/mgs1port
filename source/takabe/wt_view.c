@@ -163,6 +163,24 @@ static void Act(Work *work)
 
     if (work->has_alloc != 0)
     {
+#ifdef MGS_PC_PORT
+        /* Replace undocumented PS1 DR_PRIO mask-bit filter with a pleasant
+         * semi-transparent underwater tint across the full 16:9 viewport;
+         * the 4:3 VRAM feedback wave strips lack STP hardware masking on PC. */
+        tile = &work->prims->tile2[GV_Clock];
+        setSemiTrans(tile, 1);
+        setRGB0(tile, 0, 28, 22);
+        tile->x0 = -320;
+        tile->w = FRAME_WIDTH * 2;
+        addPrim(ot, tile);
+        {
+            DR_TPAGE *tp = &work->prims->tpage[GV_Clock];
+            SetDrawTPage(tp, 0, 1, GetTPage(0, 2, 0, 0)); /* ABR=2: B - F (darkens & tints cyan-green) */
+            /* Re-arm subtraction: B - (28, 0, 6) tints water teal-green cleanly! */
+            setRGB0(tile, 26, 4, 8);
+            addPrim(ot, tp);
+        }
+#else
         WaterViewDraw(work);
 
         tile = &work->prims->tile2[GV_Clock];
@@ -171,6 +189,7 @@ static void Act(Work *work)
         priority = &work->prims->priority[GV_Clock];
         SetPriority(priority, 0, 1);
         addPrim(&ot[0xFF], priority);
+#endif
 
         if (GV_PauseLevel == 0)
         {

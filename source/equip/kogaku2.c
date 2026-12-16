@@ -76,6 +76,25 @@ static void EQ_InvisibleUnit2(DG_OBJS *objs, unsigned int color, int arg2)
 }
 
 // TODO: Originally mistaken for EQ_VisibleUnit, give it a better name
+#ifdef MGS_PC_PORT
+/* On PC we compile with -funsigned-char, so `char *arg1` would wrap negative x
+ * or x > 255 before clamping. Take `unsigned char *arg1` and map Hor+ screen X
+ * (-240..240) into the 0..319 stored display buffer so Stealth Camo refracts
+ * the background directly behind Snake in both 4:3 and 16:9 Hor+. */
+static int EQ_VisibleUnit2(short *arg0, unsigned char *arg1)
+{
+    extern int g_PcHorPlusEnabled;
+    int adjust;
+    int sx, x, y;
+
+    sx = arg0[0];
+    if (g_PcHorPlusEnabled)
+    {
+        sx = (sx * 2) / 3; /* -240..240 -> -160..160 */
+    }
+    adjust = ((sx / 4) - 160);
+    x = sx - adjust;
+#else
 static int EQ_VisibleUnit2(short *arg0, char *arg1)
 {
     int adjust;
@@ -83,6 +102,7 @@ static int EQ_VisibleUnit2(short *arg0, char *arg1)
 
     adjust = ((arg0[0] / 4) - 160);
     x = arg0[0] - adjust;
+#endif
 
     if (x < 0)
     {
@@ -128,6 +148,14 @@ static POLY_GT4 *TPageUVUpdate(POLY_GT4 *packs, int n_packs)
     {
         tpage = getTPage(2, 0, 320, 0);
     }
+#ifdef MGS_PC_PORT
+    if (mgs_pc_in_pre_draw())
+    {
+        /* DG_DrawOTag(which) runs after gvd.c flipped GV_Clock, so the OT
+         * about to be drawn is `which` (1 - GV_Clock). */
+        tpage = (mgs_pc_pre_draw_which() == 0) ? getTPage(2, 0, 0, 0) : getTPage(2, 0, 320, 0);
+    }
+#endif
 
     while (--n_packs >= 0)
     {
@@ -171,6 +199,14 @@ static POLY_GT4 *TPageUVRGBUpdate(POLY_GT4 *packs, int n_packs, int ypos)
     {
         tpage = getTPage(2, 0, 320, 0);
     }
+#ifdef MGS_PC_PORT
+    if (mgs_pc_in_pre_draw())
+    {
+        /* DG_DrawOTag(which) runs after gvd.c flipped GV_Clock, so the OT
+         * about to be drawn is `which` (1 - GV_Clock). */
+        tpage = (mgs_pc_pre_draw_which() == 0) ? getTPage(2, 0, 0, 0) : getTPage(2, 0, 320, 0);
+    }
+#endif
 
     while (--n_packs >= 0)
     {
@@ -224,7 +260,11 @@ static void UpdatePrims1(Work *work)
     n_models = objs->n_models;
     for (i = objs->objs; n_models > 0; ++i)
     {
+#ifdef MGS_PC_PORT
+        pPack = i->packs[mgs_pc_in_pre_draw() ? mgs_pc_pre_draw_which() : (1 - GV_Clock)];
+#else
         pPack = i->packs[1 - GV_Clock];
+#endif
         if (pPack)
         {
             for (j = i; j; j = j->extend)
@@ -248,7 +288,11 @@ static void UpdatePrims2(Work *work)
     n_models = objs->n_models;
     for (i = objs->objs; n_models > 0; ++i)
     {
+#ifdef MGS_PC_PORT
+        pPack = i->packs[mgs_pc_in_pre_draw() ? mgs_pc_pre_draw_which() : (1 - GV_Clock)];
+#else
         pPack = i->packs[1 - GV_Clock];
+#endif
         if (pPack)
         {
             for (j = i; j; j = j->extend)
@@ -287,7 +331,15 @@ static void Act(Work *work)
     int ypos2 = work->ypos2;
     if (work->ypos1 < ypos2)
     {
+#ifdef MGS_PC_PORT
+        /* Step ypos2 only on normal GV_ExecActorSystem ticks (not pre-draw) */
+        if (!mgs_pc_in_pre_draw())
+        {
+            work->ypos2 = ypos2 - work->ninja_var;
+        }
+#else
         work->ypos2 = ypos2 - work->ninja_var;
+#endif
         UpdatePrims2(work);
 
         ypos2 = work->ypos2;
@@ -313,6 +365,9 @@ static void Act(Work *work)
 
 static void Die(Work *work)
 {
+#ifdef MGS_PC_PORT
+    mgs_pc_kogaku_unregister(&work->actor);
+#endif
     RestoreModelFlags(work);
 }
 
@@ -335,6 +390,9 @@ static void Act2(Work *work)
 
 static void Die2(Work *work)
 {
+#ifdef MGS_PC_PORT
+    mgs_pc_kogaku_unregister(&work->actor);
+#endif
     /* do nothing */
 }
 
@@ -357,6 +415,9 @@ void *NewKogaku2(CONTROL *control, OBJECT *parent, int num_parent)
         objs = work->parent->objs;
 
         work->saved_objs_flag = objs->flag;
+#ifdef MGS_PC_PORT
+        mgs_pc_kogaku_register(&work->actor);
+#endif
         DG_UnShadeObjs(objs);
         DG_UnBoundObjs(objs);
         DG_GBoundObjs(objs);
@@ -407,6 +468,9 @@ void *NewKogaku3(CONTROL *control, OBJECT *parent, int num_parent)
 
         objs = work->parent->objs;
         def = work->parent->objs->def;
+#ifdef MGS_PC_PORT
+        mgs_pc_kogaku_register(&work->actor);
+#endif
 
         DG_UnShadeObjs(objs);
         DG_SetPos(&objs->objs[0].screen);

@@ -18,6 +18,7 @@
 
 extern int mgs_game_main(void); /* source/main/main.c main() */
 extern void PsyX_CDFS_Init(const char *imageFileName, int track, int sectorSize);
+extern void GR_SetPsxDisplayBuffers(int x0, int y0, int x1, int y1, int w, int h);
 extern float g_PsyX_FogStrength;
 extern int   g_PsxUsePgxp;
 extern int   g_cfg_pgxpZBuffer;
@@ -215,6 +216,11 @@ int main(int argc, char **argv)
     g_PsyX_FogStrength = 0.0f;
 
     PsyX_Initialise("Metal Gear Solid", win_w, win_h, 0);
+    /* Register MGS's horizontal PSX display buffers ((0,0) and (320,0), 320x224)
+     * so PsyCross's GR_StoreFrameBufferPsx packs rendered frames back into VRAM
+     * for Stealth Camo refraction (kogaku2.c), underwater distortion (wt_view.c),
+     * motion blur (blur.c / blurpure.c), and Codec background tint (radio.c). */
+    GR_SetPsxDisplayBuffers(0, 0, 320, 0, 320, 224);
     PsyX_CDFS_Init(s_disc, 0, 0);
     mgs_cd_open(s_disc);
     mgs_cd_open_other("/disc/other.bin");

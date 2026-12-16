@@ -72,14 +72,24 @@ Disc 2 is optional: put its image next to it as `pc_port/build-wasm/disc/mgs2.bi
 
 ### 4. Run the Game
 
-#### macOS & Linux (and WSL2)
-Starts a local HTTP server for `pc_port/build-wasm/` and opens your browser:
+#### Option A — Standalone Desktop App Window (macOS, Linux & Windows)
+Launches **mgs1port** in a dedicated frameless desktop window (`--app`) with audio autoplay unlocked and a persistent OS-level data profile (`~/Library/Application Support/mgs1port` on macOS, `%LOCALAPPDATA%\mgs1port` on Windows, `~/.local/share/mgs1port` on Linux) so Memory Cards and Options are stored directly on disk independently of your regular browser history:
 ```bash
-./pc_port/run.sh
+# macOS & Linux (optionally pass --disc /path/to/mgs1.bin --disc2 /path/to/mgs2.bin)
+./pc_port/desktop.py
+```
+On **Windows** (Command Prompt, PowerShell, or double-click):
+```bat
+pc_port\run.bat
 ```
 
-#### Windows (PowerShell)
+#### Option B — Regular Browser (`http://127.0.0.1:8765/mgs.html`)
+```bash
+# macOS & Linux (and WSL2)
+./pc_port/run.sh
+```
 ```powershell
+# Windows (PowerShell)
 python -m http.server 8765 --directory pc_port/build-wasm
 ```
 Then open **`http://127.0.0.1:8765/mgs.html`** in Chrome, Edge, or Firefox.
@@ -128,7 +138,7 @@ Install and launch mgs1port (https://github.com/Otacon-spec/mgs1port) locally:
    ninja -C pc_port/build-wasm mgs
 4. Ask me for the local path to my legally obtained Metal Gear Solid: Integral (Japan) Disc 1 .bin image (SLPM-86247) — and optionally Disc 2. Do NOT download any ROMs or game files from the internet.
 5. Copy or symlink my Disc 1 image to pc_port/build-wasm/disc/mgs1.bin (and Disc 2, if provided, to pc_port/build-wasm/disc/mgs2.bin).
-6. Start the local server with pc_port/run.sh and give me the local URL to open in my browser. Remind me that Xbox/PlayStation controllers work automatically once I press any button on the controller.
+6. Launch the standalone desktop window with `python3 pc_port/desktop.py` (or `pc_port\run.bat` on Windows, or `./pc_port/run.sh` for a regular browser tab). Remind me that Xbox/PlayStation controllers work automatically once I press any button on the controller.
 ```
 
 For agents contributing code to this repository, see [`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLAUDE.md).
@@ -153,7 +163,8 @@ For agents contributing code to this repository, see [`AGENTS.md`](AGENTS.md) an
 - [x] FMV picture fades
 
 ### Milestone 3 — Native Desktop Targets & Saves
-- [ ] Native desktop builds for macOS, Linux, and Windows (SDL2 + OpenGL)
+- [x] Cross-platform standalone desktop launcher (`pc_port/desktop.py` / `pc_port/run.bat` on macOS, Linux, and Windows) with frameless app window and persistent OS-level Memory Card profile on disk
+- [ ] Native 64-bit desktop builds for macOS, Linux, and Windows (SDL2 + OpenGL, requiring 32→64-bit `.kmd`/`.hzm`/`.sgt` asset pointer reformatters or embedded ILP32 core)
 - [x] Persistent Memory Card storage in the browser (PsyCross card emulation on IndexedDB): save, reload, load tested
 - [ ] Memory Card storage as local files in the native builds
 - [x] Disc 1 ↔ Disc 2 swap (the web shell loads both images; the game's own disc change screen does the rest)
@@ -166,7 +177,8 @@ For agents contributing code to this repository, see [`AGENTS.md`](AGENTS.md) an
 ### Milestone 5 — PC Enhancements (sh1pc-style)
 - [x] Internal HD resolution (`1280×720` 16:9 / `1280×960` 4:3, configurable via Quick Options or `-res WxH`)
 - [x] PGXP (DuckStation-style shadow-memory vertex precision & perspective-correct textures)
-- [x] Widescreen 16:9 Hor+ support (widened frustum culling, full-width cinema bars, Night Vision / Thermal Goggles, flashbang/alarm overlays, and `.sgt` first-person sights)
+- [x] Widescreen 16:9 Hor+ support (widened frustum culling, full-width cinema bars, underwater tint, Night Vision / Thermal Goggles, flashbang/alarm overlays, and `.sgt` first-person sights)
+- [x] PSX 16-bit display-buffer framebuffer feedback (`GL_RG8` VRAM FBO + HD screen capture) for Stealth Camo optical refraction (`kogaku2.c`), motion blur, and Codec background tint
 - [x] Live Post-FX shaders (CRT, Scanlines, PSX Retro 240p, Vignette, Warm Grade, Film Grain, Sharpen, Cinematic), PSX 15-bit dithering, texture filtering (Nearest / Bilinear / Anisotropic), and brightness controls
 - [ ] Optional 60 fps mode
 - [ ] Remappable controls & desktop launcher
