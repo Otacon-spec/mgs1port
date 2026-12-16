@@ -292,7 +292,7 @@ def build_tts_remap_and_mgs_map(gltf, tts_joints):
     return full_remap, mgs_to_tts
 
 
-def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_shift=-140.0, rotate_y180=True, leg_targets=None):
+def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_shift=-140.0, rotate_y180=True, leg_targets=None, attachments=None):
     if rest_world is None:
         rest_world = MGS1_SNAKE_REST_WORLD
 
@@ -444,6 +444,86 @@ def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_
 
             raw_submeshes.append((is_blend, v_chunk, indices, tex_idx, flags))
 
+    # Merge optional companion attachment glTFs (e.g. Liquid's hair on bone 6,
+    # lower trenchcoat skirt on bone 0, or Snake's bandana tails on bone 6).
+    for att_path, att_bone in (attachments or []):
+        att_dir = os.path.dirname(os.path.abspath(att_path))
+        with open(att_path, "r", encoding="utf-8") as af:
+            agltf = json.load(af)
+        abufs = load_buffers(agltf, att_dir)
+        aimages = agltf.get("images", [])
+        asamplers = agltf.get("samplers", [])
+        ag_texs = agltf.get("textures", [])
+        amats = agltf.get("materials", [])
+        tex_base = len(textures_out)
+        adec = {}
+        for t_info in ag_texs:
+            src_idx = t_info.get("source", 0)
+            if src_idx not in adec:
+                uri = aimages[src_idx]["uri"]
+                img_path = os.path.normpath(os.path.join(att_dir, uri))
+                im = Image.open(img_path).convert("RGBA")
+                adec[src_idx] = (im.width, im.height, im.tobytes())
+            w, h, raw = adec[src_idx]
+            samp_idx = t_info.get("sampler", 0)
+            ws, wt = 10497, 10497
+            if 0 <= samp_idx < len(asamplers):
+                ws = int(asamplers[samp_idx].get("wrapS", 10497))
+                wt = int(asamplers[samp_idx].get("wrapT", 10497))
+            textures_out.append((w, h, (ws & 0xFFFF) | ((wt & 0xFFFF) << 16), raw))
+
+        jx, jy, jz = inv_bind_joints[att_bone]
+        for mesh in agltf.get("meshes", []):
+            for prim in mesh.get("primitives", []):
+                attrs = prim["attributes"]
+                mat_idx = prim.get("material", 0)
+                tex_idx = tex_base
+                uv_set = 1
+                flags = 2  # doubleSided for thin hair/coat attachment sheets
+                is_blend = False
+                if 0 <= mat_idx < len(amats):
+                    mat = amats[mat_idx]
+                    pbr = mat.get("pbrMetallicRoughness", {})
+                    actor_maps = mat.get("extras", {}).get("actorMaterialMaps", {})
+                    final_col = actor_maps.get("finalColor") if isinstance(actor_maps, dict) else None
+                    if isinstance(final_col, dict) and "texture" in final_col:
+                        tex_idx = tex_base + int(final_col["texture"])
+                        uv_set = int(final_col.get("texCoord", 1))
+                    elif "baseColorTexture" in pbr:
+                        bct = pbr["baseColorTexture"]
+                        tex_idx = tex_base + int(bct["index"])
+                        uv_set = int(bct.get("texCoord", 1))
+                    amode = mat.get("alphaMode", "OPAQUE")
+                    if amode == "MASK":
+                        flags |= 1
+                    elif amode == "BLEND":
+                        flags |= 4
+                        is_blend = True
+                uv_attr = f"TEXCOORD_{uv_set}"
+                if uv_attr not in attrs:
+                    uv_attr = "TEXCOORD_1" if "TEXCOORD_1" in attrs else "TEXCOORD_0"
+                positions = read_accessor(agltf, abufs, attrs["POSITION"])
+                normals = read_accessor(agltf, abufs, attrs["NORMAL"]) if "NORMAL" in attrs else [(0.0, 1.0, 0.0)] * len(positions)
+                uvs = read_accessor(agltf, abufs, attrs[uv_attr]) if uv_attr in attrs else [(0.0, 0.0)] * len(positions)
+                indices = list(read_accessor(agltf, abufs, prim["indices"])) if "indices" in prim else list(range(len(positions)))
+                v_chunk = []
+                for p, n, uv in zip(positions, normals, uvs):
+                    px, py, pz = float(p[0]), float(p[1]), float(p[2])
+                    nx, ny, nz = float(n[0]), float(n[1]), float(n[2])
+                    if rotate_y180:
+                        px, pz = -px, -pz
+                        nx, nz = -nx, -nz
+                    px = jx + px * scale
+                    py = jy + py * scale
+                    pz = jz + pz * scale
+                    nlen = math.sqrt(nx * nx + ny * ny + nz * nz)
+                    if nlen > 1e-6:
+                        nx /= nlen; ny /= nlen; nz /= nlen
+                    else:
+                        nx, ny, nz = 0.0, 1.0, 0.0
+                    v_chunk.append((px, py, pz, nx, ny, nz, float(uv[0]), float(uv[1]), (att_bone, 0, 0, 0), (1.0, 0.0, 0.0, 0.0)))
+                raw_submeshes.append((is_blend, v_chunk, indices, tex_idx, flags))
+
     # Emit opaque/mask submeshes first, alpha-blend submeshes second
     raw_submeshes.sort(key=lambda item: 1 if item[0] else 0)
 
@@ -503,13 +583,18 @@ def main():
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--model-id", default="0x992d")
     ap.add_argument("--preset", choices=list(SKELETON_PRESETS.keys()), default="snake")
+    ap.add_argument("--attach", action="append", default=[], help="Optional attachment gltf:bone_idx (repeatable)")
     args = ap.parse_args()
 
     mid = int(args.model_id, 0)
     rest_world, scale, y_shift, leg_targets = SKELETON_PRESETS[args.preset]
+    attachments = []
+    for spec in args.attach:
+        path_part, bone_part = spec.rsplit(":", 1)
+        attachments.append((path_part, int(bone_part)))
     fname = f"{mid:04x}.mhd"
     out_path = os.path.join(args.out_dir, fname)
-    export_model(args.gltf, out_path, mid, rest_world=rest_world, scale=scale, y_shift=y_shift, leg_targets=leg_targets)
+    export_model(args.gltf, out_path, mid, rest_world=rest_world, scale=scale, y_shift=y_shift, leg_targets=leg_targets, attachments=attachments)
 
     manifest_path = os.path.join(args.out_dir, "manifest.json")
     files = []
