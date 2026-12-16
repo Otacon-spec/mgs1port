@@ -87,6 +87,12 @@ Then open **`http://127.0.0.1:8765/mgs.html`** in Chrome, Edge, or Firefox.
 > **In-browser toolbar (`Fullscreen` · `Options` · `Dev`):**
 > - **Options**: switch Aspect (`16:9 Hor+` / `4:3 Classic`), **PGXP**, Resolution (`Auto HD 1280`, `1920×1080`, `1280×720`, `1280×960`, `640×480`), and Analog Stick Sensitivity (saved in `localStorage`). You can also override flags via URL query args, e.g. `http://127.0.0.1:8765/mgs.html?args=-wide+0+-res+1280x960`.
 > - **Dev**: live **Stage Warp** (27 presets including all boss fights + custom stage input) and independent **God (HP)** and **Stealth Camo** toggles for testing.
+>
+> #### How to Use the Dev Menu (Stage Warp)
+> 1. Boot the game normally past the Konami logo and Title Screen, and select **New Game** (or **Load Game**).
+> 2. **Wait until you are in-game** (e.g., the `d00a` intro cutscene or `s00a` dock gameplay has started). *Do **not** click `Warp Now` on the Konami logo or Title Screen — the game's stage state is not initialized yet and warping there will crash or do nothing.*
+> 3. Click **`Dev`** in the top-right toolbar, pick a stage from the dropdown (or type any stage code such as `s04a`, `s07c`, `brf`), optionally toggle **`God (HP)`** (full health) or **`Stealth Camo`** (invisibility), and click **`Warp Now`**.
+> 4. If a Codec call is open, finish/skip it (`C` / Cross) and the stage transition will trigger right away.
 
 ### Default Controls
 
