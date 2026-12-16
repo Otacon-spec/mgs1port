@@ -44,7 +44,7 @@ if(EMSCRIPTEN)
     # BSS (and the game's ordering tables) stay below 16 MB for 24-bit OT links,
     # without dirtying the pc_port/PsyCross submodule (see pc_port/patches/psycross-wasm32-bss.patch).
     set(PSYCROSS_PATCHED "${CMAKE_BINARY_DIR}/psycross_patched")
-    file(MAKE_DIRECTORY "${PSYCROSS_PATCHED}/include/PsyX" "${PSYCROSS_PATCHED}/src/gpu" "${PSYCROSS_PATCHED}/src/gte" "${PSYCROSS_PATCHED}/src/audio")
+    file(MAKE_DIRECTORY "${PSYCROSS_PATCHED}/include/PsyX" "${PSYCROSS_PATCHED}/src/gpu" "${PSYCROSS_PATCHED}/src/gte" "${PSYCROSS_PATCHED}/src/audio" "${PSYCROSS_PATCHED}/src/render")
     file(READ "${PSYCROSS_DIR}/include/PsyX/PsyX_render.h" _px_hdr)
     string(REPLACE "#define MAX_VERTEX_BUFFER_SIZE\t(1 << 18)" "#define MAX_VERTEX_BUFFER_SIZE\t(1 << 15)" _px_hdr "${_px_hdr}")
     file(WRITE "${PSYCROSS_PATCHED}/include/PsyX/PsyX_render.h" "${_px_hdr}")
@@ -78,6 +78,16 @@ if(EMSCRIPTEN)
     string(REPLACE "config->ring_capacity_frames = 8192;" "config->ring_capacity_frames = 16384;" _px_aud "${_px_aud}")
     file(WRITE "${PSYCROSS_PATCHED}/src/audio/PsyX_audio.cpp" "${_px_aud}")
 
+    # Map GR_SetupClipMode scissor rects through the active ortho & viewport
+    # (g_PsxWorldOrtho / s_vpCache) so MGS's radar clip rect aligns pixel-exact
+    # with the radar border in 16:9 Hor+ widescreen and 4:3 pillarbox.
+    file(READ "${PSYCROSS_DIR}/src/render/PsyX_render.cpp" _px_ren)
+    string(REPLACE
+        "GR_Scissor((GLint)crx, (GLint)(flipOffset - cry), (GLint)crw, (GLint)crh);"
+        "{ extern float g_PsxWorldOrtho[4]; extern int g_PsxWorldOrthoValid; if (g_PsxWorldOrthoValid && g_PsxWorldOrtho[1] > g_PsxWorldOrtho[0] && g_PsxWorldOrtho[3] > g_PsxWorldOrtho[2] && s_vpCache[2] > 0 && s_vpCache[3] > 0) { const float _sx = (float)s_vpCache[2] / (g_PsxWorldOrtho[1] - g_PsxWorldOrtho[0]); const float _sy = (float)s_vpCache[3] / (g_PsxWorldOrtho[3] - g_PsxWorldOrtho[2]); const float _px = (float)(rect->x - activeDispEnv.disp.x); const float _py = (float)(rect->y - activeDispEnv.disp.y); const float _gx = (float)s_vpCache[0] + (_px - g_PsxWorldOrtho[0]) * _sx; const float _gw = (float)rect->w * _sx; const float _gy = (float)s_vpCache[1] + (float)s_vpCache[3] - (_py + (float)rect->h - g_PsxWorldOrtho[2]) * _sy; const float _gh = (float)rect->h * _sy; GR_Scissor((GLint)(_gx + 0.5f), (GLint)(_gy + 0.5f), (GLint)(_gw + 0.5f), (GLint)(_gh + 0.5f)); } else { GR_Scissor((GLint)crx, (GLint)(flipOffset - cry), (GLint)crw, (GLint)crh); } }"
+        _px_ren "${_px_ren}")
+    file(WRITE "${PSYCROSS_PATCHED}/src/render/PsyX_render.cpp" "${_px_ren}")
+
     file(GLOB_RECURSE PSYCROSS_SRCS "${PSYCROSS_DIR}/src/*.c" "${PSYCROSS_DIR}/src/*.cpp")
     list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "/tests/")
     list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "PsyX_SPUAL\\.cpp$")
@@ -85,11 +95,12 @@ if(EMSCRIPTEN)
     list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "/src/gpu/PsyX_GPU\\.cpp$")
     list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "/src/gte/PsyX_GTE\\.cpp$")
     list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "/src/audio/PsyX_audio\\.cpp$")
-    list(APPEND PSYCROSS_SRCS "${PSYCROSS_PATCHED}/src/gpu/PsyX_GPU.cpp" "${PSYCROSS_PATCHED}/src/gte/PsyX_GTE.cpp" "${PSYCROSS_PATCHED}/src/audio/PsyX_audio.cpp")
+    list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "/src/render/PsyX_render\\.cpp$")
+    list(APPEND PSYCROSS_SRCS "${PSYCROSS_PATCHED}/src/gpu/PsyX_GPU.cpp" "${PSYCROSS_PATCHED}/src/gte/PsyX_GTE.cpp" "${PSYCROSS_PATCHED}/src/audio/PsyX_audio.cpp" "${PSYCROSS_PATCHED}/src/render/PsyX_render.cpp")
     add_library(psycross_static STATIC ${PSYCROSS_SRCS})
     target_include_directories(psycross_static BEFORE PUBLIC "${CMAKE_SOURCE_DIR}/include/psycross_first" "${PSYCROSS_PATCHED}/include")
     target_include_directories(psycross_static PUBLIC "${PSYCROSS_DIR}/include" "${PSYCROSS_DIR}/include/PsyX")
-    target_include_directories(psycross_static PRIVATE "${PSYCROSS_DIR}/include/psx" "${PSYCROSS_DIR}/src" "${PSYCROSS_DIR}/src/gpu" "${PSYCROSS_DIR}/src/gte" "${PSYCROSS_DIR}/src/audio")
+    target_include_directories(psycross_static PRIVATE "${PSYCROSS_DIR}/include/psx" "${PSYCROSS_DIR}/src" "${PSYCROSS_DIR}/src/gpu" "${PSYCROSS_DIR}/src/gte" "${PSYCROSS_DIR}/src/audio" "${PSYCROSS_DIR}/src/render")
     set(MGS_EM_FLAGS "-sUSE_SDL=2")
     target_compile_options(psycross_static PRIVATE ${MGS_EM_FLAGS} -w)
     set_source_files_properties(${PSYCROSS_SRCS} PROPERTIES COMPILE_DEFINITIONS "static_assert=_Static_assert")
