@@ -219,6 +219,79 @@ def read_tts_joint_world(gltf, scale, rotate_y180=True):
     return out
 
 
+def build_tts_remap_and_mgs_map(gltf, tts_joints):
+    """
+    Build (remap_table, mgs_to_tts) supporting both 21-joint gameplay rigs and
+    87-joint cutscene rigs (walking auxiliary facial/finger/coat joints up to
+    their nearest 0..20 body ancestor), and auto-detecting which side of the
+    rig is -X (MGS1 right) vs +X (MGS1 left) after Ry(180).
+    """
+    nodes = gltf.get("nodes", [])
+    skins = gltf.get("skins", [])
+    joints = skins[0].get("joints", []) if skins else []
+    node_to_j = {ni: ji for ji, ni in enumerate(joints)}
+    parent_j = {}
+    for i, n in enumerate(nodes):
+        for c in n.get("children", []):
+            if c in node_to_j and i in node_to_j:
+                parent_j[node_to_j[c]] = node_to_j[i]
+
+    # Check if j[4] is on +X (gameplay rig after Ry180) or -X (cutscene rig after Ry180)
+    j4_is_pos_x = (len(tts_joints) > 4 and tts_joints[4][0] >= 0.0)
+    if j4_is_pos_x:
+        base_remap = dict(TTS_TO_MGS1_BONES)
+        mgs_to_tts = {
+            0: 0, 1: 2,
+            2: 8, 3: 9, 4: 10,
+            5: 11, 6: 12,
+            7: 4, 8: 5, 9: 6,
+            10: 17, 11: 18, 12: 19,
+            13: 13, 14: 14, 15: 15,
+        }
+    else:
+        base_remap = {
+            0:  [(0, 1.0)],
+            1:  [(0, 0.5), (1, 0.5)],
+            2:  [(1, 1.0)],
+            3:  [(1, 0.65), (2, 0.35)],
+            4:  [(2, 1.0)],
+            5:  [(3, 1.0)],
+            6:  [(4, 1.0)],
+            7:  [(1, 0.65), (7, 0.35)],
+            8:  [(7, 1.0)],
+            9:  [(8, 1.0)],
+            10: [(9, 1.0)],
+            11: [(5, 1.0)],
+            12: [(6, 1.0)],
+            13: [(10, 1.0)],
+            14: [(11, 1.0)],
+            15: [(12, 1.0)],
+            16: [(12, 1.0)],
+            17: [(13, 1.0)],
+            18: [(14, 1.0)],
+            19: [(15, 1.0)],
+            20: [(15, 1.0)],
+        }
+        mgs_to_tts = {
+            0: 0, 1: 2,
+            2: 4, 3: 5, 4: 6,
+            5: 11, 6: 12,
+            7: 8, 8: 9, 9: 10,
+            10: 13, 11: 14, 12: 15,
+            13: 17, 14: 18, 15: 19,
+        }
+
+    full_remap = dict(base_remap)
+    for ji in range(21, len(joints)):
+        cur = ji
+        seen = set()
+        while cur >= 21 and cur in parent_j and cur not in seen:
+            seen.add(cur)
+            cur = parent_j[cur]
+        full_remap[ji] = base_remap.get(cur, [(0, 1.0)])
+    return full_remap, mgs_to_tts
+
+
 def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_shift=-140.0, rotate_y180=True, leg_targets=None):
     if rest_world is None:
         rest_world = MGS1_SNAKE_REST_WORLD
@@ -228,6 +301,7 @@ def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_
         gltf = json.load(f)
     buffers = load_buffers(gltf, base_dir)
     tts_joints = read_tts_joint_world(gltf, scale, rotate_y180=rotate_y180)
+    remap_table, mgs_to_tts = build_tts_remap_and_mgs_map(gltf, tts_joints)
 
     # Continuous piecewise-Y remap for characters whose thigh/shin ratio differs
     # strongly from MGS1 (e.g. Snake: 436mm/401mm vs MGS1 314mm/508mm).
@@ -253,14 +327,6 @@ def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_
     # Build exact remapped Twin Snakes bind-pose joint positions for MGS1 bones 0..15.
     # hd_models.c uses these for real-time Forward-Kinematics retargeting (0.0 mm pivot
     # and seam error with 100% unmodified upper-body Twin Snakes proportions).
-    mgs_to_tts = {
-        0: 0, 1: 2,
-        2: 8, 3: 9, 4: 10,
-        5: 11, 6: 12,
-        7: 4, 8: 5, 9: 6,
-        10: 17, 11: 18, 12: 19,
-        13: 13, 14: 14, 15: 15,
-    }
     if len(tts_joints) >= 20:
         inv_bind_joints = [
             (tts_joints[mgs_to_tts[b]][0], remap_y(tts_joints[mgs_to_tts[b]][1]), tts_joints[mgs_to_tts[b]][2])
@@ -373,7 +439,7 @@ def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_
                     nx /= nlen; ny /= nlen; nz /= nlen
                 else:
                     nx, ny, nz = 0.0, 1.0, 0.0
-                mj, mw = remap_skin(j4, w4, TTS_TO_MGS1_BONES, n_bones)
+                mj, mw = remap_skin(j4, w4, remap_table, n_bones)
                 v_chunk.append((px, py, pz, nx, ny, nz, float(uv[0]), float(uv[1]), mj, mw))
 
             raw_submeshes.append((is_blend, v_chunk, indices, tex_idx, flags))
