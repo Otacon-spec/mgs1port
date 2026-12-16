@@ -83,8 +83,13 @@ canvas{display:block;max-width:100vw;max-height:82vh;width:auto;height:auto;outl
   <label>Brightness <select id="opt-bright"><option value="85">85%</option><option value="100">100% (default)</option><option value="115">115%</option><option value="130">130%</option></select></label>
   <label>Stick Sens <select id="opt-sens"><option value="1.0">1.00 (linear)</option><option value="1.33">1.33 (default)</option><option value="1.6">1.60 (snappy)</option></select></label>
   <label>Rumble <select id="opt-rumble"><option value="1">On (DualShock)</option><option value="0">Off</option></select></label>
+  <details style="margin-top:8px;border-top:1px solid #264026;padding-top:6px">
+    <summary style="cursor:pointer;color:#9f9;font-weight:bold;font-size:12px">Keyboard Controls (Remap)</summary>
+    <div id="kb-grid" style="display:grid;grid-template-columns:1fr auto;gap:4px 8px;margin-top:6px;max-height:190px;overflow:auto"></div>
+    <div style="margin-top:6px;text-align:right"><button id="kb-reset" class="btn" style="margin:0;padding:2px 8px;font-size:11px">Reset Defaults</button></div>
+  </details>
   <div style="margin-top:10px;text-align:right"><button id="opt-apply" class="btn" style="margin:0;padding:4px 10px">Apply Aspect/Res (Reload)</button></div>
-  <div class="note">PGXP, Filter, Dither, Post-FX, Brightness, Stick &amp; Rumble apply <b>live</b>. Only Aspect &amp; Resolution reload the page.</div>
+  <div class="note">PGXP, Filter, Dither, Post-FX, Brightness, Stick, Rumble &amp; Keys apply <b>live</b>. Only Aspect &amp; Resolution reload the page.</div>
 </div>
 <div id="disc-picker"><div id="disc-card">
   <h2>Metal Gear Solid: Integral — Select Disc Image</h2>
@@ -241,6 +246,103 @@ if (mgsArgs.indexOf('-wide') >= 0 && mgsArgs[mgsArgs.indexOf('-wide') + 1] === '
     if (!document.fullscreenElement) { (canvasEl.requestFullscreen || document.documentElement.requestFullscreen).call(canvasEl); }
     else { document.exitFullscreen && document.exitFullscreen(); }
   };
+
+  /* Remappable keyboard controls (DOM KeyboardEvent.code -> SDL2 scancode). */
+  var CODE_TO_SDL = {
+    KeyA:4,KeyB:5,KeyC:6,KeyD:7,KeyE:8,KeyF:9,KeyG:10,KeyH:11,KeyI:12,KeyJ:13,
+    KeyK:14,KeyL:15,KeyM:16,KeyN:17,KeyO:18,KeyP:19,KeyQ:20,KeyR:21,KeyS:22,
+    KeyT:23,KeyU:24,KeyV:25,KeyW:26,KeyX:27,KeyY:28,KeyZ:29,
+    Digit1:30,Digit2:31,Digit3:32,Digit4:33,Digit5:34,Digit6:35,Digit7:36,Digit8:37,Digit9:38,Digit0:39,
+    Enter:40,Escape:41,Backspace:42,Tab:43,Space:44,Minus:45,Equal:46,
+    BracketLeft:47,BracketRight:48,Backslash:49,Semicolon:51,Quote:52,Backquote:53,Comma:54,Period:55,Slash:56,
+    ArrowRight:79,ArrowLeft:80,ArrowDown:81,ArrowUp:82,
+    ControlLeft:224,ShiftLeft:225,AltLeft:226,ControlRight:228,ShiftRight:229,AltRight:230
+  };
+  var KB_ACTIONS = [
+    { slot: 0,  name: 'D-Pad Up',       def: 'ArrowUp' },
+    { slot: 1,  name: 'D-Pad Down',     def: 'ArrowDown' },
+    { slot: 2,  name: 'D-Pad Left',     def: 'ArrowLeft' },
+    { slot: 3,  name: 'D-Pad Right',    def: 'ArrowRight' },
+    { slot: 4,  name: 'Circle (OK)',    def: 'KeyV' },
+    { slot: 5,  name: 'Cross (Cancel)', def: 'KeyC' },
+    { slot: 6,  name: 'Square (Gun)',   def: 'KeyX' },
+    { slot: 7,  name: 'Triangle (1st)', def: 'KeyZ' },
+    { slot: 8,  name: 'L1',             def: 'KeyA' },
+    { slot: 9,  name: 'R1',             def: 'KeyD' },
+    { slot: 10, name: 'L2 (Items)',     def: 'ShiftRight' },
+    { slot: 11, name: 'R2 (Weapons)',   def: 'ShiftLeft' },
+    { slot: 12, name: 'Start',          def: 'Enter' },
+    { slot: 13, name: 'Select (Codec)', def: 'Space' }
+  ];
+  var kbMap = (savedOpts.kb && typeof savedOpts.kb === 'object') ? savedOpts.kb : {};
+  var kbGrid = document.getElementById('kb-grid');
+  var listeningSlot = -1;
+  var kbBtns = {};
+  function niceCode(c) { return String(c || '').replace(/^Key/, '').replace(/^Digit/, ''); }
+  function applyAllKeybinds() {
+    if (typeof Module === 'undefined' || !Module || !Module.ccall) return false;
+    KB_ACTIONS.forEach(function (a) {
+      var code = kbMap[a.slot] || a.def;
+      var sc = CODE_TO_SDL[code];
+      if (sc) Module.ccall('mgs_pc_set_keybind', null, ['number', 'number'], [a.slot, sc]);
+    });
+    return true;
+  }
+  KB_ACTIONS.forEach(function (a) {
+    var lbl = document.createElement('span');
+    lbl.textContent = a.name;
+    lbl.style.fontSize = '11px';
+    var btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.style.cssText = 'margin:0;padding:2px 6px;font-size:11px;min-width:68px';
+    btn.textContent = niceCode(kbMap[a.slot] || a.def);
+    btn.onclick = function () {
+      if (listeningSlot >= 0 && kbBtns[listeningSlot]) {
+        var prev = KB_ACTIONS[listeningSlot];
+        kbBtns[listeningSlot].textContent = niceCode(kbMap[prev.slot] || prev.def);
+      }
+      listeningSlot = a.slot;
+      btn.textContent = 'Press key...';
+    };
+    kbBtns[a.slot] = btn;
+    kbGrid.appendChild(lbl);
+    kbGrid.appendChild(btn);
+  });
+  window.addEventListener('keydown', function (ev) {
+    if (listeningSlot < 0) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (ev.code === 'Escape') {
+      var prev = KB_ACTIONS[listeningSlot];
+      kbBtns[listeningSlot].textContent = niceCode(kbMap[prev.slot] || prev.def);
+      listeningSlot = -1;
+      return;
+    }
+    var sc = CODE_TO_SDL[ev.code];
+    if (!sc) return;
+    kbMap[listeningSlot] = ev.code;
+    savedOpts.kb = kbMap;
+    saveOpts();
+    kbBtns[listeningSlot].textContent = niceCode(ev.code);
+    if (typeof Module !== 'undefined' && Module && Module.ccall) {
+      Module.ccall('mgs_pc_set_keybind', null, ['number', 'number'], [listeningSlot, sc]);
+    }
+    listeningSlot = -1;
+  }, true);
+  document.getElementById('kb-reset').onclick = function () {
+    kbMap = {};
+    savedOpts.kb = kbMap;
+    saveOpts();
+    KB_ACTIONS.forEach(function (a) { kbBtns[a.slot].textContent = niceCode(a.def); });
+    applyAllKeybinds();
+  };
+  /* Re-apply saved keybinds once PsyX_Initialise has finished setting defaults. */
+  var kbTimer = setInterval(function () {
+    if (typeof Module !== 'undefined' && Module && Module.ccall && Object.keys(kbMap).length > 0) {
+      if (applyAllKeybinds()) { /* keep re-applying for a couple seconds until PsyX_Sys_InitialiseInput runs */ }
+    }
+  }, 500);
+  setTimeout(function () { clearInterval(kbTimer); applyAllKeybinds(); }, 6000);
 })();
 
 function showDiscPicker(onReady) {

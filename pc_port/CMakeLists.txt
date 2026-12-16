@@ -91,10 +91,21 @@ if(EMSCRIPTEN)
     file(READ "${PSYCROSS_DIR}/src/gte/PsyX_GTE.cpp" _px_gte)
     string(REPLACE "#define TWIN_BITS 14" "#define TWIN_BITS 12" _px_gte "${_px_gte}")
     file(WRITE "${PSYCROSS_PATCHED}/src/gte/PsyX_GTE.cpp" "${_px_gte}")
-    # Single-threaded wasm shares the JS main thread between WebGL2 rendering and
-    # SDL2's ScriptProcessorNode audio callback: 20 ms (1024 samples) underruns on
-    # busy frames, while 90 ms (4096 samples) over-quantizes SPU command flushes.
-    # 45 ms (2048 samples) balances underrun headroom with command responsiveness.
+    # Single-threaded wasm shares the JS main thread between WebGL2 rendering
+    # and SDL2's ScriptProcessorNode audio callback: deliver one SPU IRQ per
+    # 448-sample slice (10.16 ms) right inside the render callback, BEFORE
+    # mixing the next slice, so MGS's sound driver (sequencer + SE + stream
+    # refill) runs at exact 44.1 kHz hardware cadence with zero burst jitter.
+    file(READ "${PSYCROSS_DIR}/src/audio/PsyX_audio_sdl.cpp" _px_aud_sdl)
+    string(REPLACE
+        "namespace psyx::audio\n{"
+        "extern \"C\" void mgs_pc_spu_irq_tick(uint32_t slice_frames);\n\nnamespace psyx::audio\n{"
+        _px_aud_sdl "${_px_aud_sdl}")
+    string(REPLACE
+        "uint32_t rendered = renderCallback_(\n\t\t\t\trenderUser_, reinterpret_cast<int16_t*>(stream), frames);"
+        "uint32_t rendered = 0;\n\t\t\twhile (rendered < frames)\n\t\t\t{\n\t\t\t\tconst uint32_t chunk = std::min<uint32_t>(448u, frames - rendered);\n\t\t\t\tmgs_pc_spu_irq_tick(chunk);\n\t\t\t\tconst uint32_t got = renderCallback_(renderUser_, reinterpret_cast<int16_t*>(stream) + rendered * 2u, chunk);\n\t\t\t\trendered += got;\n\t\t\t\tif (got < chunk) break;\n\t\t\t}"
+        _px_aud_sdl "${_px_aud_sdl}")
+    file(WRITE "${PSYCROSS_PATCHED}/src/audio/PsyX_audio_sdl.cpp" "${_px_aud_sdl}")
     file(READ "${PSYCROSS_DIR}/src/audio/PsyX_audio.cpp" _px_aud)
     string(REPLACE "config->target_latency_ms = 20;" "config->target_latency_ms = 45;" _px_aud "${_px_aud}")
     string(REPLACE "config.target_latency_ms = 20;" "config.target_latency_ms = 45;" _px_aud "${_px_aud}")
@@ -154,9 +165,10 @@ if(EMSCRIPTEN)
     list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "/src/gpu/PsyX_GPU\\.cpp$")
     list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "/src/gte/PsyX_GTE\\.cpp$")
     list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "/src/audio/PsyX_audio\\.cpp$")
+    list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "/src/audio/PsyX_audio_sdl\\.cpp$")
     list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "/src/render/PsyX_render\\.cpp$")
     list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "/src/psx/inline_c\\.c$")
-    list(APPEND PSYCROSS_SRCS "${PSYCROSS_PATCHED}/src/gpu/PsyX_GPU.cpp" "${PSYCROSS_PATCHED}/src/gte/PsyX_GTE.cpp" "${PSYCROSS_PATCHED}/src/audio/PsyX_audio.cpp" "${PSYCROSS_PATCHED}/src/render/PsyX_render.cpp" "${PSYCROSS_PATCHED}/src/psx/inline_c.c")
+    list(APPEND PSYCROSS_SRCS "${PSYCROSS_PATCHED}/src/gpu/PsyX_GPU.cpp" "${PSYCROSS_PATCHED}/src/gte/PsyX_GTE.cpp" "${PSYCROSS_PATCHED}/src/audio/PsyX_audio.cpp" "${PSYCROSS_PATCHED}/src/audio/PsyX_audio_sdl.cpp" "${PSYCROSS_PATCHED}/src/render/PsyX_render.cpp" "${PSYCROSS_PATCHED}/src/psx/inline_c.c")
     add_library(psycross_static STATIC ${PSYCROSS_SRCS})
     target_include_directories(psycross_static BEFORE PUBLIC "${CMAKE_SOURCE_DIR}/include/psycross_first" "${PSYCROSS_PATCHED}/include")
     target_include_directories(psycross_static PUBLIC "${PSYCROSS_DIR}/include" "${PSYCROSS_DIR}/include/PsyX")

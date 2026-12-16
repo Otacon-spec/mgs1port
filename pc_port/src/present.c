@@ -7,6 +7,7 @@
 #include "mgs_pc.h"
 #include "libgv/libgv.h"
 #include "libdg/libdg.h"
+#include <PsyX/PsyX_public.h>
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 #else
@@ -191,6 +192,29 @@ EMSCRIPTEN_KEEPALIVE void mgs_pc_set_brightness(int pct)
 EMSCRIPTEN_KEEPALIVE void mgs_pc_set_pgxp(int on)
 {
     g_PsxUsePgxp = on ? 1 : 0;
+}
+
+/* Live keyboard remapping from shell.html Quick Options (SDL2 scancodes). */
+EMSCRIPTEN_KEEPALIVE void mgs_pc_set_keybind(int slot, int scancode)
+{
+    switch (slot)
+    {
+    case 0:  g_cfg_keyboardMapping.kc_dpad_up    = scancode; break;
+    case 1:  g_cfg_keyboardMapping.kc_dpad_down  = scancode; break;
+    case 2:  g_cfg_keyboardMapping.kc_dpad_left  = scancode; break;
+    case 3:  g_cfg_keyboardMapping.kc_dpad_right = scancode; break;
+    case 4:  g_cfg_keyboardMapping.kc_circle     = scancode; break;
+    case 5:  g_cfg_keyboardMapping.kc_cross      = scancode; break;
+    case 6:  g_cfg_keyboardMapping.kc_square     = scancode; break;
+    case 7:  g_cfg_keyboardMapping.kc_triangle   = scancode; break;
+    case 8:  g_cfg_keyboardMapping.kc_l1         = scancode; break;
+    case 9:  g_cfg_keyboardMapping.kc_r1         = scancode; break;
+    case 10: g_cfg_keyboardMapping.kc_l2         = scancode; break;
+    case 11: g_cfg_keyboardMapping.kc_r2         = scancode; break;
+    case 12: g_cfg_keyboardMapping.kc_start      = scancode; break;
+    case 13: g_cfg_keyboardMapping.kc_select     = scancode; break;
+    default: break;
+    }
 }
 
 /* On PS1, DrawOTag in DG_SwapFrame starts an async GPU DMA while kogaku2.c

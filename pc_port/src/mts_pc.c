@@ -272,47 +272,50 @@ void *mgs_SpuSetIRQCallback(void (*func)(void))
     return old;
 }
 
-/* Raise every SPU interrupt that is due. When the software SPU is actively
- * advancing, lock IRQs 1:1 to canonical 44.1 kHz samples rendered (every 448
- * samples) so MGS's streaming ring-buffer cursor (dword_800BF270) stays in
- * phase with the SPU playhead. If audio stalls (e.g. browser suspends
- * AudioContext on fullscreen/tab switch), fall back to wall-clock after 150 ms
- * so in-engine voice/Codec/cutscene waits can never freeze the game. */
+/* Called from PsyX_audio_sdl.cpp right before mixing each <=448-sample slice
+ * so MGS's SPU IRQ (sound sequencer, SE, stream refill) executes at exact
+ * 44.1 kHz hardware cadence instead of bursting 4x per 2048-sample callback. */
+static uint32_t s_spu_slice_accum;
+static int      s_spu_in_audio_cb;
+
+void mgs_pc_spu_irq_tick(uint32_t slice_frames)
+{
+    if (!s_spu_irq_on || !s_spu_irq_cb)
+    {
+        s_spu_slice_accum = 0;
+        return;
+    }
+    s_spu_last_advance_ms = pc_now_ms();
+    s_spu_sample_locked = 1;
+    s_spu_slice_accum += slice_frames;
+    while (s_spu_irq_on && s_spu_irq_cb && s_spu_slice_accum >= PC_SPU_IRQ_SAMPLES)
+    {
+        s_spu_slice_accum -= PC_SPU_IRQ_SAMPLES;
+        s_spu_in_audio_cb = 1;
+        s_spu_irq_cb();
+        s_spu_in_audio_cb = 0;
+    }
+}
+
+/* Raise any fallback SPU interrupts when the browser AudioContext is suspended
+ * (e.g. tab backgrounded or autoplay blocked). When the audio callback is
+ * actively running, mgs_pc_spu_irq_tick() above already delivers sample-exact
+ * IRQs per 448-sample slice, so we only wake the scheduler here if needed. */
 static void pc_spu_irq_deliver(double now)
 {
-    PsyXAudioStatus st;
-
     if (!s_spu_irq_on || !s_spu_irq_cb)
     {
         s_next_spu_irq_ms = 0.0;
         s_spu_sample_locked = 0;
+        s_spu_slice_accum = 0;
         return;
     }
 
-    PsyX_AudioGetStatus(&st);
-    if (st.canonical_frames_rendered != s_spu_last_rendered)
+    if (s_spu_sample_locked && (now - s_spu_last_advance_ms) < 150.0)
     {
-        s_spu_last_rendered = st.canonical_frames_rendered;
-        s_spu_last_advance_ms = now;
-    }
-
-    if (st.canonical_frames_rendered > 0 && (now - s_spu_last_advance_ms) < 150.0)
-    {
-        uint64_t rendered = st.canonical_frames_rendered;
-        if (!s_spu_sample_locked ||
-            rendered < s_spu_irq_samples ||
-            rendered - s_spu_irq_samples > (uint64_t)PC_SPU_IRQ_SAMPLES * 12u)
-        {
-            s_spu_irq_samples = rendered;
-            s_spu_sample_locked = 1;
-        }
-        while (s_spu_irq_on && s_spu_irq_cb &&
-               s_spu_irq_samples + PC_SPU_IRQ_SAMPLES <= rendered)
-        {
-            s_spu_irq_samples += PC_SPU_IRQ_SAMPLES;
-            s_spu_irq_cb();
-            mts_pc_after_interrupt();
-        }
+        /* Audio callback is actively ticking sample-exact IRQs; just let the
+         * cooperative scheduler switch to SdMain if an IRQ woke it up. */
+        mts_pc_after_interrupt();
         s_next_spu_irq_ms = now + PC_SPU_IRQ_MS;
         return;
     }

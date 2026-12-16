@@ -181,7 +181,7 @@ For agents contributing code to this repository, see [`AGENTS.md`](AGENTS.md) an
 - [x] PSX 16-bit display-buffer framebuffer feedback (`GL_RG8` VRAM FBO + HD screen capture) for Stealth Camo optical refraction (`kogaku2.c`), motion blur, and Codec background tint
 - [x] Live Post-FX shaders (CRT, Scanlines, PSX Retro 240p, Vignette, Warm Grade, Film Grain, Sharpen, Cinematic), PSX 15-bit dithering, texture filtering (Nearest / Bilinear / Anisotropic), and brightness controls
 - [ ] Optional 60 fps mode
-- [ ] Remappable controls
+- [x] Remappable keyboard controls (live in `Options -> Keyboard Controls`, persisted in `localStorage`)
 
 ---
 
