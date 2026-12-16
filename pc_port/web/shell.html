@@ -67,6 +67,7 @@ canvas{display:block;max-width:100vw;max-height:82vh;width:auto;height:auto;outl
     <div style="display:flex;flex-direction:column;gap:3px">
       <label style="margin:0;gap:5px;justify-content:flex-start"><input id="dev-god" type="checkbox"> God (HP)</label>
       <label style="margin:0;gap:5px;justify-content:flex-start"><input id="dev-stealth" type="checkbox"> Stealth Camo</label>
+      <label style="margin:0;gap:5px;justify-content:flex-start"><input id="dev-hd" type="checkbox"> HD TTS Models</label>
     </div>
     <button id="dev-warp" class="btn" style="margin:0;padding:4px 10px">Warp Now</button>
   </div>
@@ -186,6 +187,15 @@ if (mgsArgs.indexOf('-wide') >= 0 && mgsArgs[mgsArgs.indexOf('-wide') + 1] === '
       Module.ccall('mgs_pc_dev_set_stealth', null, ['number'], [this.checked ? 1 : 0]);
     }
   };
+  var devHd = document.getElementById('dev-hd');
+  if (mgsArgs.indexOf('-hd') >= 0 && mgsArgs[mgsArgs.indexOf('-hd') + 1] === '1') {
+    devHd.checked = true;
+  }
+  devHd.onchange = function () {
+    if (Module && Module.ccall) {
+      Module.ccall('mgs_pc_dev_set_hd_models', null, ['number'], [this.checked ? 1 : 0]);
+    }
+  };
   document.getElementById('opt-apply').onclick = function () {
     var next = { wide: selWide.value, pgxp: selPgxp.value, res: selRes.value, sens: selSens.value };
     try { localStorage.setItem('mgs1port_opts', JSON.stringify(next)); } catch (e) {}
@@ -241,6 +251,28 @@ var Module = {
   preRun: [function () {
     /* Try fetching disc/mgs1.bin from the local server first; if absent (404),
      * fall back to the browser drag-and-drop / file picker. */
+    /* Optional HD Twin Snakes model pack: fetch hd_models/manifest.json if present */
+    Module.addRunDependency('hd_models');
+    fetch('hd_models/manifest.json').then(function (r) {
+      if (!r.ok) throw new Error('no hd pack');
+      return r.json();
+    }).then(function (manifest) {
+      var files = (manifest && manifest.files) ? manifest.files : [];
+      try { FS.mkdir('/hd_models'); } catch (e) {}
+      return Promise.all(files.map(function (name) {
+        return fetch('hd_models/' + name).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status + ' for ' + name);
+          return r.arrayBuffer();
+        }).then(function (buf) {
+          FS.writeFile('/hd_models/' + name, new Uint8Array(buf));
+          Module.print('[HD] mounted /hd_models/' + name + ' (' + buf.byteLength + ' bytes)');
+        });
+      }));
+    }).then(function () {
+      Module.removeRunDependency('hd_models');
+    }).catch(function () {
+      Module.removeRunDependency('hd_models');
+    });
     var disc = urlParams.get('disc') || 'disc/mgs1.bin';
     Module.addRunDependency('disc');
     Module.print('loading disc image ' + disc + ' ...');

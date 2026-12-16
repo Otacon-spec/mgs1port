@@ -7,6 +7,10 @@
 #include <libgpu.h>
 #include <libapi.h>
 #include "common.h"
+#if defined(MGS_PC_PORT) && defined(MGS_PC_HD_MODELS)
+#include "hd_models.h"
+#include "mgs_pc.h"
+#endif
 
 /*** data ***/
 
@@ -160,9 +164,31 @@ void DG_DrawOTag( int which )
     gCurrentRootCnt_800AB984 = GetRCnt(RCntCNT1);
 
     /* channels 1 and 2 are linked into channel 0 */
+#if defined(MGS_PC_PORT) && defined(MGS_PC_HD_MODELS)
+    if (mgs_hd_has_draws())
+    {
+        u_long *split = &DG_Chanls[1].env2[which].tag;
+        u_long  saved = *split;
+        *split = (saved & 0xff000000u) | 0x00ffffffu;
+        DrawOTag(&DG_Chanls[0].env1[which].tag);
+        DrawSync(0);
+        mgs_hd_render_pass();
+        *split = saved;
+        if ((saved & 0x00ffffffu) != 0x00ffffffu)
+        {
+            DrawOTag((u_long *)PSX_PTR24(saved & 0x00ffffffu));
+        }
+    }
+    else
+    {
+        DrawOTag(&DG_Chanls[0].env1[which].tag);
+    }
+    mgs_pc_present(); /* the PSX GPU scans out on its own; the PC flips here */
+#else
     DrawOTag(&DG_Chanls[0].env1[which].tag);
 #ifdef MGS_PC_PORT
     mgs_pc_present(); /* the PSX GPU scans out on its own; the PC flips here */
+#endif
 #endif
 }
 
@@ -250,6 +276,12 @@ void DG_RenderPipeline( int idx )
             *pPerfArrayIter++ = GetRCnt(RCntCNT1);
             // Call the render func, saving the time of the previous pass
             (*chanlfunc)(&DG_Chanls[1], idx);
+#if defined(MGS_PC_PORT) && defined(MGS_PC_HD_MODELS)
+            if (chanlfunc == &DG_ChanlUnits[1]) /* right after DG_BoundChanl */
+            {
+                mgs_hd_collect_channel(&DG_Chanls[1]);
+            }
+#endif
             chanlfunc++;
         }
         *pPerfArrayIter++ = GetRCnt(RCntCNT1);

@@ -6,6 +6,9 @@
 #include "common.h"
 #include "libgv/libgv.h"
 #include "fmt_sgt.h"
+#if defined(MGS_PC_PORT) && defined(MGS_PC_HD_MODELS)
+#include "hd_models.h"
+#endif
 
 /*---------------------------------------------------------------------------*/
 
@@ -84,6 +87,10 @@ int DG_LoadInitKmd(void *buf, int id)
     DG_DEF *def = (DG_DEF *)buf;
     DG_MDL *mdl = def->model;
     int     remaining = def->n_models;
+
+#if defined(MGS_PC_PORT) && defined(MGS_PC_HD_MODELS)
+    mgs_hd_register_kmd(def, id);
+#endif
 
     while (--remaining >= 0)
     {

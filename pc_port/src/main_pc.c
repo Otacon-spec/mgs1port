@@ -9,6 +9,9 @@
 #include "mgs_log.h"
 #include "mgs_pc.h"
 #include "psx_memory.h"
+#ifdef MGS_PC_HD_MODELS
+#include "hd_models.h"
+#endif
 
 #include <PsyX/PsyX_public.h>
 
@@ -105,6 +108,10 @@ int main(int argc, char **argv)
     int tex_filter = 0;
     int use_pgxp = 1;
     int use_wide = 1;
+#ifdef MGS_PC_HD_MODELS
+    const char *hd_dir = "/hd_models";
+    int use_hd = 0;
+#endif
     for (i = 1; i < argc; i++)
     {
         if (!strcmp(argv[i], "-disc") && i + 1 < argc)
@@ -164,6 +171,17 @@ int main(int argc, char **argv)
         {
             g_mgs_warp_frame = atoi(argv[++i]);
         }
+#ifdef MGS_PC_HD_MODELS
+        else if (!strcmp(argv[i], "-hd-models") && i + 1 < argc)
+        {
+            hd_dir = argv[++i];
+            use_hd = 1;
+        }
+        else if (!strcmp(argv[i], "-hd") && i + 1 < argc)
+        {
+            use_hd = atoi(argv[++i]);
+        }
+#endif
     }
 
     if (win_w <= 0 || win_h <= 0)
@@ -194,6 +212,9 @@ int main(int argc, char **argv)
     g_PsyX_FogStrength = 0.0f;
 
     PsyX_Initialise("Metal Gear Solid", win_w, win_h, 0);
+#ifdef MGS_PC_HD_MODELS
+    mgs_hd_init(hd_dir, use_hd);
+#endif
     PsyX_CDFS_Init(s_disc, 0, 0);
     mgs_cd_open(s_disc);
     mgs_cd_open_other("/disc/other.bin");
