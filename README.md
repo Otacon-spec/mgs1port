@@ -8,7 +8,7 @@ An open-source PC / WebAssembly port of **Metal Gear Solid: Integral** (PS1), bu
 
 ## Current Status: pre-alpha — boots in-game, not playable yet
 
-> **This is an early work in progress.** The port boots from the disc image into the game at `1280×960` HD; every story stage loads, the Codec, FMVs, browser gamepad input (Xbox / PlayStation / standard controllers), and memory card saves (kept in the browser's IndexedDB) work. But nobody has played it through: only the dock, its lift ride to the heliport and the first minutes there have been exercised (by scripted input), sound has been checked by signal level and not by ear, and there is no native desktop build yet. Expect glitches and crashes. It is published for developers who want to follow or help, not for people who want to play the game.
+> **This is an early work in progress.** The port boots from the disc image into the game at **`1280×720` HD (16:9 Hor+ widescreen, PGXP on)**; every story stage loads, the Codec, FMVs, browser gamepad input (Xbox / PlayStation / standard controllers), in-browser Quick Options & Dev Menu (live stage warp), and memory card saves (kept in the browser's IndexedDB) work. It has not been played through end-to-end yet, browser audio can still glitch on busy frames (single-threaded WebAssembly; a native desktop build with a dedicated audio thread is planned), and dock water reflections require desktop OpenGL. Expect bugs and crashes — it is published for developers and testers who want to follow or help.
 
 - Full **wasm32 / Emscripten** build linking the main executable and all 92 stage overlays.
 - Renders cleanly via PsyCross / WebGL2:
@@ -68,6 +68,8 @@ pc_port/build-wasm/disc/mgs1.bin
 ```
 Disc 2 is optional: put its image next to it as `pc_port/build-wasm/disc/mgs2.bin` and the disc change happens automatically when the game asks for it (press Start on that screen, as on the console).
 
+> **Browser file picker:** If `disc/mgs1.bin` is not present on the local server, the page automatically shows a **drag-and-drop / file picker** so you can load your `.bin` image directly in the browser (100% local, nothing is uploaded).
+
 ### 4. Run the Game
 
 #### macOS & Linux (and WSL2)
@@ -82,7 +84,9 @@ python -m http.server 8765 --directory pc_port/build-wasm
 ```
 Then open **`http://127.0.0.1:8765/mgs.html`** in Chrome, Edge, or Firefox.
 
-> **Resolution tip:** Default resolution is `1280×960` (4× PS1). You can override it via URL query args, e.g. `http://127.0.0.1:8765/mgs.html?args=-res+640x480`.
+> **In-browser toolbar (`Fullscreen` · `Options` · `Dev`):**
+> - **Options**: switch Aspect (`16:9 Hor+` / `4:3 Classic`), **PGXP**, Resolution (`Auto HD 1280`, `1920×1080`, `1280×720`, `1280×960`, `640×480`), and Analog Stick Sensitivity (saved in `localStorage`). You can also override flags via URL query args, e.g. `http://127.0.0.1:8765/mgs.html?args=-wide+0+-res+1280x960`.
+> - **Dev**: live **Stage Warp** (27 presets including all boss fights + custom stage input) and independent **God (HP)** and **Stealth Camo** toggles for testing.
 
 ### Default Controls
 
