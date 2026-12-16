@@ -49,7 +49,6 @@ Then start it (serves `pc_port/build-wasm/` on a local port and opens the browse
 ```bash
 pc_port/run.sh
 ```
-Keys: arrows move, Enter = Start, Space = Select, V = Circle, C = Cross, X = Square, Z = Triangle, A / D = L1 / R1, Shift keys = L2 / R2.
 
 ### Default Keyboard Controls
 | PS1 Button | Key |
