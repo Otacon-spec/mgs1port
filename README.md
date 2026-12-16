@@ -164,7 +164,7 @@ For agents contributing code to this repository, see [`AGENTS.md`](AGENTS.md) an
 
 This port would not exist without the years of reverse-engineering and engineering work by the following communities and projects:
 
-- **[FoxdieTeam/mgs_reversing](https://github.com/FoxdieTeam/mgs_reversing)** and all of its contributors — for the Metal Gear Solid: Integral PS1 decompilation. This repository preserves the full upstream git history of `FoxdieTeam/mgs_reversing` so every contributor's work remains properly attributed.
+- **[FoxdieTeam/mgs_reversing](https://github.com/FoxdieTeam/mgs_reversing)** and all of its contributors — a huge thank you to the heroes of FoxdieTeam, without whose tireless pre-AI reverse-engineering and decompilation work none of this would ever have been possible. This repository preserves the full upstream git history of `FoxdieTeam/mgs_reversing` so every contributor's work remains properly attributed.
 - **[SlickAmogus/sh1pc](https://github.com/SlickAmogus/sh1pc)** & **[SlickAmogus/PsyCross](https://github.com/SlickAmogus/PsyCross)** — for the PC port architecture and the maintained PsyCross fork used as our hardware abstraction layer.
 - **[OpenDriver2/PsyCross](https://github.com/OpenDriver2/PsyCross)** — for the original PsyQ SDK compatibility layer.
 - **Konami** — original creators and copyright holders of *Metal Gear Solid*. This project is an unofficial, non-commercial community effort and is not affiliated with or endorsed by Konami.
