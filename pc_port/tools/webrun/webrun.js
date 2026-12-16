@@ -43,7 +43,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   fs.mkdirSync(outDir, { recursive: true });
   const log = fs.createWriteStream(path.join(outDir, 'console.log'));
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'mgsweb-'));
+  /* --profile DIR keeps the browser profile (and so the IndexedDB memory cards) between runs */
+  const profile = opt('profile', '') || fs.mkdtempSync(path.join(os.tmpdir(), 'mgsweb-'));
+  fs.mkdirSync(profile, { recursive: true });
   const proc = spawn(chrome, [
     '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
     '--use-angle=metal', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader',

@@ -606,6 +606,22 @@ static void memcard_set_read_write(int fileSize)
 
 #define ROUND_UP(val,rounding) (((val) + (rounding) - 1) / (rounding) * (rounding))
 
+#ifdef MGS_PC_PORT
+/* The BIOS raises the hardware end-of-I/O event once per 128-byte sector; the
+   PC card emulation does the whole transfer inside read()/write() and raises
+   it once. Stand in for the remaining sectors of a transfer that went well. */
+static void memcard_pc_finish_io(int size)
+{
+    if (gMemCard_io_size == size - 128)
+    {
+        while (gMemCard_io_size > 0)
+        {
+            memcard_hwcard_end_io();
+        }
+    }
+}
+#endif
+
 void memcard_write(int port, const char *filename, int offset, char *buffer, int size)
 {
     int blocks = ROUND_UP(size, MC_BLOCK_SIZE) / MC_BLOCK_SIZE;
@@ -637,6 +653,9 @@ void memcard_write(int port, const char *filename, int offset, char *buffer, int
     }
     memcard_set_read_write(size);
     write(fd, buffer, size);
+#ifdef MGS_PC_PORT
+    memcard_pc_finish_io(size);
+#endif
     close(fd);
     printf("WRITING FILE %s...\n", filename);
 }
@@ -662,6 +681,9 @@ void memcard_read(int port, const char *filename, int offset, char *buffer, int 
     }
     memcard_set_read_write(size);
     read(fd, buffer, size);
+#ifdef MGS_PC_PORT
+    memcard_pc_finish_io(size);
+#endif
     close(fd);
     printf("READING FILE %s...\n", filename);
 }

@@ -8,7 +8,7 @@ An open-source PC / WebAssembly port of **Metal Gear Solid: Integral** (PS1), bu
 
 ## Current Status: pre-alpha — boots in-game, not playable yet
 
-> **This is an early work in progress.** The port boots from the disc image to the first gameplay area, but audio works but has only been checked by signal level, not by ear, memory cards are detected but saving and loading are untested, FMVs play (their sound has only been checked by signal level too), and only the first minutes have been exercised. Expect glitches and crashes. It is published for developers who want to follow or help, not for people who want to play the game.
+> **This is an early work in progress.** The port boots from the disc image into the game; every story stage loads, the Codec, FMVs and memory card saves (kept in the browser's IndexedDB) work. But nobody has played it through: only the first minutes have been exercised by hand, sound has been checked by signal level and not by ear, and there is no gamepad support or native desktop build yet. Expect glitches and crashes. It is published for developers who want to follow or help, not for people who want to play the game.
 
 - Full **wasm32 / Emscripten** build linking the main executable and all 92 stage overlays.
 - Renders cleanly via PsyCross / WebGL2:
@@ -77,7 +77,8 @@ python3 -m http.server 8766 --directory pc_port/build-wasm --bind 127.0.0.1
 
 ### Milestone 3 — Native Desktop Targets & Saves
 - [ ] Native desktop builds for macOS, Linux, and Windows (SDL2 + OpenGL)
-- [ ] Persistent Memory Card storage (`libmcrd` → local file / IndexedDB)
+- [x] Persistent Memory Card storage in the browser (PsyCross card emulation on IndexedDB): save, reload, load tested
+- [ ] Memory Card storage as local files in the native builds
 - [ ] Disc 1 ↔ Disc 2 swap support
 - [ ] Gamepad / DualShock input & vibration
 

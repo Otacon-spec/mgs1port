@@ -274,6 +274,17 @@ extern RadioUnknown dword_8009E618;
 extern RadioUnknown dword_8009E63C;
 extern char         dword_8009E660[]; // This should have at least 5 elements (loop in menu_radio_codec_helper_helper14_helper_80040034 has 5 iterations)
 
+#ifdef MGS_PC_PORT
+/* The PSX draws the lit parts of the codec display off to the side of the
+   frame and adds that piece of the frame buffer onto the panel. There is no
+   reading back the frame being drawn on PC, so they are drawn in place, in
+   the colour that addition gives over the unlit segments. */
+static int pc_lcd_lit_color = 0x3D472E;
+#define LCD_LIT_COLOR pc_lcd_lit_color
+#else
+#define LCD_LIT_COLOR 0x3D472E
+#endif
+
 void menu_radio_codec_helper_helper14_helper_80040034(MenuPrim *pGlue, int x, int y, int param_4)
 {
     int           color;
@@ -281,7 +292,7 @@ void menu_radio_codec_helper_helper14_helper_80040034(MenuPrim *pGlue, int x, in
     int           count;
     RadioUnknown *pRadioUnknown;
 
-    color = 0x3D472E;
+    color = LCD_LIT_COLOR;
 
     pRadioUnknown = &dword_8009E63C;
     pRadioUnknown->color1 = color;
@@ -358,7 +369,7 @@ void menu_radio_codec_helper_helper14_helper5_800402A0(MenuPrim *pGlue, int xoff
 
         if (param_4 > (44 - i))
         {
-            color = 0x3D472E;
+            color = LCD_LIT_COLOR;
         }
         else
         {
@@ -531,7 +542,7 @@ void menu_radio_codec_helper_helper14_helper6_800407A4(MenuPrim *pGlue, int xpos
     }
     else
     {
-        color = 0x3d472e;
+        color = LCD_LIT_COLOR;
     }
 
     // Highlight PTT text when calling
@@ -715,10 +726,18 @@ void menu_radio_codec_helper_helper14_80040DC4(MenuWork *work, int param_2)
     if (work->field_210_codec_state != 11 && work->field_210_codec_state != 14)
     {
         pGlue = work->prim;
+#ifdef MGS_PC_PORT
+        pc_lcd_lit_color = 0x7A8E5C;
+        menu_radio_codec_helper_helper14_helper6_800407A4(pGlue, 0, -8, gCodecAction);
+        menu_radio_codec_helper_helper14_helper_80040034(pGlue, 141, 80, param_2);
+        menu_radio_codec_helper_helper14_helper5_800402A0(pGlue, 122, 51, dword_800ABAF8);
+        pc_lcd_lit_color = 0x3D472E;
+#else
         menu_radio_codec_helper_helper14_helper4_800408BC(pGlue, 0, 128, 140, 89, 90, 30);
         menu_radio_codec_helper_helper14_helper6_800407A4(pGlue, -90, 90, gCodecAction);
         menu_radio_codec_helper_helper14_helper_80040034(pGlue, 51, 178, param_2);
         menu_radio_codec_helper_helper14_helper5_800402A0(pGlue, 32, 149, dword_800ABAF8);
+#endif
         menu_radio_codec_helper_helper14_helper6_800407A4(pGlue, 0, -8, -1);
         menu_radio_codec_helper_helper14_helper2_800401AC(pGlue, 141, 80);
         menu_radio_codec_helper_helper14_helper5_800402A0(pGlue, 122, 51, -1);
