@@ -543,10 +543,15 @@ void FS_StreamTickStart( void )
 // for some reason no ptr access here
 void FS_StreamSoundMode( void )
 {
-#ifndef MGS_PC_PORT
+#ifdef MGS_PC_PORT
+    extern int mgs_pc_stream_audio; /* pc_port/src/main_pc.c: -stream 1 */
+    if ( !mgs_pc_stream_audio )
+    {
+        return;
+    }
+#endif
     fs_stream_last_time = -1;
     fs_stream_next_time = 1;
-#endif
 }
 
 int FS_StreamGetTick( void )

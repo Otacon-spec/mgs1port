@@ -11,6 +11,10 @@
 #include "game/jimctrl.h"
 #include "kojo/demo.h"
 
+#ifdef MGS_PC_PORT
+extern int mgs_pc_stream_audio; /* pc_port/src/main_pc.c: -stream 1 */
+#endif
+
 /*---------------------------------------------------------------------------*/
 
 #define EXEC_LEVEL GV_ACTOR_MANAGER
@@ -63,6 +67,7 @@ static void Act( StreamCtrlWork *work )
 #ifdef MGS_PC_PORT
         /* Audio streams are skipped until SPU IRQ emu; drain type 1/2 audio
          * chunks so the stream ring buffer advances and FS_StreamIsEnd() fires. */
+        if ( !mgs_pc_stream_audio )
         {
             void *p;
             while ( ( p = FS_StreamGetData( 2 ) ) != NULL )
@@ -122,7 +127,7 @@ loop_case3:
             }
         }
 #ifdef MGS_PC_PORT
-        if ( work->field_22_sub_state == 2 && ( !FS_StreamIsEnd() || !FS_StreamSync() ) )
+        if ( work->field_22_sub_state == 2 && ( !FS_StreamIsEnd() || ( !mgs_pc_stream_audio && !FS_StreamSync() ) ) )
 #else
         if ( work->field_22_sub_state == 2 && !FS_StreamIsEnd() )
 #endif

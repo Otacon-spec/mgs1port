@@ -99,7 +99,13 @@ void radio_voice_80047330(menu_chara_struct *unk, unsigned char *pScript)
 #ifdef MGS_PC_PORT
         /* Audio streams are skipped until SPU IRQ emu; stop the silent VOX
          * stream once the subtitle block finishes so GM_StreamStatus() -> -1. */
-        GM_StreamPlayStop();
+        {
+            extern int mgs_pc_stream_audio; /* pc_port/src/main_pc.c: -stream 1 */
+            if (!mgs_pc_stream_audio)
+            {
+                GM_StreamPlayStop();
+            }
+        }
 #endif
         while (GM_StreamStatus() != -1) // wait vox finish ?
         {

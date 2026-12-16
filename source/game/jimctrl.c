@@ -7,6 +7,10 @@
 #include "menu/menuman.h"
 #include "sound/sd_cli.h"
 
+#ifdef MGS_PC_PORT
+extern int mgs_pc_stream_audio; /* pc_port/src/main_pc.c: -stream 1 */
+#endif
+
 extern array_800B933C_child array_800B933C[array_800B933C_SIZE];
 
 extern JimakuCtrlWork jimctrl_work;
@@ -244,13 +248,18 @@ static void Act(JimakuCtrlWork *work)
     }
 
 #ifdef MGS_PC_PORT
-    str_counter = FS_StreamGetTick();
-    if (str_counter < 0)
+    if (!mgs_pc_stream_audio)
     {
-        return;
+        str_counter = FS_StreamGetTick();
+        if (str_counter < 0)
+        {
+            return;
+        }
+        str_counter = (str_counter * 105) / 64;
     }
-    str_counter = (str_counter * 105) / 64;
-#else
+    else
+#endif
+    {
     str_counter = get_str_counter();
     if ((str_counter < 0) || (str_status == 0))
     {
@@ -262,7 +271,7 @@ static void Act(JimakuCtrlWork *work)
         GV_DestroyActor(&work->actor);
         return;
     }
-#endif
+    }
 
     str_counter >>= 2;
 
@@ -285,7 +294,7 @@ static void Act(JimakuCtrlWork *work)
         if (!pStrData)
         {
 #ifdef MGS_PC_PORT
-            if (!FS_StreamSync())
+            if (!mgs_pc_stream_audio && !FS_StreamSync())
             {
                 GV_DestroyActor(&work->actor);
             }

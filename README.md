@@ -8,7 +8,7 @@ An open-source PC / WebAssembly port of **Metal Gear Solid: Integral** (PS1), bu
 
 ## Current Status: pre-alpha — boots in-game, not playable yet
 
-> **This is an early work in progress.** The port boots from the disc image to the first gameplay area, but audio is partial (music and sound effects only, no voices), there is no FMV, no saving, and only the first minutes have been exercised. Expect glitches and crashes. It is published for developers who want to follow or help, not for people who want to play the game.
+> **This is an early work in progress.** The port boots from the disc image to the first gameplay area, but audio works but has only been checked by signal level, not by ear, there is no FMV, no saving, and only the first minutes have been exercised. Expect glitches and crashes. It is published for developers who want to follow or help, not for people who want to play the game.
 
 - Full **wasm32 / Emscripten** build linking the main executable and all 92 stage overlays.
 - Renders cleanly via PsyCross / WebGL2:
@@ -69,8 +69,8 @@ python3 -m http.server 8766 --directory pc_port/build-wasm --bind 127.0.0.1
 
 ### Milestone 2 — Audio, Codec Voices & FMV
 - [x] Emulate the SPU interrupt that clocks the sound driver (`pc_port/src/mts_pc.c`): sequenced BGM and sound effects play
-- [ ] Re-enable `sd_str.c` streaming on top of it (`VOX.DAT` voices, Codec, original subtitle/cutscene sync)
-- [ ] Remove temporary PC audio-stream bypasses in `sd_str.c`, `strctrl.c`, `stream.c`, `jimctrl.c`, `radiomes.c`
+- [x] Re-enable `sd_str.c` streaming on PsyCross's software SPU: demo soundtracks, voices and Codec play, cutscenes run on the stream clock (`?args=-stream 0` restores the old bypass)
+- [ ] Listen through the audio and fix what is wrong (timing jitter of the emulated interrupt, reverb, volume), then delete the `-stream 0` bypass code
 - [ ] Implement MDEC / STR video decoding for FMV playback
 
 ### Milestone 3 — Native Desktop Targets & Saves

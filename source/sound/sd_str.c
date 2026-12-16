@@ -69,7 +69,13 @@ int StartStream(void)
     /* PsyCross does not fire SPU hardware IRQs (UserSpuIRQProc), so opening a
      * sound stream here would hold fs_stream_ref_count > 0 forever and block
      * cutscene skip / stage transitions. Skip audio stream until SPU IRQ emu. */
-    return -1;
+    {
+        extern int mgs_pc_stream_audio; /* pc_port/src/main_pc.c: -stream 1 */
+        if (!mgs_pc_stream_audio)
+        {
+            return -1;
+        }
+    }
 #endif
     if (!str_fadein_fg)
     {
