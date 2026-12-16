@@ -142,6 +142,26 @@
   ],
   [
    "source/overlays/rank/menu/pocket.c",
+   "McxCardType",
+   "a1v"
+  ],
+  [
+   "source/overlays/rank/menu/pocket.c",
+   "McxGetSerial",
+   "a2v"
+  ],
+  [
+   "source/overlays/rank/menu/pocket.c",
+   "McxHideTrans",
+   "a1v"
+  ],
+  [
+   "source/overlays/rank/menu/pocket.c",
+   "McxShowTrans",
+   "a3v"
+  ],
+  [
+   "source/overlays/rank/menu/pocket.c",
    "PadStartCom",
    "a0i"
   ],
@@ -426,6 +446,11 @@
    "a2v"
   ],
   [
+   "source/takabe/ending2.c",
+   "DecDCTvlcBuild",
+   "a1i"
+  ],
+  [
    "source/takabe/panel.c",
    "OuterProduct0",
    "a3i"
@@ -450,8 +475,13 @@
   "AN_Unknown_800CA458": "a2i",
   "Bunsin2_800C8F04": "a0i",
   "ClearPadMask": "a1v",
+  "DecDCTvlcBuild": "a1v",
   "GM_VoxInit": "a0v",
   "GM_VoxTick": "a0v",
+  "McxCardType": "a1i",
+  "McxGetSerial": "a2i",
+  "McxHideTrans": "a1i",
+  "McxShowTrans": "a3i",
   "NewAsiato": "a4i",
   "NewBakudan": "a5i",
   "NewBlast": "a2i",
@@ -506,6 +536,11 @@
  },
  "thunks": [
   "AN_FamasFlash__sf_a1v",
+  "DecDCTvlcBuild__sf_a1i",
+  "McxCardType__sf_a1v",
+  "McxGetSerial__sf_a2v",
+  "McxHideTrans__sf_a1v",
+  "McxShowTrans__sf_a3v",
   "NewBakudan__sf_a4i",
   "NewBlast__sf_a1i",
   "NewBlast__sf_a2v",

@@ -8,7 +8,7 @@ An open-source PC / WebAssembly port of **Metal Gear Solid: Integral** (PS1), bu
 
 ## Current Status: pre-alpha — boots in-game, not playable yet
 
-> **This is an early work in progress.** The port boots from the disc image to the first gameplay area, but audio works but has only been checked by signal level, not by ear, memory cards are detected but saving and loading are untested, there is no FMV, and only the first minutes have been exercised. Expect glitches and crashes. It is published for developers who want to follow or help, not for people who want to play the game.
+> **This is an early work in progress.** The port boots from the disc image to the first gameplay area, but audio works but has only been checked by signal level, not by ear, memory cards are detected but saving and loading are untested, FMVs are skipped (no MDEC decoder yet), and only the first minutes have been exercised. Expect glitches and crashes. It is published for developers who want to follow or help, not for people who want to play the game.
 
 - Full **wasm32 / Emscripten** build linking the main executable and all 92 stage overlays.
 - Renders cleanly via PsyCross / WebGL2:

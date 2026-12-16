@@ -2,6 +2,11 @@
 
 /* Unprototyped on purpose: only the address is taken. */
 extern void AN_FamasFlash();
+extern void DecDCTvlcBuild();
+extern void McxCardType();
+extern void McxGetSerial();
+extern void McxHideTrans();
+extern void McxShowTrans();
 extern void NewBakudan();
 extern void NewBlast();
 extern void NewBlood();
@@ -151,6 +156,11 @@ extern void s19br__s19b_spark2_m_800D9EC0();
 extern void sna_act_helper2_helper2_80033054();
 
 void AN_FamasFlash__sf_a1v(int a0) { ((int (*)(int))(void *)AN_FamasFlash)(a0); }
+int DecDCTvlcBuild__sf_a1i(int a0) { ((void (*)(int))(void *)DecDCTvlcBuild)(a0); return 0; }
+void McxCardType__sf_a1v(int a0) { ((int (*)(int))(void *)McxCardType)(a0); }
+void McxGetSerial__sf_a2v(int a0, int a1) { ((int (*)(int, int))(void *)McxGetSerial)(a0, a1); }
+void McxHideTrans__sf_a1v(int a0) { ((int (*)(int))(void *)McxHideTrans)(a0); }
+void McxShowTrans__sf_a3v(int a0, int a1, int a2) { ((int (*)(int, int, int))(void *)McxShowTrans)(a0, a1, a2); }
 int NewBakudan__sf_a4i(int a0, int a1, int a2, int a3) { return ((int (*)(int, int, int, int, int))(void *)NewBakudan)(a0, a1, a2, a3, 0); }
 int NewBlast__sf_a1i(int a0) { return ((int (*)(int, int))(void *)NewBlast)(a0, 0); }
 void NewBlast__sf_a2v(int a0, int a1) { ((int (*)(int, int))(void *)NewBlast)(a0, a1); }

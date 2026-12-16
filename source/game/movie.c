@@ -308,6 +308,14 @@ static void Act(Work *work)
         return;
     }
 
+#ifdef MGS_PC_PORT
+    /* No MDEC decoder on PC yet: end the movie at once. Die() restores the
+       game state and runs the script's end procedure, as after a real one. */
+    printf("MOVIE skipped (no MDEC on PC)\n");
+    GV_DestroyActor(&work->actor);
+    return;
+#endif
+
     start_xa_sd();
 
     GV_ResetPacketMemory();

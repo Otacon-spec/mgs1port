@@ -57,5 +57,6 @@ set_property(SOURCE "${MGS_ROOT}/source/overlays/s19b/takabe/jeep2.c" APPEND PRO
 set_property(SOURCE "${MGS_ROOT}/source/overlays/s19b/takabe/jeep_emy/jeep_emy.c" APPEND PROPERTY COMPILE_DEFINITIONS MGS_SF_OVERLAYS_S19B_TAKABE_JEEP_EMY_JEEP_EMY)
 set_property(SOURCE "${MGS_ROOT}/source/overlays/s19b/takabe/jeep_mrl/jeep_mrl.c" APPEND PROPERTY COMPILE_DEFINITIONS MGS_SF_OVERLAYS_S19B_TAKABE_JEEP_MRL_JEEP_MRL)
 set_property(SOURCE "${MGS_ROOT}/source/overlays/s19b/takabe/jeep_sne/jeep_sne.c" APPEND PROPERTY COMPILE_DEFINITIONS MGS_SF_OVERLAYS_S19B_TAKABE_JEEP_SNE_JEEP_SNE)
+set_property(SOURCE "${MGS_ROOT}/source/takabe/ending2.c" APPEND PROPERTY COMPILE_DEFINITIONS MGS_SF_TAKABE_ENDING2)
 set_property(SOURCE "${MGS_ROOT}/source/takabe/panel.c" APPEND PROPERTY COMPILE_DEFINITIONS MGS_SF_TAKABE_PANEL)
 set_property(SOURCE "${MGS_ROOT}/source/takabe/vib_edit.c" APPEND PROPERTY COMPILE_DEFINITIONS MGS_SF_TAKABE_VIB_EDIT)

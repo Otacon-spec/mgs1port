@@ -22,3 +22,4 @@ void glGetTexLevelParameteriv(unsigned int target, int level, unsigned int pname
     if (params) *params = 0;
 }
 #endif
+void Pc_ModernVertex_Upload(const void *vertices, int count) { (void)vertices; (void)count; }

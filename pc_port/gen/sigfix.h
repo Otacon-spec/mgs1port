@@ -239,6 +239,30 @@
 #endif
 
 #ifdef MGS_SF_OVERLAYS_RANK_MENU_POCKET /* source/overlays/rank/menu/pocket.c */
+#ifdef McxCardType
+#undef McxCardType
+#define McxCardType MGS_SF_OVL(McxCardType__sf_a1v)
+#else
+#define McxCardType McxCardType__sf_a1v
+#endif
+#ifdef McxGetSerial
+#undef McxGetSerial
+#define McxGetSerial MGS_SF_OVL(McxGetSerial__sf_a2v)
+#else
+#define McxGetSerial McxGetSerial__sf_a2v
+#endif
+#ifdef McxHideTrans
+#undef McxHideTrans
+#define McxHideTrans MGS_SF_OVL(McxHideTrans__sf_a1v)
+#else
+#define McxHideTrans McxHideTrans__sf_a1v
+#endif
+#ifdef McxShowTrans
+#undef McxShowTrans
+#define McxShowTrans MGS_SF_OVL(McxShowTrans__sf_a3v)
+#else
+#define McxShowTrans McxShowTrans__sf_a3v
+#endif
 #ifdef PadStartCom
 #undef PadStartCom
 #define PadStartCom MGS_SF_OVL(PadStartCom__sf_a0i)
@@ -688,6 +712,15 @@
 #define NewBlood MGS_SF_OVL(NewBlood__sf_a2v)
 #else
 #define NewBlood NewBlood__sf_a2v
+#endif
+#endif
+
+#ifdef MGS_SF_TAKABE_ENDING2 /* source/takabe/ending2.c */
+#ifdef DecDCTvlcBuild
+#undef DecDCTvlcBuild
+#define DecDCTvlcBuild MGS_SF_OVL(DecDCTvlcBuild__sf_a1i)
+#else
+#define DecDCTvlcBuild DecDCTvlcBuild__sf_a1i
 #endif
 #endif
 
