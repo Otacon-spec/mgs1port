@@ -69,8 +69,13 @@ MGS1_GUARD_REST_WORLD = [
 ]
 
 SKELETON_PRESETS = {
-    "snake": (MGS1_SNAKE_REST_WORLD, 960.0, -70.0),
-    "guard": (MGS1_GUARD_REST_WORLD, 980.0, -30.0),
+    # (rest_world, scale, y_shift, leg_targets=(knee_y, ankle_y) or None)
+    # Snake's MGS1 skeleton has a 314mm thigh / 508mm shin vs Twin Snakes's
+    # 436mm thigh / 401mm shin; matching the leg segment span via a continuous
+    # piecewise-Y map keeps the upper body & boots 100% rigid while preventing
+    # the crouching knee from rising into Snake's forearm/chin in cutscenes.
+    "snake": (MGS1_SNAKE_REST_WORLD, 960.0, -140.0, (-515.0, -980.0)),
+    "guard": (MGS1_GUARD_REST_WORLD, 980.0, -30.0, None),
 }
 
 # After rotating catalog32 (-Z forward) by 180 deg around Y (-x, y, -z) to match
@@ -214,7 +219,7 @@ def read_tts_joint_world(gltf, scale, rotate_y180=True):
     return out
 
 
-def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_shift=-70.0, rotate_y180=True):
+def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_shift=-140.0, rotate_y180=True, leg_targets=None):
     if rest_world is None:
         rest_world = MGS1_SNAKE_REST_WORLD
 
@@ -223,9 +228,31 @@ def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_
         gltf = json.load(f)
     buffers = load_buffers(gltf, base_dir)
     tts_joints = read_tts_joint_world(gltf, scale, rotate_y180=rotate_y180)
-    # Build exact shifted Twin Snakes bind-pose joint positions for MGS1 bones 0..15.
+
+    # Continuous piecewise-Y remap for characters whose thigh/shin ratio differs
+    # strongly from MGS1 (e.g. Snake: 436mm/401mm vs MGS1 314mm/508mm).
+    # Upper body (>= hip) and boots (<= ankle) stay 100% rigid (zero distortion).
+    def remap_y(y_raw):
+        if leg_targets is None or len(tts_joints) < 20:
+            return y_raw + y_shift
+        hip_y0 = 0.5 * (tts_joints[13][1] + tts_joints[17][1])
+        knee_y0 = 0.5 * (tts_joints[14][1] + tts_joints[18][1])
+        ankle_y0 = 0.5 * (tts_joints[15][1] + tts_joints[19][1])
+        hip_y1 = hip_y0 + y_shift
+        knee_y1, ankle_y1 = leg_targets
+        if y_raw >= hip_y0:
+            return y_raw + y_shift
+        if y_raw >= knee_y0:
+            t = (y_raw - hip_y0) / (knee_y0 - hip_y0)
+            return hip_y1 + t * (knee_y1 - hip_y1)
+        if y_raw >= ankle_y0:
+            t = (y_raw - knee_y0) / (ankle_y0 - knee_y0)
+            return knee_y1 + t * (ankle_y1 - knee_y1)
+        return ankle_y1 + (y_raw - ankle_y0)
+
+    # Build exact remapped Twin Snakes bind-pose joint positions for MGS1 bones 0..15.
     # hd_models.c uses these for real-time Forward-Kinematics retargeting (0.0 mm pivot
-    # and seam error with 100% unmodified Twin Snakes character proportions!).
+    # and seam error with 100% unmodified upper-body Twin Snakes proportions).
     mgs_to_tts = {
         0: 0, 1: 2,
         2: 8, 3: 9, 4: 10,
@@ -236,7 +263,7 @@ def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_
     }
     if len(tts_joints) >= 20:
         inv_bind_joints = [
-            (tts_joints[mgs_to_tts[b]][0], tts_joints[mgs_to_tts[b]][1] + y_shift, tts_joints[mgs_to_tts[b]][2])
+            (tts_joints[mgs_to_tts[b]][0], remap_y(tts_joints[mgs_to_tts[b]][1]), tts_joints[mgs_to_tts[b]][2])
             for b in range(len(rest_world))
         ]
     else:
@@ -339,7 +366,7 @@ def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_
                     px, pz = -px, -pz
                     nx, nz = -nx, -nz
                 px = px * scale
-                py = py * scale + y_shift
+                py = remap_y(py * scale)
                 pz = pz * scale
                 nlen = math.sqrt(nx * nx + ny * ny + nz * nz)
                 if nlen > 1e-6:
@@ -413,10 +440,10 @@ def main():
     args = ap.parse_args()
 
     mid = int(args.model_id, 0)
-    rest_world, scale, y_shift = SKELETON_PRESETS[args.preset]
+    rest_world, scale, y_shift, leg_targets = SKELETON_PRESETS[args.preset]
     fname = f"{mid:04x}.mhd"
     out_path = os.path.join(args.out_dir, fname)
-    export_model(args.gltf, out_path, mid, rest_world=rest_world, scale=scale, y_shift=y_shift)
+    export_model(args.gltf, out_path, mid, rest_world=rest_world, scale=scale, y_shift=y_shift, leg_targets=leg_targets)
 
     manifest_path = os.path.join(args.out_dir, "manifest.json")
     files = []
