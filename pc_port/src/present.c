@@ -79,9 +79,20 @@ static void mgs_pc_debug_warp(void)
 int g_mgs_debug_pos;
 extern SVECTOR GM_PlayerPosition;
 
+/* Debug: -god keeps the life bar full and the stealth camouflage on, so a
+   scripted run gets past the guards. */
+int g_mgs_debug_god;
+extern short linkvarbuf[];
+
 void mgs_pc_present(void)
 {
     g_mgs_presented++;
+    if (g_mgs_debug_god)
+    {
+        linkvarbuf[11] = linkvarbuf[12]; /* GM_SnakeCurrentHealth = GM_SnakeMaxHealth */
+        linkvarbuf[47] = 1;              /* GM_Items[IT_Stealth]: own the stealth camouflage... */
+        linkvarbuf[15] = 10;             /* GM_CurrentItemId = IT_Stealth: ...and wear it */
+    }
     if (g_mgs_debug_pos && g_mgs_presented % 15 == 0)
     {
         printf("[MGS] pos %d %d %d\n", GM_PlayerPosition.vx, GM_PlayerPosition.vy, GM_PlayerPosition.vz);
