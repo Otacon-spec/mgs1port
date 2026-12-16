@@ -8,7 +8,7 @@ An open-source PC / WebAssembly port of **Metal Gear Solid: Integral** (PS1), bu
 
 ## Current Status: pre-alpha — boots in-game, not playable yet
 
-> **This is an early work in progress.** The port boots from the disc image into the game at **`1280×720` HD (16:9 Hor+ widescreen, PGXP on)**; every story stage loads, the Codec, FMVs, browser gamepad input & DualShock vibration (Xbox / PlayStation / standard controllers), in-browser Quick Options (live CRT/Scanline/Retro Post-FX shaders, PSX Dithering, Texture Filtering, Brightness, PGXP) & Dev Menu (live stage warp), and memory card saves (kept in the browser's IndexedDB) work. It has not been played through end-to-end yet, browser audio can still glitch on busy frames (single-threaded WebAssembly; a native desktop build with a dedicated audio thread is planned), and dock water reflections require desktop OpenGL. Expect bugs and crashes — it is published for developers and testers who want to follow or help.
+> **This is an early work in progress.** The port boots from the disc image into the game at **`1280×720` HD (16:9 Hor+ widescreen, PGXP on)** in a regular browser or via the standalone desktop app launcher (`pc_port/desktop.py` / `pc_port\run.bat`); every story stage loads, the Codec, FMVs, PSX 16-bit framebuffer feedback (Stealth Camo optical refraction, 16:9 underwater tint, motion blur, Codec tint), gamepad input & DualShock vibration (Xbox / PlayStation / standard controllers), in-app Quick Options (live CRT/Scanline/Retro Post-FX shaders, PSX Dithering, Texture Filtering, Brightness, PGXP) & Dev Menu (live stage warp), and persistent memory card saves work. It has not been played through end-to-end yet, and browser audio can still glitch on busy frames (single-threaded WebAssembly; a native desktop build with a dedicated audio thread is planned). Expect bugs and crashes — it is published for developers and testers who want to follow or help.
 
 - Full **wasm32 / Emscripten** build linking the main executable and all 92 stage overlays.
 - Renders cleanly via PsyCross / WebGL2:
@@ -181,7 +181,7 @@ For agents contributing code to this repository, see [`AGENTS.md`](AGENTS.md) an
 - [x] PSX 16-bit display-buffer framebuffer feedback (`GL_RG8` VRAM FBO + HD screen capture) for Stealth Camo optical refraction (`kogaku2.c`), motion blur, and Codec background tint
 - [x] Live Post-FX shaders (CRT, Scanlines, PSX Retro 240p, Vignette, Warm Grade, Film Grain, Sharpen, Cinematic), PSX 15-bit dithering, texture filtering (Nearest / Bilinear / Anisotropic), and brightness controls
 - [ ] Optional 60 fps mode
-- [ ] Remappable controls & desktop launcher
+- [ ] Remappable controls
 
 ---
 
