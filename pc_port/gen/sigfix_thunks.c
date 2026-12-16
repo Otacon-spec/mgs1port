@@ -2,6 +2,7 @@
 
 /* Unprototyped on purpose: only the address is taken. */
 extern void AN_FamasFlash();
+extern void NewBakudan();
 extern void NewBlast();
 extern void NewBlood();
 extern void NewPadVibration();
@@ -87,6 +88,7 @@ extern void s13a__NewLSight();
 extern void s14e__AN_Unknown_800CA1EC();
 extern void s15a__AN_Unknown_800CA1EC();
 extern void s15b__AN_Unknown_800CA1EC();
+extern void s15c__AN_Unknown_800CA1EC();
 extern void s15c__NewLSight();
 extern void s16a__AN_Unknown_800CA1EC();
 extern void s16a__AN_Unknown_800CA320();
@@ -135,11 +137,13 @@ extern void s19ar__s19a_800D48D0();
 extern void s19ar__s19a_800D48E0();
 extern void s19ar__s19a_800DB950();
 extern void s19b__AN_Unknown_800CA1EC();
+extern void s19b__NewBlurSet();
 extern void s19b__NewJeepSpark();
 extern void s19b__s19b_jblood_800C8128();
 extern void s19b__s19b_spark2_m_800D9C90();
 extern void s19b__s19b_spark2_m_800D9EC0();
 extern void s19br__AN_Unknown_800CA1EC();
+extern void s19br__NewBlurSet();
 extern void s19br__NewJeepSpark();
 extern void s19br__s19b_jblood_800C8128();
 extern void s19br__s19b_spark2_m_800D9C90();
@@ -147,6 +151,7 @@ extern void s19br__s19b_spark2_m_800D9EC0();
 extern void sna_act_helper2_helper2_80033054();
 
 void AN_FamasFlash__sf_a1v(int a0) { ((int (*)(int))(void *)AN_FamasFlash)(a0); }
+int NewBakudan__sf_a4i(int a0, int a1, int a2, int a3) { return ((int (*)(int, int, int, int, int))(void *)NewBakudan)(a0, a1, a2, a3, 0); }
 int NewBlast__sf_a1i(int a0) { return ((int (*)(int, int))(void *)NewBlast)(a0, 0); }
 void NewBlast__sf_a2v(int a0, int a1) { ((int (*)(int, int))(void *)NewBlast)(a0, a1); }
 void NewBlood__sf_a2v(int a0, int a1) { ((int (*)(int, int))(void *)NewBlood)(a0, a1); }
@@ -233,6 +238,7 @@ void s13a__NewLSight__sf_a3v(int a0, int a1, int a2) { ((int (*)(int, int, int))
 void s14e__AN_Unknown_800CA1EC__sf_a2v(int a0, int a1) { ((int (*)(int, int))(void *)s14e__AN_Unknown_800CA1EC)(a0, a1); }
 void s15a__AN_Unknown_800CA1EC__sf_a2v(int a0, int a1) { ((int (*)(int, int))(void *)s15a__AN_Unknown_800CA1EC)(a0, a1); }
 void s15b__AN_Unknown_800CA1EC__sf_a2v(int a0, int a1) { ((int (*)(int, int))(void *)s15b__AN_Unknown_800CA1EC)(a0, a1); }
+void s15c__AN_Unknown_800CA1EC__sf_a2v(int a0, int a1) { ((int (*)(int, int))(void *)s15c__AN_Unknown_800CA1EC)(a0, a1); }
 void s15c__NewLSight__sf_a3v(int a0, int a1, int a2) { ((int (*)(int, int, int))(void *)s15c__NewLSight)(a0, a1, a2); }
 void s16a__AN_Unknown_800CA1EC__sf_a2v(int a0, int a1) { ((int (*)(int, int))(void *)s16a__AN_Unknown_800CA1EC)(a0, a1); }
 void s16a__AN_Unknown_800CA320__sf_a2v(int a0, int a1) { ((int (*)(int, int))(void *)s16a__AN_Unknown_800CA320)(a0, a1); }
@@ -281,11 +287,13 @@ int s19ar__s19a_800D48D0__sf_a1i(int a0) { return ((int (*)(void))(void *)s19ar_
 int s19ar__s19a_800D48E0__sf_a1i(int a0) { return ((int (*)(void))(void *)s19ar__s19a_800D48E0)(); }
 void s19ar__s19a_800DB950__sf_a1v(int a0) { ((int (*)(int))(void *)s19ar__s19a_800DB950)(a0); }
 void s19b__AN_Unknown_800CA1EC__sf_a2v(int a0, int a1) { ((int (*)(int, int))(void *)s19b__AN_Unknown_800CA1EC)(a0, a1); }
+int s19b__NewBlurSet__sf_a3i(int a0, int a1, int a2) { return ((int (*)(int, int, int, int))(void *)s19b__NewBlurSet)(a0, a1, a2, 0); }
 void s19b__NewJeepSpark__sf_a2v(int a0, int a1) { ((int (*)(int, int))(void *)s19b__NewJeepSpark)(a0, a1); }
 void s19b__s19b_jblood_800C8128__sf_a1v(int a0) { ((void (*)(int, int))(void *)s19b__s19b_jblood_800C8128)(a0, 0); }
 void s19b__s19b_spark2_m_800D9C90__sf_a4v(int a0, int a1, int a2, int a3) { ((int (*)(int, int, int, int))(void *)s19b__s19b_spark2_m_800D9C90)(a0, a1, a2, a3); }
 void s19b__s19b_spark2_m_800D9EC0__sf_a4v(int a0, int a1, int a2, int a3) { ((int (*)(int, int, int, int))(void *)s19b__s19b_spark2_m_800D9EC0)(a0, a1, a2, a3); }
 void s19br__AN_Unknown_800CA1EC__sf_a2v(int a0, int a1) { ((int (*)(int, int))(void *)s19br__AN_Unknown_800CA1EC)(a0, a1); }
+int s19br__NewBlurSet__sf_a3i(int a0, int a1, int a2) { return ((int (*)(int, int, int, int))(void *)s19br__NewBlurSet)(a0, a1, a2, 0); }
 void s19br__NewJeepSpark__sf_a2v(int a0, int a1) { ((int (*)(int, int))(void *)s19br__NewJeepSpark)(a0, a1); }
 void s19br__s19b_jblood_800C8128__sf_a1v(int a0) { ((void (*)(int, int))(void *)s19br__s19b_jblood_800C8128)(a0, 0); }
 void s19br__s19b_spark2_m_800D9C90__sf_a4v(int a0, int a1, int a2, int a3) { ((int (*)(int, int, int, int))(void *)s19br__s19b_spark2_m_800D9C90)(a0, a1, a2, a3); }

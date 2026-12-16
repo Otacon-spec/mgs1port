@@ -17,7 +17,7 @@ An open-source PC / WebAssembly port of **Metal Gear Solid: Integral** (PS1), bu
   - `d00a` 3D underwater intro cutscene & skip
   - Opening Codec call (Campbell & Snake portraits + subtitles)
   - `s00a` Dock reached in-game: Snake visible and controllable, Soliton Radar active (only lightly tested).
-- Stage smoke test (debug warp `?args=-warp <stage>`): 47 of the 49 story stages load and run for 15 s without a runtime error (enemies, alert mode, Codec and in-engine cutscenes show up). Known failures: `s19a`, `s19b`. This only proves they start, not that they can be played through.
+- Stage smoke test (debug warp `?args=-warp <stage>`): all 50 story stages (`s00a`–`s20a`) load and run for 15 s without a runtime error (enemies, alert mode, Codec and in-engine cutscenes show up). This only proves they start, not that they can be played through.
 - All PC-specific changes in `source/` are guarded behind `#ifdef MGS_PC_PORT` so the original PSX decompilation remains 100% byte-identical (`compare.py` 93/93 OK).
 
 ---

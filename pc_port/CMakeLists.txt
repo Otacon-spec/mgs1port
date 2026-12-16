@@ -121,7 +121,11 @@ function(mgs_game_settings tgt)
     target_compile_options(${tgt} PRIVATE
         -w -Wno-implicit-function-declaration -Wno-int-conversion
         -Wno-incompatible-pointer-types -Wno-return-mismatch
-        -funsigned-char -fcommon -ferror-limit=0)
+        -funsigned-char -fcommon -ferror-limit=0
+        # Not-yet-typed data is a run of adjacent "int dword_xxx = ...;" that
+        # the code indexes as one object: keep zero-valued ones in .data, in
+        # source order (the link keeps unreferenced ones, --no-gc-sections).
+        -fno-zero-initialized-in-bss)
     if(EMSCRIPTEN)
         target_compile_options(${tgt} PRIVATE -sUSE_SDL=2)
     endif()
@@ -176,7 +180,7 @@ if(EMSCRIPTEN)
         -sUSE_SDL=2 -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sFULL_ES3=1 -sEMULATE_FUNCTION_POINTER_CASTS=1 -lopenal
         -sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=1048576
         -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=268435456 -sMAXIMUM_MEMORY=4294967296
-        -sSTACK_SIZE=4194304 -sGLOBAL_BASE=2097152 -Wl,--error-limit=0 -sERROR_ON_UNDEFINED_SYMBOLS=0 -sWARN_ON_UNDEFINED_SYMBOLS=1 -sEXIT_RUNTIME=0 -sFORCE_FILESYSTEM=1
+        -sSTACK_SIZE=4194304 -sGLOBAL_BASE=2097152 -Wl,--error-limit=0 -Wl,--no-gc-sections -sERROR_ON_UNDEFINED_SYMBOLS=0 -sWARN_ON_UNDEFINED_SYMBOLS=1 -sEXIT_RUNTIME=0 -sFORCE_FILESYSTEM=1
         -sEXPORTED_RUNTIME_METHODS=FS,callMain -sMODULARIZE=0
         "--shell-file=${CMAKE_SOURCE_DIR}/web/shell.html")
     target_link_options(mgs PRIVATE ${MGS_WASM_LINK})
