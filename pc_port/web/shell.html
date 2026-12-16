@@ -75,11 +75,16 @@ canvas{display:block;max-width:100vw;max-height:82vh;width:auto;height:auto;outl
 <div id="opt-panel">
   <div style="font-weight:bold;margin-bottom:6px;color:#9f9">mgs1port Quick Options</div>
   <label>Aspect <select id="opt-wide"><option value="1">16:9 Hor+</option><option value="0">4:3 Classic</option></select></label>
-  <label>PGXP <select id="opt-pgxp"><option value="1">On (stable 3D)</option><option value="0">Off (PS1 raw)</option></select></label>
   <label>Resolution <select id="opt-res"><option value="auto">Auto HD (1280)</option><option value="1920x1080">1920x1080</option><option value="1280x720">1280x720</option><option value="1280x960">1280x960 (4:3)</option><option value="640x480">640x480</option></select></label>
+  <label>PGXP <select id="opt-pgxp"><option value="1">On (stable 3D)</option><option value="0">Off (PS1 raw)</option></select></label>
+  <label>Tex Filter <select id="opt-filter"><option value="0">Nearest (PS1 sharp)</option><option value="1">Bilinear (smooth)</option><option value="3">Anisotropic</option></select></label>
+  <label>PSX Dither <select id="opt-dither"><option value="0">Off (clean 32-bit)</option><option value="1">On (PS1 15-bit)</option></select></label>
+  <label>Post-FX <select id="opt-post"><option value="0">Off</option><option value="1">CRT</option><option value="2">Scanlines</option><option value="3">Vignette</option><option value="4">Warm Grade</option><option value="5">Film Grain</option><option value="6">Sharpen</option><option value="7">PSX Retro 240p</option><option value="8">Cinematic</option></select></label>
+  <label>Brightness <select id="opt-bright"><option value="85">85%</option><option value="100">100% (default)</option><option value="115">115%</option><option value="130">130%</option></select></label>
   <label>Stick Sens <select id="opt-sens"><option value="1.0">1.00 (linear)</option><option value="1.33">1.33 (default)</option><option value="1.6">1.60 (snappy)</option></select></label>
-  <div style="margin-top:10px;text-align:right"><button id="opt-apply" class="btn" style="margin:0;padding:4px 10px">Apply &amp; Reload</button></div>
-  <div class="note">Stick sensitivity applies live. Video options reload the page (saves in IndexedDB are kept).</div>
+  <label>Rumble <select id="opt-rumble"><option value="1">On (DualShock)</option><option value="0">Off</option></select></label>
+  <div style="margin-top:10px;text-align:right"><button id="opt-apply" class="btn" style="margin:0;padding:4px 10px">Apply Aspect/Res (Reload)</button></div>
+  <div class="note">PGXP, Filter, Dither, Post-FX, Brightness, Stick &amp; Rumble apply <b>live</b>. Only Aspect &amp; Resolution reload the page.</div>
 </div>
 <div id="disc-picker"><div id="disc-card">
   <h2>Metal Gear Solid: Integral — Select Disc Image</h2>
@@ -131,11 +136,16 @@ var urlParams = new URLSearchParams(location.search);
 var savedOpts = {};
 try { savedOpts = JSON.parse(localStorage.getItem('mgs1port_opts') || '{}'); } catch (e) {}
 window.__mgsStickSens = parseFloat(savedOpts.sens || '1.33') || 1.33;
+window.__mgsRumble = savedOpts.rumble !== undefined ? (String(savedOpts.rumble) !== '0') : true;
 
 var mgsArgs = (urlParams.get('args') || '').split(' ').filter(Boolean);
-if (mgsArgs.indexOf('-wide') < 0 && savedOpts.wide !== undefined) { mgsArgs.push('-wide', String(savedOpts.wide)); }
-if (mgsArgs.indexOf('-pgxp') < 0 && savedOpts.pgxp !== undefined) { mgsArgs.push('-pgxp', String(savedOpts.pgxp)); }
-if (mgsArgs.indexOf('-res')  < 0 && savedOpts.res && savedOpts.res !== 'auto') { mgsArgs.push('-res', String(savedOpts.res)); }
+if (mgsArgs.indexOf('-wide')   < 0 && savedOpts.wide   !== undefined) { mgsArgs.push('-wide',   String(savedOpts.wide)); }
+if (mgsArgs.indexOf('-pgxp')   < 0 && savedOpts.pgxp   !== undefined) { mgsArgs.push('-pgxp',   String(savedOpts.pgxp)); }
+if (mgsArgs.indexOf('-filter') < 0 && savedOpts.filter !== undefined) { mgsArgs.push('-filter', String(savedOpts.filter)); }
+if (mgsArgs.indexOf('-dither') < 0 && savedOpts.dither !== undefined) { mgsArgs.push('-dither', String(savedOpts.dither)); }
+if (mgsArgs.indexOf('-post')   < 0 && savedOpts.post   !== undefined) { mgsArgs.push('-post',   String(savedOpts.post)); }
+if (mgsArgs.indexOf('-bright') < 0 && savedOpts.bright !== undefined) { mgsArgs.push('-bright', String(savedOpts.bright)); }
+if (mgsArgs.indexOf('-res')    < 0 && savedOpts.res && savedOpts.res !== 'auto') { mgsArgs.push('-res', String(savedOpts.res)); }
 
 var canvasEl = document.getElementById('canvas');
 if (mgsArgs.indexOf('-wide') >= 0 && mgsArgs[mgsArgs.indexOf('-wide') + 1] === '0') {
@@ -145,18 +155,46 @@ if (mgsArgs.indexOf('-wide') >= 0 && mgsArgs[mgsArgs.indexOf('-wide') + 1] === '
 
 (function () {
   var panel = document.getElementById('opt-panel');
-  var selWide = document.getElementById('opt-wide');
-  var selPgxp = document.getElementById('opt-pgxp');
-  var selRes  = document.getElementById('opt-res');
-  var selSens = document.getElementById('opt-sens');
-  selWide.value = savedOpts.wide !== undefined ? String(savedOpts.wide) : '1';
-  selPgxp.value = savedOpts.pgxp !== undefined ? String(savedOpts.pgxp) : '1';
-  selRes.value  = savedOpts.res  || 'auto';
-  selSens.value = String(savedOpts.sens || '1.33');
-  selSens.onchange = function () {
+  var selWide   = document.getElementById('opt-wide');
+  var selPgxp   = document.getElementById('opt-pgxp');
+  var selRes    = document.getElementById('opt-res');
+  var selFilter = document.getElementById('opt-filter');
+  var selDither = document.getElementById('opt-dither');
+  var selPost   = document.getElementById('opt-post');
+  var selBright = document.getElementById('opt-bright');
+  var selSens   = document.getElementById('opt-sens');
+  var selRumble = document.getElementById('opt-rumble');
+  selWide.value   = savedOpts.wide   !== undefined ? String(savedOpts.wide)   : '1';
+  selPgxp.value   = savedOpts.pgxp   !== undefined ? String(savedOpts.pgxp)   : '1';
+  selRes.value    = savedOpts.res    || 'auto';
+  selFilter.value = savedOpts.filter !== undefined ? String(savedOpts.filter) : '0';
+  selDither.value = savedOpts.dither !== undefined ? String(savedOpts.dither) : '0';
+  selPost.value   = savedOpts.post   !== undefined ? String(savedOpts.post)   : '0';
+  selBright.value = savedOpts.bright !== undefined ? String(savedOpts.bright) : '100';
+  selSens.value   = String(savedOpts.sens || '1.33');
+  selRumble.value = savedOpts.rumble !== undefined ? String(savedOpts.rumble) : '1';
+  function saveOpts() {
+    try { localStorage.setItem('mgs1port_opts', JSON.stringify(savedOpts)); } catch (e) {}
+  }
+  function liveCcall(fn, val) {
+    if (typeof Module !== 'undefined' && Module && Module.ccall) {
+      Module.ccall(fn, null, ['number'], [parseInt(val, 10) || 0]);
+    }
+  }
+  selPgxp.onchange   = function () { savedOpts.pgxp   = selPgxp.value;   saveOpts(); liveCcall('mgs_pc_set_pgxp', selPgxp.value); };
+  selFilter.onchange = function () { savedOpts.filter = selFilter.value; saveOpts(); liveCcall('mgs_pc_set_filter', selFilter.value); };
+  selDither.onchange = function () { savedOpts.dither = selDither.value; saveOpts(); liveCcall('mgs_pc_set_dither', selDither.value); };
+  selPost.onchange   = function () { savedOpts.post   = selPost.value;   saveOpts(); liveCcall('mgs_pc_set_post', selPost.value); };
+  selBright.onchange = function () { savedOpts.bright = selBright.value; saveOpts(); liveCcall('mgs_pc_set_brightness', selBright.value); };
+  selSens.onchange   = function () {
     window.__mgsStickSens = parseFloat(selSens.value) || 1.33;
     savedOpts.sens = selSens.value;
-    try { localStorage.setItem('mgs1port_opts', JSON.stringify(savedOpts)); } catch (e) {}
+    saveOpts();
+  };
+  selRumble.onchange = function () {
+    window.__mgsRumble = selRumble.value !== '0';
+    savedOpts.rumble = selRumble.value;
+    saveOpts();
   };
   var devPanel = document.getElementById('dev-panel');
   document.getElementById('btn-opt').onclick = function () {
@@ -187,8 +225,16 @@ if (mgsArgs.indexOf('-wide') >= 0 && mgsArgs[mgsArgs.indexOf('-wide') + 1] === '
     }
   };
   document.getElementById('opt-apply').onclick = function () {
-    var next = { wide: selWide.value, pgxp: selPgxp.value, res: selRes.value, sens: selSens.value };
-    try { localStorage.setItem('mgs1port_opts', JSON.stringify(next)); } catch (e) {}
+    savedOpts.wide   = selWide.value;
+    savedOpts.res    = selRes.value;
+    savedOpts.pgxp   = selPgxp.value;
+    savedOpts.filter = selFilter.value;
+    savedOpts.dither = selDither.value;
+    savedOpts.post   = selPost.value;
+    savedOpts.bright = selBright.value;
+    savedOpts.sens   = selSens.value;
+    savedOpts.rumble = selRumble.value;
+    saveOpts();
     location.reload();
   };
   document.getElementById('btn-fs').onclick = function () {

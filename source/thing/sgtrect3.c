@@ -171,9 +171,19 @@ static void sgtrect3_act_helper_8007020C(Work *work, DVECTOR *outScreenCoordsArr
                 {
                     vx = screenCoordinates.vx;
                     vy = screenCoordinates.vy;
+#ifdef MGS_PC_PORT
+extern int g_PcWidescreenMode;
+#endif
+
                     result = sgtrect3_act_helper_helper_800700E0(currentTarget, &screenCoordinates) & 0xffff;
+#ifdef MGS_PC_PORT
+                    if (result != 0 && vx + result >= -((g_PcWidescreenMode == 1) ? 240 : 160) &&
+                        vx - result < (((g_PcWidescreenMode == 1) ? 240 : 160) + 1) && vy + result >= -112 &&
+                        vy - result < 113)
+#else
                     if (result != 0 && vx + result >= -160 && vx - result < 161 && vy + result >= -112 &&
                         vy - result < 113)
+#endif
                     {
                         if (vx < result && -result < vx && vy < result && -result < vy)
                         {

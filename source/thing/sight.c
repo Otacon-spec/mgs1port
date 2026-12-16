@@ -357,6 +357,81 @@ static void sight_act_helper_80071498(SightTextPseudoPrim *textPrim)
     MENU_Printf("%s", textPrim->text);
 }
 
+#ifdef MGS_PC_PORT
+extern int g_PcWidescreenMode;
+
+/* Widen full-frame backdrops and left/right edge masks of .sgt HUD overlays
+ * (Scope, Cardboard Box, Gas Mask, Camera, PSG1, Stinger, Nikita) from 0..320
+ * to -160..480 in 16:9 Hor+. Checks are strictly idempotent on unmodified 4:3
+ * coordinates so frames that do not reload from origBuf never grow twice. */
+static void sight_pc_widen_prim(void *prim)
+{
+    unsigned char c;
+
+    if (g_PcWidescreenMode != 1)
+    {
+        return;
+    }
+    c = getcode(prim) & 0xFC;
+    if (c == 0x60)
+    {
+        TILE *t = (TILE *)prim;
+        if (t->w == 320 && t->x0 >= -16 && t->x0 <= 16)
+        {
+            t->x0 -= 160;
+            t->w = 640;
+        }
+        else if (t->x0 == 0 && t->w > 0 && t->w < 320 && t->h >= 140)
+        {
+            t->x0 = -160;
+            t->w += 160;
+        }
+        else if (t->x0 > 0 && (t->x0 + t->w) == 320 && t->h >= 140)
+        {
+            t->w += 160;
+        }
+    }
+    else if (c == 0x28)
+    {
+        POLY_F4 *p = (POLY_F4 *)prim;
+        int h = p->y2 - p->y0;
+        if (h < 0) h = -h;
+        if (p->x0 == 0 && p->x2 == 0 && p->x1 == 320 && p->x3 == 320)
+        {
+            p->x0 = p->x2 = -160;
+            p->x1 = p->x3 = 480;
+        }
+        else if (p->x0 == 0 && p->x2 == 0 && p->x1 > 0 && p->x1 < 320 && h >= 140)
+        {
+            p->x0 = p->x2 = -160;
+        }
+        else if (p->x1 == 320 && p->x3 == 320 && p->x0 > 0 && h >= 140)
+        {
+            p->x1 = p->x3 = 480;
+        }
+    }
+    else if (c == 0x38)
+    {
+        POLY_G4 *p = (POLY_G4 *)prim;
+        int h = p->y2 - p->y0;
+        if (h < 0) h = -h;
+        if (p->x0 == 0 && p->x2 == 0 && p->x1 == 320 && p->x3 == 320)
+        {
+            p->x0 = p->x2 = -160;
+            p->x1 = p->x3 = 480;
+        }
+        else if (p->x0 == 0 && p->x2 == 0 && p->x1 > 0 && p->x1 < 320 && h >= 140)
+        {
+            p->x0 = p->x2 = -160;
+        }
+        else if (p->x1 == 320 && p->x3 == 320 && p->x0 > 0 && h >= 140)
+        {
+            p->x1 = p->x3 = 480;
+        }
+    }
+}
+#endif
+
 /*---------------------------------------------------------------------------*/
 
 static void Act(Work *work)
@@ -501,6 +576,9 @@ static void Act(Work *work)
         {
             if (!(dword_8009F608 & 1) && !(GM_PlayerStatus & PLAYER_NOT_SIGHT))
             {
+#ifdef MGS_PC_PORT
+                sight_pc_widen_prim(offsetPrimBuf);
+#endif
                 addPrim(ot, offsetPrimBuf);
             }
             code = getcode(offsetPrimBuf);

@@ -20,6 +20,12 @@ extern DISPENV activeDispEnv;
 extern DRAWENV activeDrawEnv;
 extern int  g_PcHorPlusEnabled;
 extern int  g_PcWidescreenMode;
+extern int  g_PsxUsePgxp;
+extern int  g_cfg_textureFilter;
+extern int  g_cfg_bilinearFiltering;
+extern int  g_cfg_psxDither;
+extern int  g_cfg_postProcess;
+extern float g_cfg_brightness;
 extern DG_CHANL DG_Chanls[3];
 
 int g_mgs_presented;
@@ -140,6 +146,35 @@ EMSCRIPTEN_KEEPALIVE void mgs_pc_dev_set_stealth(int on)
         linkvarbuf[15] = -1; /* unequip IT_Stealth so Snake is visible again */
     }
     printf("[MGS] Dev Stealth Camo: %s\n", g_mgs_debug_stealth ? "ON" : "OFF");
+}
+
+EMSCRIPTEN_KEEPALIVE void mgs_pc_set_filter(int mode)
+{
+    g_cfg_textureFilter = mode > 0 ? mode : 0;
+    g_cfg_bilinearFiltering = mode > 0 ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE void mgs_pc_set_dither(int on)
+{
+    g_cfg_psxDither = on ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE void mgs_pc_set_post(int mode)
+{
+    g_cfg_postProcess = (mode >= 0 && mode <= 8) ? mode : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE void mgs_pc_set_brightness(int pct)
+{
+    if (pct >= 50 && pct <= 200)
+    {
+        g_cfg_brightness = (float)pct / 100.0f;
+    }
+}
+
+EMSCRIPTEN_KEEPALIVE void mgs_pc_set_pgxp(int on)
+{
+    g_PsxUsePgxp = on ? 1 : 0;
 }
 
 void mgs_pc_present(void)

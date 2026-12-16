@@ -82,9 +82,15 @@ static int GetResources(Work *work, int mode)
     setTile(&prims->filter_tile[0]);
     setSemiTrans(&prims->filter_tile[0], 1);
 
+#ifdef MGS_PC_PORT
+    prims->filter_tile[0].x0 = -FRAME_WIDTH;        // -320 (covers 16:9 Hor+)
+    prims->filter_tile[0].y0 = -(FRAME_HEIGHT/2);   // -112
+    prims->filter_tile[0].w = FRAME_WIDTH * 2;      // 640
+#else
     prims->filter_tile[0].x0 = -(FRAME_WIDTH/2);    // -160
     prims->filter_tile[0].y0 = -(FRAME_HEIGHT/2);   // -112
     prims->filter_tile[0].w = FRAME_WIDTH;
+#endif
     prims->filter_tile[0].h = FRAME_HEIGHT;
 
     prims->filter_tile[1] = prims->filter_tile[0];
@@ -114,8 +120,13 @@ static int GetResources(Work *work, int mode)
         setTile(tile0);
         setSemiTrans(tile0, 1);
         setRGB0(tile0, 64, 64, 64);
+#ifdef MGS_PC_PORT
+        setXY0(tile0, -320, -112 + (counter * 2));
+        setWH(tile0, FRAME_WIDTH * 2, 1);
+#else
         setXY0(tile0, -160, -112 + (counter * 2));
         setWH(tile0, FRAME_WIDTH, 1);
+#endif
 
         *tile1++ = *tile0++;
         counter++;

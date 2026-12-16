@@ -24,6 +24,7 @@ extern int   g_cfg_pgxpZBuffer;
 extern int   g_PcWidescreenMode;
 extern int   g_PcMenuPillarbox;
 extern int   g_PcHorPlusEnabled;
+extern float g_cfg_brightness;
 
 extern const char *g_mgs_warp_stage;
 extern int         g_mgs_warp_frame;
@@ -103,6 +104,9 @@ int main(int argc, char **argv)
     setvbuf(stdout, NULL, _IONBF, 0);
     int win_w = 0, win_h = 0;
     int tex_filter = 0;
+    int psx_dither = 0;
+    int post_fx = 0;
+    int bright_pct = 100;
     int use_pgxp = 1;
     int use_wide = 1;
     for (i = 1; i < argc; i++)
@@ -118,6 +122,18 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "-filter") && i + 1 < argc)
         {
             tex_filter = atoi(argv[++i]);
+        }
+        else if (!strcmp(argv[i], "-dither") && i + 1 < argc)
+        {
+            psx_dither = atoi(argv[++i]);
+        }
+        else if (!strcmp(argv[i], "-post") && i + 1 < argc)
+        {
+            post_fx = atoi(argv[++i]);
+        }
+        else if (!strcmp(argv[i], "-bright") && i + 1 < argc)
+        {
+            bright_pct = atoi(argv[++i]);
         }
         else if (!strcmp(argv[i], "-pgxp") && i + 1 < argc)
         {
@@ -179,7 +195,12 @@ int main(int argc, char **argv)
 
     g_cfg_textureFilter = tex_filter;
     g_cfg_bilinearFiltering = tex_filter ? 1 : 0;
-    g_cfg_psxDither = 0;
+    g_cfg_psxDither = psx_dither ? 1 : 0;
+    g_cfg_postProcess = (post_fx >= 0 && post_fx <= 8) ? post_fx : 0;
+    if (bright_pct >= 50 && bright_pct <= 200)
+    {
+        g_cfg_brightness = (float)bright_pct / 100.0f;
+    }
     g_PsxUsePgxp = use_pgxp;
     /* Keep PSX OT painter's order so 2D cinema bars, HUD, and transparent water
      * are never overwritten by 3D geometry in the hardware Z-buffer. */

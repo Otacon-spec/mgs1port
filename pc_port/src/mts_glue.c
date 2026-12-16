@@ -31,6 +31,7 @@ void mts_pc_after_interrupt(void)
 
 extern void PsyX_UpdateInput(void);
 extern unsigned char padbuf_800C1480[2][34];
+extern unsigned char sendbuf_800C14D0[2][8];
 
 extern void mgs_pc_saves_flush(void);
 
@@ -117,8 +118,32 @@ void mgs_pc_on_vblank(void)
             HEAPU8[$0 + 5] = toByte(ry);
             HEAPU8[$0 + 6] = toByte(lx);
             HEAPU8[$0 + 7] = toByte(ly);
+            /* DualShock vibration -> Web Gamepad API dual-rumble actuator. */
+            var act = gp.vibrationActuator;
+            if (act && act.playEffect) {
+                var rumbleOn = (typeof window === 'undefined' || window.__mgsRumble !== false);
+                var weak = (rumbleOn && $1) ? 1.0 : 0.0;
+                var strong = (rumbleOn && $2 > 0) ? Math.min(1.0, $2 / 255.0) : 0.0;
+                var st = window.__mgsRumbleState || ({ w: 0, s: 0, t: 0 });
+                var now = performance.now();
+                if (weak > 0 || strong > 0) {
+                    if (weak !== st.w || Math.abs(strong - st.s) > 0.02 || (now - st.t) > 90) {
+                        try {
+                            act.playEffect('dual-rumble', ({ startDelay: 0, duration: 160, weakMagnitude: weak, strongMagnitude: strong }));
+                        } catch (e) {}
+                        st.w = weak; st.s = strong; st.t = now;
+                    }
+                } else if (st.w > 0 || st.s > 0) {
+                    try {
+                        if (act.reset) act.reset();
+                        else act.playEffect('dual-rumble', ({ startDelay: 0, duration: 1, weakMagnitude: 0, strongMagnitude: 0 }));
+                    } catch (e) {}
+                    st.w = 0; st.s = 0; st.t = now;
+                }
+                window.__mgsRumbleState = st;
+            }
             return 1;
-        }, gp_out);
+        }, gp_out, (int)sendbuf_800C14D0[0][0], (int)sendbuf_800C14D0[0][1]);
         if (connected)
         {
             static int s_gp_logged = 0;

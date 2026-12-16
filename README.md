@@ -8,7 +8,7 @@ An open-source PC / WebAssembly port of **Metal Gear Solid: Integral** (PS1), bu
 
 ## Current Status: pre-alpha — boots in-game, not playable yet
 
-> **This is an early work in progress.** The port boots from the disc image into the game at **`1280×720` HD (16:9 Hor+ widescreen, PGXP on)**; every story stage loads, the Codec, FMVs, browser gamepad input (Xbox / PlayStation / standard controllers), in-browser Quick Options & Dev Menu (live stage warp), and memory card saves (kept in the browser's IndexedDB) work. It has not been played through end-to-end yet, browser audio can still glitch on busy frames (single-threaded WebAssembly; a native desktop build with a dedicated audio thread is planned), and dock water reflections require desktop OpenGL. Expect bugs and crashes — it is published for developers and testers who want to follow or help.
+> **This is an early work in progress.** The port boots from the disc image into the game at **`1280×720` HD (16:9 Hor+ widescreen, PGXP on)**; every story stage loads, the Codec, FMVs, browser gamepad input & DualShock vibration (Xbox / PlayStation / standard controllers), in-browser Quick Options (live CRT/Scanline/Retro Post-FX shaders, PSX Dithering, Texture Filtering, Brightness, PGXP) & Dev Menu (live stage warp), and memory card saves (kept in the browser's IndexedDB) work. It has not been played through end-to-end yet, browser audio can still glitch on busy frames (single-threaded WebAssembly; a native desktop build with a dedicated audio thread is planned), and dock water reflections require desktop OpenGL. Expect bugs and crashes — it is published for developers and testers who want to follow or help.
 
 - Full **wasm32 / Emscripten** build linking the main executable and all 92 stage overlays.
 - Renders cleanly via PsyCross / WebGL2:
@@ -85,7 +85,9 @@ python -m http.server 8765 --directory pc_port/build-wasm
 Then open **`http://127.0.0.1:8765/mgs.html`** in Chrome, Edge, or Firefox.
 
 > **In-browser toolbar (`Fullscreen` · `Options` · `Dev`):**
-> - **Options**: switch Aspect (`16:9 Hor+` / `4:3 Classic`), **PGXP**, Resolution (`Auto HD 1280`, `1920×1080`, `1280×720`, `1280×960`, `640×480`), and Analog Stick Sensitivity (saved in `localStorage`). You can also override flags via URL query args, e.g. `http://127.0.0.1:8765/mgs.html?args=-wide+0+-res+1280x960`.
+> - **Options**:
+>   - **Live (no reload)**: **PGXP**, **Texture Filtering** (`Nearest`, `Bilinear`, `Anisotropic`), **PSX 15-bit Dithering**, **8 Post-FX presets** (`CRT`, `Scanlines`, `Vignette`, `Warm Grade`, `Film Grain`, `Sharpen`, `PSX Retro 240p`, `Cinematic`), **Brightness**, **Analog Stick Sensitivity**, and **DualShock Rumble** (all saved in `localStorage`).
+>   - **Video mode (page reload)**: Aspect (`16:9 Hor+` / `4:3 Classic`) and Resolution (`Auto HD 1280`, `1920×1080`, `1280×720`, `1280×960`, `640×480`). You can also override flags via URL query args, e.g. `http://127.0.0.1:8765/mgs.html?args=-wide+0+-res+1280x960+-post+1+-dither+1`.
 > - **Dev**: live **Stage Warp** (27 presets including all boss fights + custom stage input) and independent **God (HP)** and **Stealth Camo** toggles for testing.
 >
 > #### How to Use the Dev Menu (Stage Warp)
@@ -99,7 +101,7 @@ Then open **`http://127.0.0.1:8765/mgs.html`** in Chrome, Edge, or Firefox.
 #### Gamepad / Controller (Browser)
 Standard controllers (**Xbox**, **PlayStation / DualShock / DualSense**, and any W3C Gamepad API controller) work directly in the browser:
 - Connect your controller and **press any button** once the page has loaded to activate it (the log panel will print `[MGS] Gamepad connected (Web Gamepad API)`).
-- Full **DualShock analog mode** is enabled: Left & Right analog sticks, D-Pad, face buttons (A/B/X/Y ↔ Cross/Circle/Square/Triangle), bumpers/triggers (LB/RB/LT/RT ↔ L1/R1/L2/R2), L3/R3, Start/Menu, and Select/View. The Left Stick is also mirrored to the D-Pad for menus.
+- Full **DualShock analog & vibration mode** is enabled: Left & Right analog sticks, D-Pad, face buttons (A/B/X/Y ↔ Cross/Circle/Square/Triangle), bumpers/triggers (LB/RB/LT/RT ↔ L1/R1/L2/R2), L3/R3, Start/Menu, Select/View, and **dual-motor rumble** (`vibrationActuator`, toggleable live in `Options`). The Left Stick is also mirrored to the D-Pad for menus.
 
 #### Keyboard
 | PS1 Button | Key |
@@ -155,7 +157,7 @@ For agents contributing code to this repository, see [`AGENTS.md`](AGENTS.md) an
 - [x] Persistent Memory Card storage in the browser (PsyCross card emulation on IndexedDB): save, reload, load tested
 - [ ] Memory Card storage as local files in the native builds
 - [x] Disc 1 ↔ Disc 2 swap (the web shell loads both images; the game's own disc change screen does the rest)
-- [x] Gamepad / DualShock input in browser (Xbox, PlayStation & standard W3C Gamepad API controllers; vibration pending)
+- [x] Gamepad / DualShock input & vibration in browser (Xbox, PlayStation & standard W3C Gamepad API controllers with `dual-rumble` haptic feedback)
 
 ### Milestone 4 — Full Playthrough & Overlay Compatibility
 - [ ] Playthrough verification across Disc 1, Disc 2, all boss fights, and VR Missions
@@ -164,7 +166,8 @@ For agents contributing code to this repository, see [`AGENTS.md`](AGENTS.md) an
 ### Milestone 5 — PC Enhancements (sh1pc-style)
 - [x] Internal HD resolution (`1280×720` 16:9 / `1280×960` 4:3, configurable via Quick Options or `-res WxH`)
 - [x] PGXP (DuckStation-style shadow-memory vertex precision & perspective-correct textures)
-- [x] Widescreen 16:9 Hor+ support (with widened frustum culling & full-width cinema bars)
+- [x] Widescreen 16:9 Hor+ support (widened frustum culling, full-width cinema bars, Night Vision / Thermal Goggles, flashbang/alarm overlays, and `.sgt` first-person sights)
+- [x] Live Post-FX shaders (CRT, Scanlines, PSX Retro 240p, Vignette, Warm Grade, Film Grain, Sharpen, Cinematic), PSX 15-bit dithering, texture filtering (Nearest / Bilinear / Anisotropic), and brightness controls
 - [ ] Optional 60 fps mode
 - [ ] Remappable controls & desktop launcher
 

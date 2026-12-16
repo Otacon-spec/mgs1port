@@ -936,9 +936,15 @@ temp_label_end4:
 
     setTile(&prims->tile[0]);
     setSemiTrans(&prims->tile[0], 1);
+#ifdef MGS_PC_PORT
+    prims->tile[0].x0 = -320;
+    prims->tile[0].y0 = -112;
+    prims->tile[0].w = FRAME_WIDTH * 2;
+#else
     prims->tile[0].x0 = -160;
     prims->tile[0].y0 = -112;
     prims->tile[0].w = FRAME_WIDTH;
+#endif
     prims->tile[0].h = FRAME_HEIGHT;
 
     prims->tile[1] = prims->tile[0];

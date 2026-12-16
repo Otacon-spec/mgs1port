@@ -128,8 +128,13 @@ static int GetResources(Work *work)
 
     setTile(&prims->tile[0]);
     setSemiTrans(&prims->tile[0], 1);
+#ifdef MGS_PC_PORT
+    setXY0(&prims->tile[0], -320, -112);
+    setWH(&prims->tile[0], FRAME_WIDTH * 2, FRAME_HEIGHT);
+#else
     setXY0(&prims->tile[0], -160, -112);
     setWH(&prims->tile[0], FRAME_WIDTH, FRAME_HEIGHT);
+#endif
 
     prims->tile[1] = prims->tile[0];
     setRGB0(&prims->tile[0], 0, 0, 0);
