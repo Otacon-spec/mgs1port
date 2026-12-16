@@ -133,7 +133,11 @@ void DG_StartDaemon(void)
     mts_set_vsync_task();
     mts_set_vsync_callback_func(DG_VSyncCallbackFunc);
 
+#ifdef MGS_PC_PORT
+    DG_InitDispEnv(0, 0, SCREEN_WIDTH, FRAME_HEIGHT, 320);
+#else
     DG_InitDispEnv(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 320);
+#endif
     DG_InitChanlSystem(SCREEN_WIDTH);
     DG_ClearResidentTexture();
     DG_ResetPipeline();
