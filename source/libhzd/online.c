@@ -1,79 +1,129 @@
 #include "libhzd.h"
 #include "private.h"
 
-#include "mgstype.h"
+#include "common.h"
+#include "libdg/libdg.h"
+#include "libgv/libgv.h"
 #include "inline_n.h"
 #include "inline_x.h"
+#include "game/map.h"   // for GM_IterHazard
+#include "psxdefs.h"    // for getScratchAddr2
 
-/*---------------------------------------------------------------------------*/
-
-/* in game/map.c */
-extern HZD_HDL *GM_IterHazard( HZD_HDL *cur );
-
-typedef struct {
-    /* 0x00 */ char    reserved[ 8 ];
-    /* 0x08 */ int     side;
-    /* 0x0C */ HZD_VEC from;
-    /* 0x14 */ HZD_VEC to;
-    /* 0x1C */ HZD_VEC step;
-    /* 0x24 */ SVECTOR bmin;
-    /* 0x2C */ SVECTOR bmax;
-    /* 0x34 */ HZD_SEG p;
-    /* 0x44 */ DVECTOR p1_from;
-    /* 0x48 */ DVECTOR p1_p2;
-    /* 0x4C */ HZD_VEC cross;
-    /* 0x54 */ HZD_VEC mincross;
-    /* 0x5C */ int     minlen;
-    /* 0x60 */ int     flat;
-    /* 0x64 */ void   *hzd;
-    /* 0x68 */ short   atr;
-    /* 0x6A */ short   dynamic;
-    /* 0x6C */ int     hit;
-    /* 0x70 */ char   *flag;
-    /* 0x74 */ int     lasty;
-    /* 0x78 */ int     lastlen;
-    /* 0x7C */ VECTOR  normal;
-    /* 0x8C */ int     has_rot;
-    /* 0x90 */ MATRIX  rot;
-    /* 0xB0 */ MATRIX  diff;
-} ScrPad;
-
-#define SCRPAD   ((ScrPad *)SCRPAD_ADDR)
-
-#define SIDE     (&(SCRPAD->side))
-#define FROM     (&(SCRPAD->from))
-#define TO       (&(SCRPAD->to))
-#define STEP     (&(SCRPAD->step))
-#define BMIN     (&(SCRPAD->bmin))
-#define BMAX     (&(SCRPAD->bmax))
-#define P        (&(SCRPAD->p))
-#define P1_FROM  (&(SCRPAD->p1_from))
-#define P1_P2    (&(SCRPAD->p1_p2))
-#define CROSS    (&(SCRPAD->cross))
-#define MINCROSS (&(SCRPAD->mincross))
-#define MINLEN   (&(SCRPAD->minlen))
-#define FLAT     (&(SCRPAD->flat))
-#define HZD      (&(SCRPAD->hzd))
-#define ATR      (&SCRPAD->atr)
-#define DYNAMIC  (SCRPAD->dynamic)
-#define HIT      (&(SCRPAD->hit))
-#define FLAG     (SCRPAD->flag)
-#define LASTY    (&(SCRPAD->lasty))
-#define LASTLEN  (&(SCRPAD->lastlen))
-#define NORMAL   (&(SCRPAD->normal))
-#define NX       (&(SCRPAD->normal.vx))
-#define NY       (&(SCRPAD->normal.vy))
-#define HAS_ROT  (&(SCRPAD->has_rot))
-#define ROT      (&(SCRPAD->rot))
-#define DIFF     (&(SCRPAD->diff))
-
-#define MAX_DISTANCE 1000000
-
-static inline int CheckFloorBound( void )
+typedef struct SPAD_DATA
 {
-    if ( P->p1.z > BMAX->vz || P->p2.z < BMIN->vz ||
-         P->p1.x > BMAX->vx || P->p2.x < BMIN->vx ||
-         P->p1.y > BMAX->vy || P->p2.y < BMIN->vy )
+    char    pad[4];
+    HZD_VEC vec[4];
+} SPAD_DATA;
+
+#define SPAD ((SPAD_DATA *)getScratchAddr(0))
+
+STATIC int ComputeDirection(void)
+{
+    HZD_VEC *pVec1 = &SPAD->vec[3];
+    HZD_VEC *pVec2 = &SPAD->vec[2];
+    HZD_VEC *pVec3 = &SPAD->vec[1];
+    int      area;
+
+    pVec1->x = pVec2->x - pVec3->x;
+    pVec1->y = pVec2->y - pVec3->y;
+    pVec1->z = pVec2->z - pVec3->z;
+
+    area = Len2D((SVECTOR *)0x1F80001C);
+    if (area == 0)
+    {
+        return 0;
+    }
+
+    pVec1->x = (pVec1->x * 256) / area;
+    pVec1->y = (pVec1->y * 256) / area;
+    pVec1->z = (pVec1->z * 256) / area;
+
+    return area;
+}
+
+STATIC void ComputeBounds(SVECTOR *svec1, SVECTOR *svec2)
+{
+    SVECTOR *scratchvec1, *scratchvec2;
+    int      coord1, coord2, coord1_copy;
+
+    coord1 = svec1->vx;
+    coord2 = svec2->vx;
+    if (coord2 < coord1)
+    {
+        coord1_copy = coord1;
+        coord1 = coord2;
+        coord2 = coord1_copy;
+    }
+    scratchvec1 = (SVECTOR *)getScratchAddr(0x9);
+    scratchvec2 = (SVECTOR *)getScratchAddr(0xB);
+
+    scratchvec1->vx = coord1;
+    scratchvec2->vx = coord2;
+
+    coord1 = svec1->vz;
+    coord2 = svec2->vz;
+    if (coord2 < coord1)
+    {
+        coord1_copy = coord1;
+        coord1 = coord2;
+        coord2 = coord1_copy;
+    }
+
+    scratchvec1->vy = coord1;
+    scratchvec2->vy = coord2;
+
+    coord1 = svec1->vy;
+    coord2 = svec2->vy;
+    if (coord2 < coord1)
+    {
+        coord1_copy = coord1;
+        coord1 = coord2;
+        coord2 = coord1_copy;
+    }
+
+    scratchvec1->vz = coord1;
+    scratchvec2->vz = coord2;
+}
+
+STATIC int CheckWallBounds(void)
+{
+    int z1, z2;
+    int y1, y2;
+    int cmp;
+
+    if (getScratchAddr2(HZD_SEG, 0x34)->p1.x > getScratchAddr2(SVECTOR, 0x2C)->vx ||
+        getScratchAddr2(HZD_SEG, 0x34)->p2.x < getScratchAddr2(SVECTOR, 0x24)->vx)
+    {
+        return 0;
+    }
+
+    z1 = getScratchAddr2(HZD_SEG, 0x34)->p1.z;
+    z2 = getScratchAddr2(HZD_SEG, 0x34)->p2.z;
+
+    if (z1 > z2)
+    {
+        SWAP( z1, z2 );
+    }
+
+    if (z1 > getScratchAddr2(SVECTOR, 0x2C)->vz || z2 < getScratchAddr2(SVECTOR, 0x24)->vz)
+    {
+        return 0;
+    }
+
+    y1 = getScratchAddr2(HZD_SEG, 0x34)->p1.y;
+    y2 = getScratchAddr2(HZD_SEG, 0x34)->p2.y;
+
+    cmp = getScratchAddr2(SVECTOR, 0x2C)->vy;
+    if (y1 > cmp && y2 > cmp)
+    {
+        return 0;
+    }
+
+    y1 += getScratchAddr2(HZD_SEG, 0x34)->p1.h;
+    y2 += getScratchAddr2(HZD_SEG, 0x34)->p2.h;
+
+    cmp = getScratchAddr2(SVECTOR, 0x24)->vy;
+    if (y1 < cmp && y2 < cmp)
     {
         return 0;
     }
@@ -81,517 +131,658 @@ static inline int CheckFloorBound( void )
     return 1;
 }
 
-static inline int CheckCross( void )
+STATIC int CalculateHitTime(void)
 {
-    if ( CROSS->x < P->p1.x || CROSS->x > P->p2.x ||
-         CROSS->z < P->p1.z || CROSS->z > P->p2.z )
-    {
-        return 0;
-    }
+    long a;
 
-    return 1;
-}
+    int opz_b;
+    int opz_a;
 
-static inline void Interp3D( HZD_VEC *out, HZD_VEC *a, SVECTOR *diff, int n, int d )
-{
-    out->x = a->x + diff->vx * n / d;
-    out->y = a->y + diff->vy * n / d;
-    out->z = a->z + diff->vz * n / d;
-}
+    SVECTOR *ptr;
+    SVECTOR *pa;
+    SVECTOR *pb;
 
-static inline void SV_to_HV( SVECTOR *sv, HZD_VEC *hv )
-{
-    hv->x = sv->vx;
-    hv->y = sv->vy;
-    hv->z = sv->vz;
-}
+    // Can't get the code to generate a useless absolute load without this
+    register long *t0 asm("t0");
 
-/*---------------------------------------------------------------------------*/
+    Sub2D((SVECTOR *)0x1F800048, (SVECTOR *)0x1F80003C, (SVECTOR *)0x1F800034);
 
-static int MakeStepXZ( void )
-{
-    int len;
+    a = *(long *)0x1F800048;
 
-    STEP->x = TO->x - FROM->x;
-    STEP->y = TO->y - FROM->y;
-    STEP->z = TO->z - FROM->z;
-
-    len = Length2D( (DVECTOR *)STEP );
-    if ( len == 0 ) return 0;
-
-    STEP->x = STEP->x * 256 / len;
-    STEP->y = STEP->y * 256 / len;
-    STEP->z = STEP->z * 256 / len;
-    return len;
-}
-
-static void MakeBound( HZD_VEC *from, HZD_VEC *to )
-{
-    int d1, d2, temp;
-
-    d1 = from->x; d2 = to->x;
-    if (d2 < d1)
-    {
-        temp = d1;
-        d1 = d2;
-        d2 = temp;
-    }
-    BMIN->vx = d1;
-    BMAX->vx = d2;
-
-    d1 = from->y; d2 = to->y;
-    if (d2 < d1)
-    {
-        temp = d1;
-        d1 = d2;
-        d2 = temp;
-    }
-    BMIN->vy = d1;
-    BMAX->vy = d2;
-
-    d1 = from->z; d2 = to->z;
-    if (d2 < d1)
-    {
-        temp = d1;
-        d1 = d2;
-        d2 = temp;
-    }
-    BMIN->vz = d1;
-    BMAX->vz = d2;
-}
-
-static int CheckSegmentConflict( void )
-{
-    int d1, d2, tmp;
-    int y, y1, y2;
-
-    if ( P->p1.x > BMAX->vx || P->p2.x < BMIN->vx ) return 0;
-
-    d1 = P->p1.z;
-    d2 = P->p2.z;
-
-    if ( d1 > d2 )
-    {
-        tmp = d1;
-        d1 = d2;
-        d2 = tmp;
-    }
-
-    if (d1 > BMAX->vz || d2 < BMIN->vz ) return 0;
-
-    y = BMAX->vy;
-    y1 = P->p1.y;
-    y2 = P->p2.y;
-    if ( y1 > y && y2 > y ) return 0;
-
-    y = BMIN->vy;
-    y1 += P->p1.h;
-    y2 += P->p2.h;
-    if ( y1 < y && y2 < y ) return 0;
-
-    return 1;
-}
-
-static int SegmentDistance( void )
-{
-    int hxv, dxh, len;
-    long p1_p2, p1_from;
-
-    Sub2D( P1_P2, (DVECTOR *)&P->p2, (DVECTOR *)&P->p1 );
-    p1_p2 = *(long *)P1_P2;
-
-    gte_ldsxy3( 0, p1_p2, *(long *)STEP );
+    t0 = 0;
+    gte_ldsxy3(t0, a, *(long *)0x1F80001C);
     gte_nclip();
 
-    P1_FROM->vx = FROM->x - P->p1.x;
-    P1_FROM->vy = FROM->z - P->p1.z;
+    ptr = (SVECTOR *)0x1F800044;
+    pa = (SVECTOR *)0x1F80000C;
+    pb = (SVECTOR *)0x1F800034;
 
-    gte_read_opz( hxv );
+    Sub2D(ptr, pa, pb);
+    ptr = 0;
 
-    // Can't get an absolute load of P1_FROM without this.
-    asm volatile (" lw %0, 0(%1) " : "=r"( p1_from ) : "r"( P1_FROM ) );
+    gte_read_opz(opz_a);
 
-    hxv /= 16;
-    if ( hxv == 0 ) return MAX_DISTANCE;
+    t0 = (long *)0x1F800044;
+    opz_b = *t0;
+    opz_a /= 16;
 
-    gte_ldsxy3( 0, p1_from, p1_p2 );
+    asm("" :: "r"(t0));
+
+    if (opz_a == 0)
+    {
+        return 0xF4240;
+    }
+
+    gte_ldsxy3(0 , opz_b, a);
     gte_nclip();
-    gte_read_opz( dxh );
+    gte_read_opz(opz_b);
 
-    if ( dxh < 0 )
+    if (opz_b < 0)
     {
-        dxh = -dxh;
-        hxv = -hxv;
+        opz_b = -opz_b;
+        opz_a = -opz_a;
     }
 
-    if ( dxh >= 150994944 )
+    if (opz_b >= 0x9000000)
     {
-        len = dxh / ( hxv / 16 );
-    }
-    else
-    {
-        len = ( dxh * 16 ) / hxv;
-    }
-
-    if ( len < 0 ) return MAX_DISTANCE;
-    return len;
-}
-
-static int CheckSegmentCross( int len )
-{
-    int cross;
-
-    CROSS->x = FROM->x + STEP->x * len / 256;
-    CROSS->y = FROM->y + STEP->y * len / 256;
-    CROSS->z = FROM->z + STEP->z * len / 256;
-
-    if ( P1_P2->vx != 0 )
-    {
-        cross = CROSS->x;
-        if ( cross < ( P->p1.x - 32 ) || cross > ( P->p2.x + 32 ) ) return 0;
-        return 1;
+        opz_a = opz_b / (opz_a / 16);
     }
     else
     {
-        cross = CROSS->z;
-        if ( cross < ( P->p1.z - 32 ) || cross > ( P->p2.z + 32 ) ) return 0;
-        return 2;
+        opz_a = (opz_b * 16) / opz_a;
     }
+
+    if (opz_a < 0)
+    {
+        return 0xF4240;
+    }
+
+    return opz_a;
 }
 
-static void CalculateSegmentHeight( int axis )
+STATIC int CalculateHitPoint(int mult)
 {
-    int depth;
+    short  x, y, z;
+    short *scratch1, *scratch2, *scratch3, *scratch4;
 
-    if ( axis == 1 )
+    scratch1 = (short *)0x1F80001C;
+    scratch2 = (short *)0x1F80004C;
+    scratch3 = (short *)0x1F80000C;
+
+    x = scratch2[0] = scratch3[0] + (scratch1[0] * mult) / 256;
+    z = scratch2[2] = scratch3[2] + (scratch1[2] * mult) / 256;
+    y = scratch2[1] = scratch3[1] + (scratch1[1] * mult) / 256;
+
+    if (*(short *)0x1F800048 != 0)
     {
-        depth = ( CROSS->x - P->p1.x ) * 4096 / P1_P2->vx;
-    }
-    else
-    {
-        depth = ( CROSS->z - P->p1.z ) * 4096 / P1_P2->vy;
-    }
-
-    gte_lddp( depth );
-    gte_ld_intpol_sv0( &P->p2.y );
-    gte_ld_intpol_sv1( &P->p1.y );
-    gte_intpl();
-    gte_stsv( &P->p1.y );
-}
-
-static void CheckOneSegment( HZD_SEG *seg, int index, int flag )
-{
-    int len, axis, cross;
-
-    *P = *seg;
-
-    if ( !CheckSegmentConflict() ) return;
-
-    len = SegmentDistance();
-    axis = CheckSegmentCross( len );
-    if ( axis == 0 ) return;
-
-    if ( index > *FLAT )
-    {
-        CalculateSegmentHeight( axis );
-    }
-
-    cross = CROSS->y - P->p1.y;
-    if ( cross < 0 || cross > P->p1.h ) return;
-
-    *HIT += 1;
-
-    if ( len > *MINLEN ) return;
-
-    *MINCROSS = *CROSS;
-    *MINLEN = len;
-    *HZD = seg;
-    *ATR = DYNAMIC | ( flag & 0x7F ) | *( FLAG - index ) << 8;
-}
-
-static int DistanceTo( HZD_VEC *to )
-{
-    int d, len;
-
-    len = to->x - FROM->x;
-    if ( len < 0 ) len = -len;
-
-    d = to->y - FROM->y;
-    if ( d < 0 ) d = -d;
-    len += d;
-
-    d = to->z - FROM->z;
-    if ( d < 0 ) d = -d;
-    len += d;
-
-    return len;
-}
-
-static int FloorDistance( void )
-{
-    int y;
-
-    y = P->p1.y;
-    if ( y == *LASTY ) return *LASTLEN;
-
-    gte_lddp( ( y - FROM->y ) * 4096 / ( TO->y - FROM->y ) );
-    gte_ld_intpol_sv0( TO );
-    gte_ld_intpol_sv1( FROM );
-    gte_intpl();
-    gte_stsv( CROSS );
-
-    *LASTY = y;
-    *LASTLEN = DistanceTo( CROSS );
-    return *LASTLEN;
-}
-
-static int CheckInsideFloor( HZD_FLR *flr )
-{
-    long p0, p1, p2, p3, p4;
-
-    p0 = CROSS->long_access[ 0 ];
-    p1 = flr->p1.long_access[ 0 ];
-    p2 = flr->p2.long_access[ 0 ];
-
-    gte_ldsxy3( p1, p2, p0 );
-    gte_nclip();
-    p3 = flr->p3.long_access[ 0 ];
-    gte_stopz( SIDE );
-
-    if ( *SIDE >= 0 )
-    {
-        gte_ldsxy3( p2, p3, p0 );
-        gte_nclip();
-        p4 = flr->p4.long_access[ 0 ];
-        gte_stopz( SIDE );
-        if ( *SIDE < 0 ) return 0;
-
-        gte_NormalClip(p3, p4, p0, SIDE );
-        if( *SIDE < 0 ) return 0;
-
-        gte_NormalClip(p4, p1, p0, SIDE );
-        return *SIDE >= 0;
-    }
-    else
-    {
-        gte_ldsxy3( p2, p3, p0 );
-        gte_nclip();
-        p4 = flr->p4.long_access[ 0 ];
-        gte_stopz( SIDE );
-        if ( *SIDE > 0 ) return 0;
-
-        gte_NormalClip(p3, p4, p0, SIDE );
-        if ( *SIDE > 0 ) return 0;
-
-        gte_NormalClip(p4, p1, p0, SIDE );
-        return *SIDE <= 0;
-    }
-}
-
-static inline void SetNormal( HZD_FLR *flr )
-{
-    if ( !*HAS_ROT )
-    {
-        gte_ReadRotMatrix( ROT );
-        *HAS_ROT = 1;
-    }
-
-    NORMAL->vx = flr->p1.h;
-    NORMAL->vy = flr->p3.h;
-    NORMAL->vz = flr->p2.h;
-    gte_ldlvl( NORMAL );
-    DIFF->m[ 0 ][ 0 ] = TO->x - FROM->x;
-    DIFF->m[ 0 ][ 1 ] = TO->y - FROM->y;
-    DIFF->m[ 0 ][ 2 ] = TO->z - FROM->z;
-    DIFF->m[ 1 ][ 0 ] = flr->p1.x - FROM->x;
-    DIFF->m[ 1 ][ 1 ] = flr->p1.y - FROM->y;
-    DIFF->m[ 1 ][ 2 ] = flr->p1.z - FROM->z;
-    gte_SetRotMatrix( DIFF );
-    gte_rtir();
-    gte_stlvnl( NORMAL );
-}
-
-static void CheckOneFloor( HZD_FLR *flr )
-{
-    int flag, length, fa_n, ft_n;
-
-    *P = *(HZD_SEG *)flr;
-
-    if ( !CheckFloorBound() ) return;
-
-    flag = P->p1.h;
-
-    if ( flag & HZD_FLOOR_FLAT )
-    {
-        if ( FROM->y == TO->y ) return;
-        length = FloorDistance();
-    }
-    else
-    {
-        SetNormal( flr );
-        ft_n = *NX;
-        fa_n = *NY;
-
-        if ( ( ft_n < 0 && fa_n < 0 ) || ( ft_n > 0 && fa_n > 0 ) )
+        scratch4 = (short *)0x1F800034;
+        if (x < scratch4[0] - 32 || scratch4[4] + 32 < x)
         {
-            *LASTY = MAX_DISTANCE;
-            Interp3D( CROSS, FROM, (SVECTOR *)DIFF, fa_n, ft_n );
-            length = DistanceTo( CROSS );
+            return 0;
         }
         else
         {
-            length = MAX_DISTANCE;
+            return 1;
         }
     }
-
-    if ( length >= *MINLEN ) return;
-    if ( !CheckCross() ) return;
-
-    if ( ( flag & HZD_FLOOR_RECT ) || CheckInsideFloor( flr ) )
+    else
     {
-        *HIT += 1;
-        *MINCROSS = *CROSS;
-        *MINLEN = length;
-        *HZD = (void *)( (u_int)flr & ~0x80000000 );
+        scratch4 = (short *)0x1F800034;
+        if (y < scratch4[1] - 32 || scratch4[5] + 32 < y)
+        {
+            return 0;
+        }
+        else
+        {
+            return 2;
+        }
     }
 }
 
-/*---------------------------------------------------------------------------*/
-
-int HZD_OnlineHazardCheck( HZD_HDL *hzd, SVECTOR *from, SVECTOR *to, int chk_flag, int seg_flag )
+STATIC void CalculateSegmentHeight(int a0)
 {
-    int group;
-    HZD_GRP *grp;
-    HZD_SEG *seg, **dynseg;
-    char *flag;
-    HZD_HDL *next;
-    HZD_FLR *flr, **dynflr;
+    int v1;
+    int v0;
 
-    group = HZD_CurrentGroup;
-
-    SV_to_HV( from, FROM );
-    *HIT = 0;
-    *HZD = NULL;
-    SV_to_HV( to, TO );
-    *MINCROSS = *TO;
-    *HAS_ROT = 0;
-
-    MakeBound( FROM, MINCROSS );
-
-    *MINLEN = MakeStepXZ();
-    if ( *MINLEN == 0 ) return 0;
-
-    if ( chk_flag & HZD_CHK_F_SEGMENT )
+    if (a0 == 1)
     {
-        int bit, i, j;
+        v0 = *(short *)0x1F80004C;
+        v1 = *(short *)0x1F800034;
+        v0 -= v1;
+        v1 = *(short *)0x1F800048;
+    }
+    else
+    {
+        v0 = *(short *)0x1F80004E;
+        v1 = *(short *)0x1F800036;
+        v0 -= v1;
+        v1 = *(short *)0x1F80004A;
+    }
 
-        grp = hzd->def->groups;
-        bit = 1;
-        for ( i = hzd->def->n_groups; i > 0; i--, bit <<= 1, grp++ )
+    v0 *= 4096;
+    v1 = v0 / v1;
+
+    gte_lddp(v1);
+    gte_ld_intpol_sv0((SVECTOR *)0x1F800040);
+    gte_ldopv2SV((SVECTOR *)0x1F800038);
+    gte_intpl();
+    gte_stsv((SVECTOR *)0x1F800038);
+}
+
+STATIC void TestSegment(HZD_SEG *seg, int a2, int a3)
+{
+    struct copier
+    {
+        int a, b;
+    };
+
+    short   *scratch1;
+    HZD_SEG *scratch2;
+    char    *scratch3;
+
+    int      tmp1;
+    int      tmp2;
+    int      tmp3;
+    int      tmp4;
+    char    *tmp5;
+    short    tmp6;
+
+    *((HZD_SEG *)0x1F800034) = *seg;
+    if (CheckWallBounds())
+    {
+        tmp1 = CalculateHitTime();
+        tmp4 = CalculateHitPoint(tmp1);
+        if (tmp4)
         {
-            if ( !( group & bit ) ) continue;
-            seg = grp->walls;
-            flag = grp->wallsFlags;
-            *FLAT = grp->n_flat_walls;
-            FLAG = flag + 2 * grp->n_walls;
-            DYNAMIC = 0;
-
-            for ( j = grp->n_walls; j > 0; j--, seg++, flag++ )
+            if (*(int *)0x1F800060 < a2)
             {
-                if ( *flag & seg_flag ) continue;
-                CheckOneSegment( seg, j, *flag );
+                CalculateSegmentHeight(tmp4);
+            }
+            scratch1 = (short *)0x1F80004C;
+            scratch2 = (HZD_SEG *)0x1F800034;
+            tmp2 = scratch1[2] - scratch2->p1.y;
+            if (tmp2 >= 0 && scratch2->p1.h >= tmp2)
+            {
+                *(int *)0x1F80006C += 1;
+                if (*(int *)0x1F80005C >= tmp1)
+                {
+                    scratch3 = (char *)SCRPAD_ADDR;
+
+                    *(struct copier *)0x1F800054 = *(struct copier *)scratch1;
+                    do {} while (0);
+
+                    *(int *)0x1F80005C = tmp1;
+                    tmp5 = *(char **)(scratch3 + 0x70);
+                    tmp6 = *(short *)(scratch3 + 0x6A);
+                    tmp4 = a3 & 127;
+                    do
+                    {
+                    } while (0);
+
+                    *(HZD_SEG **)0x1F800064 = seg;
+                    tmp3 = *(tmp5 - a2);
+                    tmp3 <<= 8;
+                    *(short *)0x1F800068 = tmp6 | tmp4 | tmp3;
+                }
+            }
+        }
+    }
+}
+
+STATIC int HZD_80027BF8(SVECTOR *svec)
+{
+    int z;
+    int y;
+    int x;
+
+    SVECTOR * scr = getScratchAddr2(SVECTOR, 0xC);
+
+    x = svec->vx - scr->vx;
+    if (x < 0)
+    {
+        x = -x;
+    }
+
+    z = svec->vz - scr->vz;
+    if (z < 0)
+    {
+        z = -z;
+    }
+
+    x += z;
+
+    y = svec->vy - scr->vy;
+    if (y < 0)
+    {
+        y = -y;
+    }
+
+    return x + y;
+}
+
+STATIC int HZD_80027C64(void)
+{
+    int dividend;
+    int val;
+
+    val = *(short *)getScratchAddr(0x0E);
+
+    if (val == *getScratchAddr(0x1D))
+    {
+        return *getScratchAddr(0x1E);
+    }
+
+    dividend = (val - *(short *)getScratchAddr(0x4)) * 4096;
+    gte_lddp(dividend / (*(short *)getScratchAddr(0x6) - *(short *)getScratchAddr(0x4)));
+    gte_ld_intpol_sv0((SVECTOR *)getScratchAddr(0x5));
+    gte_ldopv2SV((SVECTOR *)getScratchAddr(0x3));
+    gte_intpl();
+    gte_stsv((SVECTOR *)getScratchAddr(0x13));
+    *getScratchAddr(0x1D) = val;
+    *getScratchAddr(0x1E) = HZD_80027BF8((SVECTOR *)getScratchAddr(0x13));
+    return *getScratchAddr(0x1E);
+}
+
+STATIC int HZD_80027D80(HZD_FLR *floor)
+{
+    long  sxy_0;
+    long  sxy_1;
+    long  sxy_2;
+    long  sxy_3;
+    long  sxy_4;
+    long *pZ;
+
+    sxy_1 = *(long *)getScratchAddr(19);
+    sxy_3 = floor->p1.long_access[0];
+    sxy_0 = floor->p2.long_access[0];
+
+    gte_ldsxy3(sxy_3, sxy_0, sxy_1);
+    gte_nclip();
+    sxy_2 = floor->p3.long_access[0];
+    gte_stopz(getScratchAddr(2));
+
+    pZ = (long *)getScratchAddr(2);
+
+    if (*pZ >= 0)
+    {
+        gte_ldsxy3(sxy_0, sxy_2, sxy_1);
+        gte_nclip();
+        sxy_4 = floor->p4.long_access[0];
+        gte_stopz(getScratchAddr(2));
+
+        if (*pZ < 0)
+        {
+            return 0;
+        }
+
+        gte_NormalClip(sxy_2, sxy_4, sxy_1, getScratchAddr(2));
+        if(*pZ < 0)
+        {
+            return 0;
+        }
+
+        gte_NormalClip(sxy_4, sxy_3, sxy_1, getScratchAddr(2));
+        return *pZ >= 0;
+    }
+    else
+    {
+        gte_ldsxy3(sxy_0, sxy_2, sxy_1);
+        gte_nclip();
+        sxy_4 = floor->p4.long_access[0];
+        gte_stopz(getScratchAddr(2));
+
+        if (*pZ > 0)
+        {
+            return 0;
+        }
+
+        gte_NormalClip(sxy_2, sxy_4, sxy_1, getScratchAddr(2));
+        if (*pZ > 0)
+        {
+            return 0;
+        }
+
+        gte_NormalClip(sxy_4, sxy_3, sxy_1, getScratchAddr(2));
+        return *pZ <= 0;
+    }
+}
+
+static inline void GetFloorHeight(SVECTOR *dst, HZD_FLR *a, HZD_VEC *b)
+{
+    dst->vx = a->p1.x - b->x;
+    dst->vy = a->p1.y - b->y;
+    dst->vz = a->p1.z - b->z;
+}
+
+static inline int GetScratch(int offset)
+{
+    int *ptr = (int *)SCRPAD_ADDR;
+    return ptr[offset];
+}
+
+static inline void SetScratch(int offset, int value)
+{
+    int *ptr = (int *)SCRPAD_ADDR;
+    ptr[offset] = value;
+}
+
+static inline int sub_helper_80027F10(void)
+{
+    if ((*(short *)0x1F800036 > *(short *)0x1F800030) ||
+        (*(short *)0x1F80003E < *(short *)0x1F800028) ||
+        (*(short *)0x1F800034 > *(short *)0x1F80002C) ||
+        (*(short *)0x1F80003C < *(short *)0x1F800024) ||
+        (*(short *)0x1F800038 > *(short *)0x1F80002E) ||
+        (*(short *)0x1F800040 < *(short *)0x1F800026))
+    {
+        return 0;
+    }
+
+    return 1;
+}
+
+static inline int sub_helper2_80027F10(void)
+{
+    if ((*(short *)0x1F80004C < *(short *)0x1F800034) ||
+        (*(short *)0x1F80003C < *(short *)0x1F80004C) ||
+        (*(short *)0x1F80004E < *(short *)0x1F800036) ||
+        (*(short *)0x1F80003E < *(short *)0x1F80004E))
+    {
+        return 0;
+    }
+
+    return 1;
+}
+
+//todo: include proper
+#define UNTAG_PTR(_type, _ptr) (_type *)((unsigned int)_ptr & 0x7fffffff)
+
+STATIC void TestFloor(HZD_FLR *floor)
+{
+    int flags;
+    int length;
+    int n, d;
+
+    *(HZD_SEG *)0x1F800034 = *(HZD_SEG *)floor;
+    do {} while (0);
+
+    if (!sub_helper_80027F10())
+    {
+        return;
+    }
+
+    flags = *(short *)0x1F80003A;
+
+    if ((flags & 2) != 0)
+    {
+        if (*(short *)0x1F800010 == *(short *)0x1F800018)
+        {
+            return;
+        }
+
+        length = HZD_80027C64();
+    }
+    else
+    {
+        if (GetScratch(0x23) == 0)
+        {
+            gte_ReadRotMatrix(0x1F800090);
+            SetScratch(0x23, 1);
+        }
+
+        SetScratch(0x1F, floor->p1.h);
+        SetScratch(0x20, floor->p3.h);
+        SetScratch(0x21, floor->p2.h);
+        gte_ldlvl(0x1F80007C);
+
+        GetFloorHeight((SVECTOR *)0x1F8000B0, (HZD_FLR *)0x1F800004, (HZD_VEC *)0x1F80000C);
+        GetFloorHeight((SVECTOR *)0x1F8000B6, floor, (HZD_VEC *)0x1F80000C);
+
+        gte_SetRotMatrix(0x1F8000B0);
+        gte_rtir();
+        gte_stlvnl(0x1F80007C);
+
+        n = *(int *)0x1F800080;
+        d = *(int *)0x1F80007C;
+
+        if (((d < 0) && (n < 0)) || ((d > 0) && (n > 0)))
+        {
+            *(int *)0x1F800074 = 0xF4240;
+            *(short *)0x1F80004C = *(short *)0x1F80000C + (*(short *)0x1F8000B0 * n) / d;
+            *(short *)0x1F800050 = *(short *)0x1F800010 + (*(short *)0x1F8000B2 * n) / d;
+            *(short *)0x1F80004E = *(short *)0x1F80000E + (*(short *)0x1F8000B4 * n) / d;
+
+            length = HZD_80027BF8((SVECTOR *)0x1F80004C);
+        }
+        else
+        {
+            length = 0xF4240;
+        }
+    }
+
+    if (length >= *(int *)0x1F80005C)
+    {
+        return;
+    }
+
+    if (!sub_helper2_80027F10())
+    {
+        return;
+    }
+
+    if ((flags & 1) || HZD_80027D80(floor))
+    {
+        *(int *)0x1F80006C += 1;
+        *(HZD_VEC *)0x1F800054 = *(HZD_VEC *)0x1F80004C;
+        *(int *)0x1F80005C = length;
+        *(HZD_FLR **)0x1F800064 = UNTAG_PTR(HZD_FLR, floor);
+    }
+}
+
+static inline void CopySvector(SVECTOR *dst, SVECTOR *src)
+{
+    struct copy_struct
+    {
+        int a, b;
+    };
+    *(struct copy_struct *)dst = *(struct copy_struct *)src;
+}
+
+static inline void CopySvectorToSpad(int offset, SVECTOR *svec)
+{
+    short *spad_top;
+    spad_top = (short *)SCRPAD_ADDR;
+
+    spad_top[offset + 0] = svec->vx;
+    spad_top[offset + 2] = svec->vy;
+    spad_top[offset + 1] = svec->vz;
+}
+
+int HZD_OnlineHazardCheck(HZD_HDL *hzd, SVECTOR *from, SVECTOR *to, int chk_flag, int seg_flag)
+{
+    int       count;
+    int       n_areas, n_areas2;
+    int       bit1, bit2;
+    HZD_GRP  *pArea;
+    int       current_group;
+    HZD_FLR  *pFloor;
+    HZD_SEG  *pWall;
+    HZD_FLR **ppFloor;
+    HZD_SEG **ppWall;
+    char     *pFlags;
+    int       n_unknown;
+    char     *pFlagsEnd;
+    int       queue_size, idx;
+    char     *pFlagsEnd2;
+    HZD_HDL  *pNextMap;
+
+    current_group = HZD_CurrentGroup;
+
+    CopySvectorToSpad(6, from);
+
+    *((int *)0x1F800064) = (*((int *)0x1F80006C) = 0);
+
+    CopySvectorToSpad(10, to);
+    CopySvector((SVECTOR *)0x1F800054, (SVECTOR *)0x1F800014);
+
+    *((int *)0x1F80008C) = 0;
+
+    ComputeBounds((SVECTOR *)0x1F80000C, (SVECTOR *)0x1F800054);
+
+    *((int *)0x1F80005C) = ComputeDirection();
+
+    if (!(*(int *)0x1F80005C))
+    {
+        return 0;
+    }
+
+    if (chk_flag & HZD_CHK_F_SEGMENT)
+    {
+        char *scratchpad;
+
+        bit2 = 1;
+        pArea = hzd->def->groups;
+        for (n_areas2 = hzd->def->n_groups; n_areas2 > 0; n_areas2--, bit2 <<= 1, pArea++)
+        {
+            if (current_group & bit2)
+            {
+                do
+                {
+                    pWall = pArea->walls;
+                    pFlags = pArea->wallsFlags;
+                    do {} while (0);
+                    n_unknown = pArea->n_flat_walls;
+                    pFlagsEnd = pFlags + 2 * pArea->n_walls;
+                    scratchpad = (char *)SCRPAD_ADDR;
+                    *((short *)(scratchpad + 0x6A)) = 0;
+                } while (0);
+
+                *((char **)(scratchpad + 0x70)) = pFlagsEnd;
+                *((int *)0x1F800060) = n_unknown;
+
+                for (count = pArea->n_walls; count > 0; count--, pWall++, pFlags++)
+                {
+                    if (!((*pFlags) & seg_flag))
+                    {
+                        TestSegment(pWall, count, *pFlags);
+                    }
+                }
             }
         }
     }
 
-    if ( chk_flag & HZD_CHK_D_SEGMENT )
+    if (chk_flag & HZD_CHK_D_SEGMENT)
     {
-        int i;
+        char *scratchpad;
 
-        next = NULL;
-        while ( ( next = GM_IterHazard( next ) ) != NULL )
+        pNextMap = NULL;
+        while ((pNextMap = GM_IterHazard(pNextMap)))
         {
-            dynseg = next->d_segs;
-            flag = next->d_seg_flag;
-            *FLAT = 0;
-            FLAG = flag + next->max_d_segs + next->n_d_segs;
-            DYNAMIC = 0x80;
-
-            for ( i = next->n_d_segs; i > 0; i--, dynseg++, flag++ )
+            scratchpad = (char *)SCRPAD_ADDR;
+            do
             {
-                if ( *flag & seg_flag ) continue;
-                CheckOneSegment( *dynseg, i, *flag );
+                ppWall = pNextMap->dynamic_segments;
+                pFlags = pNextMap->dynamic_flags;
+                queue_size = pNextMap->max_dynamic_segments;
+                idx = pNextMap->dynamic_queue_index;
+                *((short *)(scratchpad + 0x6A)) = 0x80;
+                do
+                {
+                } while (0);
+
+                pFlagsEnd2 = (pFlags + queue_size) + idx;
+                *((char **)(scratchpad + 0x70)) = pFlagsEnd2;
+            } while (0); // TODO: Is it the same macro as above in "if (chk_flag & HZD_CHK_F_SEGMENT)" case?
+
+            count = pNextMap->dynamic_queue_index;
+            *((int *)0x1F800060) = 0;
+
+            for (; count > 0; count--, ppWall++, pFlags++)
+            {
+                if (!((*pFlags) & seg_flag))
+                {
+                    TestSegment(*ppWall, count, *pFlags);
+                }
+            }
+        }
+    }
+    ComputeBounds((SVECTOR *)0x1F80000C, (SVECTOR *)0x1F800054);
+    *((int *)0x1F80005C) = HZD_80027BF8((SVECTOR *)0x1F800054);
+    *((int *)0x1F800074) = 0xF4240;
+
+    if (chk_flag & HZD_CHK_F_FLOOR)
+    {
+        bit1 = 1;
+        pArea = hzd->def->groups;
+        for (n_areas = hzd->def->n_groups; n_areas > 0; n_areas--, bit1 <<= 1, pArea++)
+        {
+            if (current_group & bit1)
+            {
+                pFloor = pArea->floors;
+                for (count = pArea->n_floors; count > 0; count--)
+                {
+                    TestFloor(pFloor);
+                    pFloor++;
+                }
             }
         }
     }
 
-    MakeBound( FROM, MINCROSS );
-    *MINLEN = DistanceTo( MINCROSS );
-    *LASTY = MAX_DISTANCE;
-
-    if ( chk_flag & HZD_CHK_F_FLOOR )
+    if (chk_flag & HZD_CHK_D_FLOOR)
     {
-        int bit, i, j;
-
-        grp = hzd->def->groups;
-        bit = 1;
-        for ( i = hzd->def->n_groups; i > 0; i--, bit <<= 1, grp++ )
+        pNextMap = NULL;
+        while ((pNextMap = GM_IterHazard(pNextMap)))
         {
-            if ( !( group & bit ) ) continue;
-            flr = grp->floors;
-
-            for ( j = grp->n_floors; j > 0; j-- )
+            ppFloor = pNextMap->dynamic_floors;
+            for (count = pNextMap->dynamic_floor_index; count > 0; count--, ppFloor++)
             {
-                CheckOneFloor( flr );
-                flr++;
+                TestFloor(*ppFloor);
             }
         }
     }
 
-    if ( chk_flag & HZD_CHK_D_FLOOR )
+    if (*(int *)0x1F80008C != 0)
     {
-        int i;
-
-        next = NULL;
-        while ( ( next = GM_IterHazard( next ) ) != NULL )
-        {
-            dynflr = next->d_flrs;
-            for ( i = next->n_d_flrs; i > 0; i--, dynflr++ )
-            {
-                CheckOneFloor( *dynflr );
-            }
-        }
+        gte_SetRotMatrix(0x1f800090);
     }
 
-    if ( *HAS_ROT )
+    if (*(int *)0x1F800064 != 0)
     {
-        gte_SetRotMatrix( ROT );
+        return *(int *)0x1F80006C;
     }
-
-    if ( *HZD != NULL ) return *HIT;
     return 0;
 }
 
-void *HZD_GetOnlineHazard( void )
+void *HZD_GetOnlineHazard(void)
 {
-    return *HZD;
+    return *getScratchAddr2(void **, 0x64);
 }
 
-int HZD_GetOnlineHazardAtr( void )
+int HZD_GetOnlineHazardAtr(void)
 {
-    return *ATR;
+    return *getScratchAddr2(short, 0x68);
 }
 
-void HZD_GetOnlineVector( SVECTOR *vect_ptr )
+void HZD_GetOnlineVector(SVECTOR *vect_ptr)
 {
-    vect_ptr->vx = MINCROSS->x - FROM->x;
-    vect_ptr->vy = MINCROSS->y - FROM->y;
-    vect_ptr->vz = MINCROSS->z - FROM->z;
+    HZD_VEC *cross;
+    HZD_VEC *from;
+
+    cross = getScratchAddr2(HZD_VEC, 0x54);
+    from = getScratchAddr2(HZD_VEC, 0x0c);
+
+    vect_ptr->vx = cross->x - from->x;
+    vect_ptr->vy = cross->y - from->y;
+    vect_ptr->vz = cross->z - from->z;
 }
 
-void HZD_GetOnlinePoint( SVECTOR *ptp_ptr )
+void HZD_GetOnlinePoint(SVECTOR *ptp_ptr)
 {
-    ptp_ptr->vx = MINCROSS->x;
-    ptp_ptr->vy = MINCROSS->y;
-    ptp_ptr->vz = MINCROSS->z;
+    HZD_VEC *cross;
+
+    cross = getScratchAddr2(HZD_VEC, 0x54);
+
+    ptp_ptr->vx = cross->x;
+    ptp_ptr->vy = cross->y;
+    ptp_ptr->vz = cross->z;
 }

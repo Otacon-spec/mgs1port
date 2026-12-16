@@ -1,10 +1,5 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
+#include "game/game.h"
+#include "game/camera.h"
 #include "takabe/cinema.h"
 
 typedef struct _JEEP_SYSTEM
@@ -37,6 +32,7 @@ typedef struct _JEEP_SYSTEM
     SVECTOR  field_154;
     int      field_15C;
     SVECTOR  field_160;
+    void    *field_168;
 } JEEP_SYSTEM;
 
 extern JEEP_SYSTEM Takabe_JeepSystem;
@@ -59,10 +55,37 @@ typedef struct _JlampState
     int     field_10;
     int     field_14;
     int     field_18;
+    SVECTOR field_1C;
 } JlampState;
 
 extern JlampState s19b_dword_800DE5C8;
 extern int s19b_dword_800DE5D0;
+extern GM_CameraSystemWork GM_Camera;
+extern GM_SnakeCameraWork  GM_SnakeCamera;
+
+struct _DemoCam;
+
+typedef struct _DemoCamCmd
+{
+    int frame;
+    void (*fn)(struct _DemoCam *);
+} DemoCamCmd;
+
+typedef struct _DemoCam
+{
+    GV_ACT      actor;
+    SVECTOR     field_20;
+    SVECTOR     field_28;
+    SVECTOR     field_30;
+    int         field_38;
+    u_short     field_3C;
+    char        pad1[0x88 - 0x3E];
+    int         field_88;
+    int         field_8C;
+    int         field_90;
+    DemoCamCmd *field_94;
+} DemoCam;
+
 void s19b_jlamp_800D0C44(void);
 extern SVECTOR s19b_dword_800C3760;
 extern SVECTOR s19b_dword_800C3768;
@@ -156,12 +179,116 @@ void s19b_jlamp_800D09B8(Work *work)
 void s19b_jlamp_800D09DC(void)
 {
     GM_SeSet(NULL, 0xB5);
-    GM_SetSound(SNG_FOUTS_S, 0);
-    GM_SetSound(SE_JOUCHUU_OFF, 0);
+    GM_SetSound(0x01FFFF0B, 0);
+    GM_SetSound(0xFF0000FE, 0);
 }
-#pragma INCLUDE_ASM("asm/overlays/s19b/s19b_jlamp_800D0A20.s")
-#pragma INCLUDE_ASM("asm/overlays/s19b/s19b_jlamp_800D0ABC.s")
-#pragma INCLUDE_ASM("asm/overlays/s19b/s19b_jlamp_800D0C44.s")
+extern int   s19b_dword_800C3778;
+extern int   s19b_dword_800C3898;
+extern int   s19b_dword_800C38D0;
+extern int   s19b_dword_800C3950;
+extern void *NewDemoCamera(void *data);
+
+void s19b_jlamp_800D0A20(int arg0)
+{
+    JEEP_SYSTEM *system;
+
+    if (GM_GameOverTimer != 0)
+    {
+        return;
+    }
+
+    system = &Takabe_JeepSystem;
+    if (system->field_168 != 0)
+    {
+        return;
+    }
+
+    if (arg0 == 0)
+    {
+        ((DemoCam *)(system->field_168 = NewDemoCamera(&s19b_dword_800C3778)))->field_94 =
+            (DemoCamCmd *)&s19b_dword_800C3898;
+    }
+    else if (arg0 == 1)
+    {
+        ((DemoCam *)(system->field_168 = NewDemoCamera(&s19b_dword_800C38D0)))->field_94 =
+            (DemoCamCmd *)&s19b_dword_800C3950;
+    }
+    else
+    {
+        return;
+    }
+
+    GV_DemoPadStatus[0] = 0;
+    GM_GameStatus |= 0x40000000;
+}
+void s19b_jlamp_800D0ABC(void)
+{
+    DemoCam *cam;
+    DemoCamCmd *cmd;
+
+    cam = (DemoCam *)Takabe_JeepSystem.field_168;
+    if (cam == 0)
+    {
+        return;
+    }
+
+    cmd = cam->field_94;
+    if (cmd != 0)
+    {
+        if (cmd->frame != -1 && cam->field_90 >= cmd->frame)
+        {
+            cmd->fn(cam);
+            cam->field_94 = cmd + 1;
+        }
+    }
+
+    if (Takabe_JeepSystem.field_150 != 0)
+    {
+        DG_SetPos((MATRIX *)Takabe_JeepSystem.field_150);
+        DG_PutVector(&Takabe_JeepSystem.field_154, &Takabe_JeepSystem.field_140, 1);
+    }
+
+    if (Takabe_JeepSystem.field_15C != 0)
+    {
+        DG_SetPos((MATRIX *)Takabe_JeepSystem.field_15C);
+        DG_PutVector(&Takabe_JeepSystem.field_160, &Takabe_JeepSystem.field_148, 1);
+    }
+
+    GM_Camera.position = cam->field_20;
+    GM_Camera.target = cam->field_28;
+    GM_Camera.rotate = cam->field_30;
+    GM_Camera.track = cam->field_38;
+    GM_Camera.type = cam->field_3C;
+
+    if (cam->field_88 != 0)
+    {
+        GV_DestroyActor(&cam->actor);
+        Takabe_JeepSystem.field_168 = 0;
+        Takabe_JeepSystem.field_4C &= ~0x20000;
+    }
+}
+void s19b_jlamp_800D0C44(void)
+{
+    GM_CameraSystemWork *cam;
+    JlampState          *state;
+
+    cam = &GM_Camera;
+    state = &s19b_dword_800DE5C8;
+
+    GV_NearExp4V(cam, state, 3);
+    if (state->field_18 == 0)
+    {
+        cam->target = GM_SnakeCamera.target;
+        GV_NearExp4V(&cam->target, &GM_SnakeCamera, 3);
+    }
+    else
+    {
+        GV_NearExp4V(&cam->target, &state->field_1C, 3);
+    }
+
+    GM_Camera.type = 0;
+    s19b_jlamp_800D0ABC();
+}
 void s19b_jlamp_800D0CE0(void)
 {
     JlampState *state;
@@ -178,7 +305,75 @@ void s19b_jlamp_800D0CE0(void)
     GM_SetCameraCallbackFunc(1, s19b_jlamp_800D0C44);
 }
 
-#pragma INCLUDE_ASM("asm/overlays/s19b/s19b_jlamp_800D0D40.s")
+extern const char s19b_dword_800DDD4C[];
+extern const char s19b_dword_800DDD54[];
+extern const char s19b_dword_800DDD5C[];
+extern const char s19b_dword_800DDD64[];
+void s19b_jeep_gls_800CEC24(int, SVECTOR *);
+int  s19b_jeep_mrl_800D39B4(SVECTOR *dst);
+
+void s19b_jlamp_800D0D40(void)
+{
+    JlampState *p = &s19b_dword_800DE5C8;
+    SVECTOR        sp10;
+    SVECTOR        sp18;
+    SVECTOR        sp20;
+    SVECTOR        sp28;
+
+    switch (p->field_8)
+    {
+    case 1:
+        p->field_C = GV_NearExp4(p->field_C, -2000);
+        break;
+    case 0:
+    case 2:
+        p->field_C = GV_NearExp4(p->field_C, 2000);
+        break;
+    }
+
+    switch (s19b_dword_800DE5C8.field_8)
+    {
+    case 3:
+        sp20 = *(SVECTOR *)s19b_dword_800DDD4C;
+        sp28 = *(SVECTOR *)s19b_dword_800DDD54;
+        s19b_dword_800DE5C8.field_0 = sp20;
+        s19b_dword_800DE5C8.field_1C = sp28;
+        s19b_dword_800DE5C8.field_18 = 1;
+        s19b_jlamp_800D0648(&s19b_dword_800DE5C8.field_0,
+                            &s19b_dword_800DE5C8.field_1C,
+                            &GM_SnakeCamera.rotate, &GM_SnakeCamera.track);
+        break;
+    case 4:
+        sp20 = *(SVECTOR *)s19b_dword_800DDD5C;
+        sp28 = *(SVECTOR *)s19b_dword_800DDD64;
+        s19b_dword_800DE5C8.field_0 = sp20;
+        s19b_dword_800DE5C8.field_1C = sp28;
+        s19b_dword_800DE5C8.field_18 = 1;
+        s19b_jlamp_800D0648(&s19b_dword_800DE5C8.field_0,
+                            &s19b_dword_800DE5C8.field_1C,
+                            &GM_SnakeCamera.rotate, &GM_SnakeCamera.track);
+        break;
+    default:
+    {
+        int r;
+
+        s19b_jeep_gls_800CEC24(
+            Takabe_JeepSystem.control->mov.vz + s19b_dword_800DE5C8.field_C,
+            &sp10);
+        s19b_dword_800DE5C8.field_10 =
+            GV_NearSpeed(s19b_dword_800DE5C8.field_10, 1500, 100);
+        sp10.vy += *(short *)&s19b_dword_800DE5C8.field_10;
+        r = s19b_jeep_mrl_800D39B4(&sp18);
+        s19b_dword_800DE5C8.field_18 = 0;
+        sp10.vx += r;
+        s19b_dword_800DE5C8.field_0 = sp10;
+        s19b_jlamp_800D0648(&s19b_dword_800DE5C8.field_0,
+                            &GM_SnakeCamera.position,
+                            &GM_SnakeCamera.rotate, &GM_SnakeCamera.track);
+        break;
+    }
+    }
+}
 
 void s19b_jlamp_800D0FE4(int arg0)
 {

@@ -1,401 +1,439 @@
-#include <stdio.h>
-#include <stdlib.h>
+#include "red_alrt.h"
+
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
-/*---------------------------------------------------------------------------*/
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 
-typedef struct _PACK {
+#define EXEC_LEVEL GV_ACTOR_PREV2
+
+typedef struct _RedAlrtPrims
+{
     DR_TPAGE tpage[2];
     TILE     tile[2];
-} PACK;
+} RedAlrtPrims;
 
-typedef struct _Work {
-    GV_ACT  actor;
-    PACK   *pack;
-    int     fade_time;
-    int     fade_time2;
-    int     cur_fade_time;
-    SVECTOR from;
-    SVECTOR to;
-    int     dir;
-    SVECTOR color[2];
-    int     map;
-    int     name;
-    int     state;
-    int     total_fade_time;
-    int     semitrans;
-    int     time;
-    int     envlight;
+typedef struct _Work
+{
+    GV_ACT        actor;
+    RedAlrtPrims *prims;
+    int           f24;
+    int           length;
+    int           time;
+    SVECTOR       f30;
+    SVECTOR       f38;
+    int           f40;
+    SVECTOR       color1;
+    SVECTOR       color2;
+    int           map;
+    int           name;
+    int           f5C;
+    int           f60;
+    int           f64;
+    int           f68;
+    int           f6C;
 } Work;
 
-/*---------------------------------------------------------------------------*/
+Work *d03a_dword_800C3270 = NULL;
 
-static Work *envlight_work = NULL;
-
-/*---------------------------------------------------------------------------*/
-
-static int CheckMessage(u_short name, int n_mes, u_short *mes)
+// Identical to THING_Msg_CheckMessage minus returning the message value.
+int d03a_red_alrt_800C437C(unsigned short name, int nhashes, unsigned short *hashes)
 {
     GV_MSG *msg;
-    int n_msg, found, cur, i;
+    int     nmsgs;
+    int     found;
+    int     hash;
+    int     i;
 
-    n_msg = GV_ReceiveMessage(name, &msg);
+    nmsgs = GV_ReceiveMessage(name, &msg);
     found = -1;
 
-    for (; n_msg > 0; n_msg--, msg++)
+    for (; nmsgs > 0; nmsgs--, msg++)
     {
-        cur = msg->message[0];
+        hash = msg->message[0];
 
-        for (i = 0; i < n_mes; i++)
+        for (i = 0; i < nhashes; i++)
         {
-            if (cur == mes[i]) found = i;
+            if (hash == hashes[i])
+            {
+                found = i;
+            }
         }
     }
 
     return found;
 }
 
-static void Draw(Work *work)
+void d03a_red_alrt_800C4414(Work *work)
 {
     SVECTOR color;
 
-    if (GV_PauseLevel != 0) return;
-
-    if (++work->cur_fade_time <= work->fade_time2)
+    if (GV_PauseLevel != 0)
     {
-        color.vx = work->from.vx + (work->to.vx - work->from.vx) * work->cur_fade_time / work->fade_time2;
-        color.vy = work->from.vy + (work->to.vy - work->from.vy) * work->cur_fade_time / work->fade_time2;
-        color.vz = work->from.vz + (work->to.vz - work->from.vz) * work->cur_fade_time / work->fade_time2;
+        return;
+    }
+
+    work->time++;
+    if (work->length >= work->time)
+    {
+        color.vx = work->f30.vx + ((work->f38.vx - work->f30.vx) * work->time) / work->length;
+        color.vy = work->f30.vy + ((work->f38.vy - work->f30.vy) * work->time) / work->length;
+        color.vz = work->f30.vz + ((work->f38.vz - work->f30.vz) * work->time) / work->length;
     }
     else
     {
-        color.vx = work->to.vx;
-        color.vy = work->to.vy;
-        color.vz = work->to.vz;
+        color.vx = work->f38.vx;
+        color.vy = work->f38.vy;
+        color.vz = work->f38.vz;
     }
 
-    setRGB0(&work->pack->tile[GV_Clock], color.vx, color.vy, color.vz);
+    setRGB0(&work->prims->tile[GV_Clock], color.vx, color.vy, color.vz);
 }
 
-static void SetTarget(Work *work, int time, short r, short g, short b)
+void d03a_red_alrt_800C45CC(Work *work, int length, short x, short y, short z)
 {
-    work->fade_time2 = time;
-    work->to.vx = r;
-    work->to.vy = g;
-    work->to.vz = b;
+    work->length = length;
+    work->f38.vx = x;
+    work->f38.vy = y;
+    work->f38.vz = z;
 }
 
-static void Act(Work *work)
+void RedAlertAct_800C45E4(Work *work)
 {
-    u_short mes[5];
+    u_short hashes[5];
+    int     found;
     u_long *ot;
 
     GM_CurrentMap = work->map;
 
-    if (work->envlight == 1 && --work->time < 0)
+    if (work->f6C == 1 && --work->f68 < 0)
     {
         GV_DestroyActor(&work->actor);
     }
 
-    mes[0] = GV_StrCode("開く");   // close
-    mes[1] = GV_StrCode("閉める"); // open
-    mes[2] = GV_StrCode("open");
-    mes[3] = GV_StrCode("close");
-    mes[4] = GV_StrCode("kill");
+    hashes[0] = GV_StrCode("開く"); // close
+    hashes[1] = GV_StrCode("閉める"); // open
+    hashes[2] = GV_StrCode("open");
+    hashes[3] = GV_StrCode("close");
+    hashes[4] = GV_StrCode("kill");
 
-    switch (CheckMessage(work->name, 5, mes))
+    found = d03a_red_alrt_800C437C(work->name, 5, hashes);
+
+    switch (found)
     {
     case 0:
     case 2:
-        work->state = 1;
+        work->f5C = 1;
         break;
+
     case 1:
     case 3:
     case 4:
-        work->state = 0;
+        work->f5C = 0;
         break;
     }
 
-    if (work->state == -1 || work->state == 0 || work->state == 1)
+    if (work->f5C == -1 || work->f5C == 0 || work->f5C == 1)
     {
         ot = DG_ChanlOTag(0);
-        addPrim(ot, &work->pack->tile[GV_Clock]);
-        addPrim(ot, &work->pack->tpage[GV_Clock]);
+        addPrim(ot, &work->prims->tile[GV_Clock]);
+        addPrim(ot, &work->prims->tpage[GV_Clock]);
 
-        Draw(work);
+        d03a_red_alrt_800C4414(work);
 
-        if (work->cur_fade_time >= work->fade_time2)
+        if (work->time >= work->length)
         {
-            work->cur_fade_time = 0;
-            work->from = work->to;
+            work->time = 0;
+            work->f30 = work->f38;
 
-            switch (work->dir)
+            switch (work->f40)
             {
             case 0:
-                if (work->state == 0)
+                if (work->f5C == 0)
                 {
-                    SetTarget(work, work->fade_time, 0, 0, 0);
+                    d03a_red_alrt_800C45CC(work, work->f24, 0, 0, 0);
                 }
                 else
                 {
-                    SetTarget(work, work->fade_time, work->color[0].vx, work->color[0].vy, work->color[0].vz);
+                    d03a_red_alrt_800C45CC(work, work->f24, work->color1.vx, work->color1.vy, work->color1.vz);
                 }
                 break;
+
             case 1:
-                if (work->state == 0)
+                if (work->f5C == 0)
                 {
-                    SetTarget(work, work->fade_time, 0, 0, 0);
+                    d03a_red_alrt_800C45CC(work, work->f24, 0, 0, 0);
                 }
                 else
                 {
-                    SetTarget(work, work->fade_time, work->color[1].vx, work->color[1].vy, work->color[1].vz);
+                    d03a_red_alrt_800C45CC(work, work->f24, work->color2.vx, work->color2.vy, work->color2.vz);
                 }
                 break;
             }
 
-            work->dir++;
+            work->f40++;
 
-            if (work->state == -1) work->state = -2;
-            if (work->state == 0) work->state = -1;
+            if (work->f5C == -1)
+            {
+                work->f5C = -2;
+            }
 
-            if (work->dir > 1) work->dir = 0;
+            if (work->f5C == 0)
+            {
+                work->f5C = -1;
+            }
+
+            if (work->f40 > 1)
+            {
+                work->f40 = 0;
+            }
         }
     }
 
-    envlight_work = work;
+    d03a_dword_800C3270 = work;
 }
 
-static void Die(Work *work)
+void RedAlertDie_800C48D0(Work *work)
 {
-    if (work->pack)
+    if (work->prims)
     {
-        GV_DelayedFree(work->pack);
+        GV_DelayedFree(work->prims);
     }
 
-    envlight_work = NULL;
+    d03a_dword_800C3270 = NULL;
 }
 
-static int GetSvecs(char *opt, SVECTOR *data)
+int d03a_red_alrt_800C4904(char *opt, SVECTOR *svec)
 {
-    int i;
-    char *str;
+    int   count;
+    char *result;
 
-    i = 0;
-    while ((str = GCL_NextStr()) != NULL)
+    count = 0;
+
+    while ((result = GCL_NextStr()) != NULL)
     {
-        GCL_StrToSV(str, (short *)data);
-        data++;
-        i++;
+        GCL_StrToSV(result, (short *)svec);
+
+        svec++;
+        count++;
     }
 
-    return i;
+    return count;
 }
 
-static int GetResourcesS(Work *work, int name, int map)
+int d03a_red_alrt_800C4958(Work *work, int name, int map)
 {
-    char *opt;
-    PACK *pack;
+    char         *opt;
+    RedAlrtPrims *prims;
 
-    work->envlight = 0;
+    work->f6C = 0;
     work->name = name;
     work->map = map;
 
     GM_CurrentMap = map;
 
     opt = GCL_GetOption('t');
-    if (opt != NULL)
+    if (opt != 0)
     {
-        work->total_fade_time = GCL_StrToInt(opt);
-        if (work->total_fade_time <= 1) work->total_fade_time = 1;
-    }
-    else
+        work->f60 = GCL_StrToInt(opt);
+        if (work->f60 < 2)
+        {
+            work->f60 = 1;
+        }
+    } else
     {
-        work->total_fade_time = 64;
+        work->f60 = 64;
     }
 
     opt = GCL_GetOption('c');
-    if (opt != NULL)
+    if (opt != 0)
     {
-        GetSvecs(opt, work->color);
+        d03a_red_alrt_800C4904(opt, &work->color1);
     }
     else
     {
-        work->color[0].vx = 0;
-        work->color[0].vy = 0;
-        work->color[0].vz = 0;
+        work->color1.vx = 0;
+        work->color1.vy = 0;
+        work->color1.vz = 0;
 
-        work->color[1].vx = 255;
-        work->color[1].vy = 0;
-        work->color[1].vz = 0;
+        work->color2.vx = 255;
+        work->color2.vy = 0;
+        work->color2.vz = 0;
     }
 
     opt = GCL_GetOption('s');
-    if (opt != NULL)
+    if (opt != 0)
     {
-        work->semitrans = GCL_StrToInt(opt) % 3;
+        work->f64 = GCL_StrToInt(opt) % 3;
     }
     else
     {
-        work->semitrans = 1;
+        work->f64 = 1;
     }
 
-    if (work->semitrans == 2)
+    if (work->f64 == 2)
     {
-        work->color[0].vx = 255 - work->color[0].vx;
-        work->color[0].vy = 255 - work->color[0].vy;
-        work->color[0].vz = 255 - work->color[0].vz;
+        work->color1.vx = 255 - work->color1.vx;
+        work->color1.vy = 255 - work->color1.vy;
+        work->color1.vz = 255 - work->color1.vz;
 
-        work->color[1].vx = 255 - work->color[1].vx;
-        work->color[1].vy = 255 - work->color[1].vy;
-        work->color[1].vz = 255 - work->color[1].vz;
+        work->color2.vx = 255 - work->color2.vx;
+        work->color2.vy = 255 - work->color2.vy;
+        work->color2.vz = 255 - work->color2.vz;
     }
 
-    work->pack = pack = GV_Malloc(sizeof(PACK));
-    if (pack == NULL) return -1;
-
-    setDrawTPage(&pack->tpage[0], 0, 1, work->semitrans << 5);
-    setDrawTPage(&pack->tpage[1], 0, 1, work->semitrans << 5);
-
-    setTile(&pack->tile[0]);
-    setSemiTrans(&pack->tile[0], 1);
-
-    pack->tile[0].x0 = -160;
-    pack->tile[0].y0 = -112;
-    pack->tile[0].w = FRAME_WIDTH;
-    pack->tile[0].h = FRAME_HEIGHT;
-
-    pack->tile[1] = pack->tile[0];
-
-    pack->tile[0].r0 = 0;
-    pack->tile[0].g0 = 0;
-    pack->tile[0].b0 = 0;
-
-    pack->tile[1].r0 = 0;
-    pack->tile[1].g0 = 0;
-    pack->tile[1].b0 = 0;
-
-    work->from = DG_ZeroVector;
-
-    work->to.vx = 0;
-    work->to.vy = 0;
-    work->to.vz = 0;
-
-    work->fade_time2 = 1;
-    work->dir = 0;
-    work->state = 0;
-    work->fade_time = work->total_fade_time;
-
-    return 0;
-}
-
-static int GetResourcesP(Work *work, int name, int fade_time, SVECTOR *from, SVECTOR *to, int abr, int time)
-{
-    PACK *pack;
-
-    work->envlight = 1;
-    work->name = name;
-    work->total_fade_time = fade_time;
-    work->map = GM_CurrentMap;
-    work->time = time;
-    work->color[0] = *from;
-    work->color[1] = *to;
-    work->semitrans = abr;
-
-    if (abr == 2)
-    {
-        work->color[0].vx = 255 - work->color[0].vx;
-        work->color[0].vy = 255 - work->color[0].vy;
-        work->color[0].vz = 255 - work->color[0].vz;
-
-        work->color[1].vx = 255 - work->color[1].vx;
-        work->color[1].vy = 255 - work->color[1].vy;
-        work->color[1].vz = 255 - work->color[1].vz;
-    }
-
-    pack = GV_Malloc(sizeof(PACK));
-    work->pack = pack;
-    if (pack == NULL)
+    prims = GV_Malloc(sizeof(RedAlrtPrims));
+    work->prims = prims;
+    if (prims == NULL)
     {
         return -1;
     }
 
-    setDrawTPage(&pack->tpage[0], 0, 1, work->semitrans << 5);
-    setDrawTPage(&pack->tpage[1], 0, 1, work->semitrans << 5);
+    setDrawTPage(&prims->tpage[0], 0, 1, work->f64 << 5);
+    setDrawTPage(&prims->tpage[1], 0, 1, work->f64 << 5);
 
-    setTile(&pack->tile[0]);
-    setSemiTrans(&pack->tile[0], 1);
+    setTile(&prims->tile[0]);
+    setSemiTrans(&prims->tile[0], 1);
 
-    pack->tile[0].x0 = -160;
-    pack->tile[0].y0 = -112;
-    pack->tile[0].w = FRAME_WIDTH;
-    pack->tile[0].h = FRAME_HEIGHT;
+    prims->tile[0].x0 = -160;
+    prims->tile[0].y0 = -112;
+    prims->tile[0].w = FRAME_WIDTH;
+    prims->tile[0].h = FRAME_HEIGHT;
 
-    pack->tile[1] = pack->tile[0];
+    prims->tile[1] = prims->tile[0];
 
-    pack->tile[0].r0 = work->color[0].vx;
-    pack->tile[0].g0 = work->color[0].vy;
-    pack->tile[0].b0 = work->color[0].vz;
+    prims->tile[0].r0 = 0;
+    prims->tile[0].g0 = 0;
+    prims->tile[0].b0 = 0;
 
-    pack->tile[1].r0 = work->color[0].vx;
-    pack->tile[1].g0 = work->color[0].vy;
-    pack->tile[1].b0 = work->color[0].vz;
+    prims->tile[1].r0 = 0;
+    prims->tile[1].g0 = 0;
+    prims->tile[1].b0 = 0;
 
-    work->from = work->color[0];
-    work->to = work->color[1];
-    work->cur_fade_time = 0;
-    work->fade_time2 = fade_time;
-    work->dir = 0;
-    work->fade_time = work->total_fade_time;
-    work->state = 1;
+    work->f30 = DG_ZeroVector;
+
+    work->f38.vx = 0;
+    work->f38.vy = 0;
+    work->f38.vz = 0;
+
+    work->length = 1;
+    work->f40 = 0;
+    work->f5C = 0;
+    work->f24 = work->f60;
 
     return 0;
 }
 
-/*---------------------------------------------------------------------------*/
+int d03a_red_alrt_800C4BB0(Work *work, int name, int length, SVECTOR *color1, SVECTOR *color2, int arg5, int arg6)
+{
+    RedAlrtPrims *prims;
+
+    work->f6C = 1;
+    work->name = name;
+    work->f60 = length;
+    work->map = GM_CurrentMap;
+    work->f68 = arg6;
+    work->color1 = *color1;
+    work->color2 = *color2;
+    work->f64 = arg5;
+
+    if (arg5 == 2)
+    {
+        work->color1.vx = 255 - work->color1.vx;
+        work->color1.vy = 255 - work->color1.vy;
+        work->color1.vz = 255 - work->color1.vz;
+
+        work->color2.vx = 255 - work->color2.vx;
+        work->color2.vy = 255 - work->color2.vy;
+        work->color2.vz = 255 - work->color2.vz;
+    }
+
+    prims = GV_Malloc(sizeof(RedAlrtPrims));
+    work->prims = prims;
+    if (prims == NULL)
+    {
+        return -1;
+    }
+
+    setDrawTPage(&prims->tpage[0], 0, 1, work->f64 << 5);
+    setDrawTPage(&prims->tpage[1], 0, 1, work->f64 << 5);
+
+    setTile(&prims->tile[0]);
+    setSemiTrans(&prims->tile[0], 1);
+
+    prims->tile[0].x0 = -160;
+    prims->tile[0].y0 = -112;
+    prims->tile[0].w = FRAME_WIDTH;
+    prims->tile[0].h = FRAME_HEIGHT;
+
+    prims->tile[1] = prims->tile[0];
+
+    prims->tile[0].r0 = work->color1.vx;
+    prims->tile[0].g0 = work->color1.vy;
+    prims->tile[0].b0 = work->color1.vz;
+
+    prims->tile[1].r0 = work->color1.vx;
+    prims->tile[1].g0 = work->color1.vy;
+    prims->tile[1].b0 = work->color1.vz;
+
+    work->f30 = work->color1;
+    work->f38 = work->color2;
+    work->time = 0;
+    work->length = length;
+    work->f40 = 0;
+    work->f24 = work->f60;
+    work->f5C = 1;
+
+    return 0;
+}
 
 void *NewRedAlert(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
-        GV_SetNamedActor(&work->actor, Act, Die, "red_alrt.c");
+        GV_SetNamedActor(&work->actor, RedAlertAct_800C45E4, RedAlertDie_800C48D0, "red_alrt.c");
 
-        if (GetResourcesS(work, name, where) < 0)
+        if (d03a_red_alrt_800C4958(work, name, where) < 0)
         {
             GV_DestroyActor(&work->actor);
             return NULL;
         }
     }
+
     return (void *)work;
 }
 
-void *NewEnvironmentLight(int name, int fade_time, SVECTOR *from, SVECTOR *to, int abr, int time)
+void *NewRedAlert2(int name, int length, SVECTOR *color1, SVECTOR *color2, int arg4, int arg5)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
-        GV_SetNamedActor(&work->actor, Act, Die, "red_alrt.c");
+        GV_SetNamedActor(&work->actor, RedAlertAct_800C45E4, RedAlertDie_800C48D0, "red_alrt.c");
 
-        if (GetResourcesP(work, name, fade_time, from, to, abr, time) < 0)
+        if (d03a_red_alrt_800C4BB0(work, name, length, color1, color2, arg4, arg5) < 0)
         {
             GV_DestroyActor(&work->actor);
             return NULL;
         }
     }
+
     return (void *)work;
 }
 
-void NewEnvironmentLight2(void)
+void RedAlert_800C4F48(void)
 {
-    if (envlight_work)
+    if (d03a_dword_800C3270)
     {
-        envlight_work->state = 0;
+        d03a_dword_800C3270->f5C = 0;
     }
 }

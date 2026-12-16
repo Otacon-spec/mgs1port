@@ -3,7 +3,7 @@
 
 CHARA _StageCharacterEntries[] = {
     CHARA_ASIOTOKUN,    /* chara 足音君 */
-    CHARA_FADEIO,       /* chara フェードイン・アウト */
+    CHARA_FADEIO,       /* chara 白黒フェド */
     CHARA_TEXTURE,      /* chara テクスチャ */
     CHARA_DEMODOLL,     /* chara デモ人形 */
     CHARA_CINEMA,       /* chara シネマスクリーン */
@@ -13,7 +13,7 @@ CHARA _StageCharacterEntries[] = {
     CHARA_FEWDAMAGE,
     CHARA_BLOOD_POOL,   /* chara 血溜り */
     CHARA_BLOOD_POOL2,  /* chara 血溜り２ */
-    CHARA_CAT_IN,       /* chara カットインカメラ */
+    CHARA_CAT_IN,
     CHARA_PADCONTROL,   /* chara パッドコントロール */
     CHARA_PADVIBRATE,   /* chara パッド振動 */
 

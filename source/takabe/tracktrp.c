@@ -1,14 +1,16 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "tracktrp.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "takabe/thing.h"
 #include "strcode.h"
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 #define DEFAULT_TIME 90
 
@@ -57,7 +59,7 @@ static void Act(Work *work)
         return;
     }
 
-    if (GM_Item == work->item && GM_Item != IT_None)
+    if (GM_CurrentItemId == work->item && GM_CurrentItemId != IT_None)
     {
         if (GV_PadData[0].status & 0xF013)
         {
@@ -116,11 +118,11 @@ static void Act(Work *work)
     }
     else
     {
-        if (GM_Item == IT_Box1 ||
-            GM_Item == IT_Box2 ||
-            GM_Item == IT_Box3)
+        if (GM_CurrentItemId == IT_Box1 ||
+            GM_CurrentItemId == IT_Box2 ||
+            GM_CurrentItemId == IT_Box3)
         {
-            work->item = GM_Item;
+            work->item = GM_CurrentItemId;
         }
         else
         {
@@ -156,7 +158,7 @@ void *NewTruckTrap(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "tracktrp.c");

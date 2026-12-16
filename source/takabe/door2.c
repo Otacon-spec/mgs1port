@@ -1,10 +1,11 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "door2.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "libhzd/libhzd.h"
+#include "game/game.h"
 #include "takabe/thing.h"
 #include "strcode.h"
 
@@ -30,6 +31,8 @@ unsigned short door2_800C37B4[2] = {0x418B, 0x3A02};
 SVECTOR        door2_800C37B8[2] = {{500, 2500, 0, 0}, {-500, 0, 0, 0}};
 
 const char door2_800E3334[11] = {0, 2, 1, 2, 1, 2, 1, 2, 1, 2, 3};
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 void s13a_door2_800DD0FC(SVECTOR *verts, Door2Work *work)
 {
@@ -315,7 +318,7 @@ void *NewDoor2(int name, int where)
 {
     Door2Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Door2Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Door2Work));
     if (work != NULL)
     {
         work->name = name;

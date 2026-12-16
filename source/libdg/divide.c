@@ -1,10 +1,8 @@
 #include "libdg.h"
+#include "common.h"
 
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-
-extern M_Sys MemorySystems[MAX_MEMSYS];
+extern GV_HEAP       MemorySystems_800AD2F0[MAX_MEMSYS];
+extern unsigned int *ptr_800B1400[256];
 
 typedef struct DG_DivideMem
 {
@@ -17,12 +15,12 @@ typedef struct DG_DivideMem
     long        field_14;   // 0x14
     long        field_18;   // 0x18
     POLY_GT4   *pack;       // 0x1C
-    M_Sys      *sys;        // 0x20
-    M_Unit     *unit;       // 0x24
+    GV_HEAP    *pHeap;      // 0x20
+    GV_ALLOC   *pAlloc;     // 0x24
     int         n_packs;    // 0x28
     void       *pDataStart; // 0x2C
     int         size;       // 0x30
-    RVECTOREX  *rvec;       // 0x34
+    DG_RVECTOR *rvec;       // 0x34
 } DG_DivideMem;
 
 static inline DG_DivideMem *GetDivideMem()
@@ -32,13 +30,13 @@ static inline DG_DivideMem *GetDivideMem()
 
 STATIC void *DG_SplitMemory( int memIdx, int* n_split, int size );
 STATIC POLY_GT4 *DG_InitDividePacks( int memIdx );
-STATIC void *DG_AllocDividePackMem( M_Sys *sys, M_Unit **alloc_list, int *size );
+STATIC void *DG_AllocDividePackMem( GV_HEAP *heap, GV_ALLOC **alloc_list, int *size );
 STATIC POLY_GT4 *DG_GetDividePacks( void );
-STATIC int  DG_GetRVectorCode( RVECTOREX *rvec );
-STATIC void DG_SetRVectorCode( RVECTOREX *rvec );
-STATIC void DG_SubdivideRVectorPoints( RVECTOREX *rvec1, RVECTOREX *rvec2, RVECTOREX *rvec3 );
-STATIC void DG_SetRVectorDelta( RVECTOREX *rvec1, RVECTOREX *rvec2, RVECTOREX *rvec3 );
-STATIC int  DG_CopyPackToRVector( RVECTOREX *rvec );
+STATIC int  DG_GetRVectorCode( DG_RVECTOR *rvec );
+STATIC void DG_SetRVectorCode( DG_RVECTOR *rvec );
+STATIC void DG_SubdivideRVectorPoints( DG_RVECTOR *rvec1, DG_RVECTOR *rvec2, DG_RVECTOR *rvec3 );
+STATIC void DG_SetRVectorDelta( DG_RVECTOR *rvec1, DG_RVECTOR *rvec2, DG_RVECTOR *rvec3 );
+STATIC int  DG_CopyPackToRVector( DG_RVECTOR *rvec );
 STATIC void DG_SubDivideRVectors( void );
 STATIC void DG_InitRVector( DG_OBJ *obj,  int idx );
 STATIC void DG_AddSubdividedPrim( DG_OBJ *obj, int idx );
@@ -46,40 +44,40 @@ STATIC void DG_AddSubdividedPrim( DG_OBJ *obj, int idx );
 STATIC void *DG_SplitMemory( int memIdx, int *n_split, int size )
 {
     int i, split_count;
-    M_Sys   *sys;
-    M_Unit  *unit;
+    GV_HEAP *heap;
+    GV_ALLOC *alloc;
 
     split_count = 0;
-    sys = &MemorySystems[ memIdx ];
+    heap = &MemorySystems_800AD2F0[ memIdx ];
 
-    unit = sys->units;
-    i = sys->n_units;
+    alloc = heap->units;
+    i = heap->used;
     while ( i > 0 )
     {
-        if (unit->addr_ptr == FREE_UNIT)
+        if (alloc->state == GV_ALLOC_STATE_FREE)
         {
-            split_count += (unit[1].addr - unit[0].addr ) / size;
+            split_count += (alloc[1].start - alloc[0].start ) / size;
         }
         --i;
-        unit++;
+        alloc++;
     }
 
     *n_split = split_count;
-    return sys;
+    return heap;
 }
 
 STATIC POLY_GT4 *DG_InitDividePacks( int memIdx )
 {
     POLY_GT4 *pack;
-    M_Sys    *sys;
+    GV_HEAP  *heap;
 
     DG_DivideMem *divide_mem = GetDivideMem();
 
-    sys = DG_SplitMemory( memIdx, &divide_mem->n_packs, 0x34 );
+    heap = DG_SplitMemory( memIdx, &divide_mem->n_packs, 0x34 );
 
-    divide_mem->sys = sys;
-    divide_mem->unit = NULL;
-    pack = DG_AllocDividePackMem( sys, &divide_mem->unit, &divide_mem->size );
+    divide_mem->pHeap = heap;
+    divide_mem->pAlloc = 0;
+    pack = DG_AllocDividePackMem( heap, &divide_mem->pAlloc, &divide_mem->size );
 
     divide_mem->pDataStart = pack;
     return pack;
@@ -90,43 +88,43 @@ void DG_DivideStart( void )
     /* do nothing */
 }
 
-STATIC void *DG_AllocDividePackMem( M_Sys *sys, M_Unit **alloc_list, int *size )
+STATIC void *DG_AllocDividePackMem( GV_HEAP *heap, GV_ALLOC **alloc_list, int *size )
 {
     int i;
     int alloc_idx;
-    M_Unit *unit;
+    GV_ALLOC *allocs;
 
-    unit = *alloc_list;
+    allocs = *alloc_list;
 
-    if (!unit)
+    if (!allocs)
     {
-        unit = sys->units;
+        allocs = heap->units;
     }
     else
     {
-        unit++;
+        allocs++;
     }
 
     //gets the number of allocs between the current one and the total
-    alloc_idx  = (int)(unit - 2);
-    alloc_idx -= (int)sys;
+    alloc_idx  = (int)(allocs - 2);
+    alloc_idx -= (int)heap;
     alloc_idx >>= 3;
 
-    i = sys->n_units - alloc_idx;
+    i = heap->used - alloc_idx;
 
     for ( ; i > 0 ; --i )
     {
-        if ( unit->addr_ptr == FREE_UNIT )
+        if ( allocs->state == GV_ALLOC_STATE_FREE )
         {
-            alloc_list[0] = unit;
-            *size = unit[1].addr - unit[0].addr;
-            return unit->addr;
+            alloc_list[0] = allocs;
+            *size = allocs[1].start - allocs[0].start;
+            return allocs->start;
         }
-        unit++;
+        allocs++;
     }
 
     *size = 0;
-    return 0;
+    return  0;
 }
 
 STATIC POLY_GT4 *DG_GetDividePacks( void )
@@ -140,7 +138,7 @@ STATIC POLY_GT4 *DG_GetDividePacks( void )
 
     if (divide_mem->size < 0)
     {
-        divide_mem->pDataStart = DG_AllocDividePackMem( divide_mem->sys, &divide_mem->unit, &divide_mem->size );
+        divide_mem->pDataStart = DG_AllocDividePackMem( divide_mem->pHeap, &divide_mem->pAlloc, &divide_mem->size );
     }
     else
     {
@@ -161,7 +159,7 @@ STATIC POLY_GT4 *DG_GetDividePacks( void )
     }
 }
 
-STATIC int DG_GetRVectorCode( RVECTOREX *rvec )
+STATIC int DG_GetRVectorCode( DG_RVECTOR *rvec )
 {
     int code;
 
@@ -172,7 +170,7 @@ STATIC int DG_GetRVectorCode( RVECTOREX *rvec )
     return rvec->c.cd & rvec[1].c.cd & code & rvec[4].c.cd;
 }
 
-STATIC void DG_SetRVectorCode( RVECTOREX *rvec )
+STATIC void DG_SetRVectorCode( DG_RVECTOR *rvec )
 {
     char code = 0;
 
@@ -202,7 +200,7 @@ STATIC void DG_SetRVectorCode( RVECTOREX *rvec )
     rvec->c.cd = code;
 }
 
-STATIC void DG_SubdivideRVectorPoints( RVECTOREX *rvec1, RVECTOREX *rvec2, RVECTOREX *rvec3 )
+STATIC void DG_SubdivideRVectorPoints( DG_RVECTOR *rvec1, DG_RVECTOR *rvec2, DG_RVECTOR *rvec3 )
 {
     rvec3->v.vx = (rvec1->v.vx + rvec2->v.vx) / 2;
     rvec3->v.vy = (rvec1->v.vy + rvec2->v.vy) / 2;
@@ -216,7 +214,7 @@ STATIC void DG_SubdivideRVectorPoints( RVECTOREX *rvec1, RVECTOREX *rvec2, RVECT
     rvec3->c.b = (rvec1->c.b + rvec2->c.b) / 2;
 }
 
-STATIC void DG_SetRVectorDelta( RVECTOREX *rvec1, RVECTOREX *rvec2, RVECTOREX *rvec3 )
+STATIC void DG_SetRVectorDelta( DG_RVECTOR *rvec1, DG_RVECTOR *rvec2, DG_RVECTOR *rvec3 )
 {
     int vy_diff, vx_diff, delta;
 
@@ -285,7 +283,7 @@ STATIC void DG_SetRVectorDelta( RVECTOREX *rvec1, RVECTOREX *rvec2, RVECTOREX *r
     }
 }
 
-STATIC int DG_CopyPackToRVector( RVECTOREX *rvec )
+STATIC int DG_CopyPackToRVector( DG_RVECTOR *rvec )
 {
     int v1;
     DG_DivideMem    *divide_mem;
@@ -308,7 +306,7 @@ STATIC int DG_CopyPackToRVector( RVECTOREX *rvec )
 
         if ( divide_mem->field_14 < v1 )
         {
-            RVECTOREX *rvec_temp = divide_mem->rvec;
+            DG_RVECTOR *rvec_temp = divide_mem->rvec;
             rvec_temp[0] = rvec[0];
             rvec_temp[2] = rvec[1];
             rvec_temp[6] = rvec[3];
@@ -354,7 +352,7 @@ STATIC int DG_CopyPackToRVector( RVECTOREX *rvec )
 
 static inline void divide_setup( void )
 {
-    RVECTOREX *rvec;
+    DG_RVECTOR *rvec;
     rvec = GetDivideMem()->rvec;
 
     DG_SubdivideRVectorPoints( &rvec[0], &rvec[2], &rvec[1] );
@@ -433,7 +431,7 @@ STATIC void DG_InitRVector( DG_OBJ *obj,  int idx )
     while ( obj )
     {
         unsigned char *faceIndexOffset   = obj->model->vindices;
-        SVECTOR       *vertexIndexOffset = obj->model->verts;
+        SVECTOR       *vertexIndexOffset = obj->model->vertices;
         n_packs = obj->n_packs;
         pack = org_pack;
 
@@ -478,10 +476,10 @@ STATIC void DG_InitRVector( DG_OBJ *obj,  int idx )
                 gte_rtps();
                 gte_stsz( 0x1F800048 );
 
-                DG_SetRVectorCode( (RVECTOREX*)0x1F800038 );
-                DG_SetRVectorCode( (RVECTOREX*)0x1F800060 );
-                DG_SetRVectorCode( (RVECTOREX*)0x1F8000B0 );
-                DG_SetRVectorCode( (RVECTOREX*)0x1F8000D8 );
+                DG_SetRVectorCode( (DG_RVECTOR*)0x1F800038 );
+                DG_SetRVectorCode( (DG_RVECTOR*)0x1F800060 );
+                DG_SetRVectorCode( (DG_RVECTOR*)0x1F8000B0 );
+                DG_SetRVectorCode( (DG_RVECTOR*)0x1F8000D8 );
                 DG_SubDivideRVectors();
 
             }
@@ -573,13 +571,13 @@ void DG_DivideChanl( DG_CHANL *chanl, int idx )
 
     if ( !DG_InitDividePacks( idx ) ) return;
 
-    DG_Clip( &chanl->clip_rect, chanl->screen );
+    DG_Clip( &chanl->clip_rect, chanl->clip_distance );
 
     divide_mem = GetDivideMem();
-    divide_mem->ot = (u_long *)DG_DivideBuffer;
+    divide_mem->ot = (u_long *)ptr_800B1400;
     divide_mem->field_14 = 0x800;
 
-    if ( chanl->screen > 1000)
+    if ( chanl->clip_distance > 1000)
     {
         divide_mem->field_18 = 60000;
     }
@@ -608,7 +606,7 @@ void DG_DivideChanl( DG_CHANL *chanl, int idx )
                     gte_SetRotMatrix( &obj->screen );
                     gte_SetTransMatrix( &obj->screen );
 
-                    if ( obj->model->flag & DG_MODEL_TRANS )
+                    if ( obj->model->flags & DG_MODEL_TRANS )
                     {
                         GetDivideMem()->field_10 = 0;
                     }

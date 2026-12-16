@@ -1,0 +1,155 @@
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
+
+typedef struct _Work
+{
+    GV_ACT   actor;
+    int      map;
+    SVECTOR  verts_right[4];
+    SVECTOR  verts_left[4];
+    char     pad[0x3E];
+    DG_PRIM *prim_right;
+    DG_PRIM *prim_left;
+    int      timer;
+    MATRIX  *root;
+    int     *visible;
+} Work;
+
+#define EXEC_LEVEL GV_ACTOR_USER
+
+void WolfEye_800D355C(POLY_FT4 *packs, int n_packs, DG_TEX *tex)
+{
+    while (--n_packs >= 0)
+    {
+        setPolyFT4(packs);
+        setSemiTrans(packs, 1);
+        setRGB0(packs, 255, 0, 0);
+        DG_SetPacketTexture4(packs, tex);
+        packs->tpage |= 0x20;
+        packs++;
+    }
+}
+
+void WolfEyeAct_800D35EC(Work *work)
+{
+    GM_CurrentMap = work->map;
+
+    if (--work->timer < 0)
+    {
+        work->timer = GV_RandU(128) + 10;
+    }
+
+    if (*work->visible == 0 || work->timer < 5)
+    {
+        DG_InvisiblePrim(work->prim_right);
+        DG_InvisiblePrim(work->prim_left);
+    }
+    else
+    {
+        DG_VisiblePrim(work->prim_right);
+        DG_VisiblePrim(work->prim_left);
+    }
+}
+
+void WolfEyeDie_800D36C0(Work *work)
+{
+    GM_FreePrim(work->prim_right);
+    GM_FreePrim(work->prim_left);
+}
+
+int WolfEyeGetResources_800D3728(Work *work, MATRIX *root, int *visible)
+{
+    DG_TEX  *tex;
+    DG_PRIM *prim;
+
+    work->root = root;
+    work->map = GM_CurrentMap;
+
+    tex = DG_GetTexture(GV_StrCode("wolf_eye_r"));
+
+    prim = GM_MakePrim(DG_PRIM_ONESIDE | DG_PRIM_POLY_FT4, 1, work->verts_right, NULL);
+    work->prim_right = prim;
+    if (prim == NULL)
+    {
+        return -1;
+    }
+
+    prim->raise = 300;
+    prim->root = root;
+
+    WolfEye_800D355C(prim->packs[0], 1, tex);
+    WolfEye_800D355C(prim->packs[1], 1, tex);
+
+    tex = DG_GetTexture(GV_StrCode("wolf_eye_l"));
+
+    prim = GM_MakePrim(DG_PRIM_ONESIDE | DG_PRIM_POLY_FT4, 1, work->verts_left, NULL);
+    work->prim_left = prim;
+    if (prim == NULL)
+    {
+        return -1;
+    }
+
+    prim->raise = 300;
+    prim->root = root;
+
+    WolfEye_800D355C(prim->packs[0], 1, tex);
+    WolfEye_800D355C(prim->packs[1], 1, tex);
+
+    work->verts_right[0].vx = -55;
+    work->verts_right[0].vy = 50;
+    work->verts_right[0].vz = 160;
+
+    work->verts_right[1].vx = -30;
+    work->verts_right[1].vy = 45;
+    work->verts_right[1].vz = 170;
+
+    work->verts_right[2].vx = -55;
+    work->verts_right[2].vy = 10;
+    work->verts_right[2].vz = 160;
+
+    work->verts_right[3].vx = -30;
+    work->verts_right[3].vy = 5;
+    work->verts_right[3].vz = 170;
+
+    work->verts_left[0].vx = 30;
+    work->verts_left[0].vy = 45;
+    work->verts_left[0].vz = 170;
+
+    work->verts_left[1].vx = 55;
+    work->verts_left[1].vy = 50;
+    work->verts_left[1].vz = 160;
+
+    work->verts_left[2].vx = 30;
+    work->verts_left[2].vy = 5;
+    work->verts_left[2].vz = 170;
+
+    work->verts_left[3].vx = 55;
+    work->verts_left[3].vy = 10;
+    work->verts_left[3].vz = 160;
+
+    work->visible = visible;
+    work->timer = 0;
+
+    return 0;
+}
+
+void *NewWolfEye_800D3930(MATRIX *root, int *visible)
+{
+    Work *work;
+
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
+    if (work != NULL)
+    {
+        GV_SetNamedActor(&work->actor, WolfEyeAct_800D35EC, WolfEyeDie_800D36C0, "wolf_eye.c");
+
+        if (WolfEyeGetResources_800D3728(work, root, visible) < 0)
+        {
+            GV_DestroyActor(&work->actor);
+            return NULL;
+        }
+    }
+
+    return (void *)work;
+}

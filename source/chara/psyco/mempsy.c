@@ -1,13 +1,31 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+void GM_VoxInit( void );
+int GM_VoxQueue( int code );
+void GM_VoxQueueDelay( int code, int delay );
+void GM_VoxTick( void );
+int GM_VoxCurrent( void );
+int GM_VoxEnd( void );
+int GM_VoxPlaying( void );
+int GM_VoxPlayTime( void );
+int GM_VoxCodeStart( int code );
+int GM_VoxCodeEnd( int code );
+int GM_VoxStatus( void );
+#include "linkvar.h"
+#include "memcard/memcard.h"
+extern unsigned short GM_ItemTypes[], GM_WeaponTypes[];
 
-#include "mts.h" // for cprintf
+#include <stdio.h>
+#include <stddef.h>
+#include "mts/mts.h"    // for cprintf
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libhzd/libhzd.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+
 #include "chara/snake/sna_init.h"
-#include "chara/snake/shadow.h"         // for NewHumanShadow
+#include "chara/snake/shadow.h"         // for NewShadow
 #include "okajima/blurpure.h"           // for NewBlurPure
 #include "takabe/cineutil.h"            // for OpenCinemaScreen, etc.
 
@@ -847,9 +865,9 @@ static void s07b_800D80B8( Work *work, int time )
         break;
     case 1:
         if ( !GM_VoxEnd() ) break;
-        printf( "continue count %d\n", GM_ContinueCount );
+        printf( "continue count %d\n", GM_TotalContinues );
 
-        if ( GM_ContinueCount > 8 )
+        if ( GM_TotalContinues > 8 )
         {
             index = ( var_s1 == 1 ) ? 2 : 9;
             var_s1 |= 2;
@@ -866,9 +884,9 @@ static void s07b_800D80B8( Work *work, int time )
     case 2:
         if ( !GM_VoxEnd() ) break;
 
-        printf( "trap out count %d\n", GM_PitfallDeathCount );
+        printf( "trap out count %d\n", GM_UnkFlagA0 );
 
-        if ( GM_PitfallDeathCount > 4 )
+        if ( GM_UnkFlagA0 > 4 )
         {
             switch ( var_s1 )
             {
@@ -922,7 +940,7 @@ static void s07b_800D8338( char *name, char *arg1, char *arg2 )
 
     save = s07b_dword_800C3788;
 
-    for ( i = 0; i < countof( s07b_dword_800C3788 ); i++ )
+    for ( i = 0; i < COUNTOF( s07b_dword_800C3788 ); i++ )
     {
         match = 0;
 
@@ -953,13 +971,13 @@ static void s07b_800D8338( char *name, char *arg1, char *arg2 )
     }
 }
 
-static int s07b_800D8410( MEMCARD **cards )
+static int s07b_800D8410( MEM_CARD **cards )
 {
     char sp10[ 16 ];
     char sp20[ 110 ];
     short mask;
     int i, j;
-    MEMCARD *card;
+    MEM_CARD *card;
 
     mask = 0;
 
@@ -968,7 +986,7 @@ static int s07b_800D8410( MEMCARD **cards )
         sp10[ i ] = 0;
     }
 
-    for ( i = 0; i < countof( s07b_dword_800C3788 ); i++ )
+    for ( i = 0; i < COUNTOF( s07b_dword_800C3788 ); i++ )
     {
         sp20[ i ] = 0;
     }
@@ -995,7 +1013,7 @@ static int s07b_800D8410( MEMCARD **cards )
 
 static void s07b_800D8564( Work *work, int time )
 {
-    MEMCARD *cards[ 2 ];
+    MEM_CARD *cards[ 2 ];
     int i;
 
     if ( time == 0 )
@@ -1004,12 +1022,12 @@ static void s07b_800D8564( Work *work, int time )
 
         if ( !( memcard_check( 0 ) & 0x80000000 ) )
         {
-            cards[ 0 ] = memcard_files( 0 );
+            cards[ 0 ] = memcard_get_files( 0 );
         }
 
         if ( !( memcard_check( 1 ) & 0x80000000 ) )
         {
-            cards[ 1 ] = memcard_files( 1 );
+            cards[ 1 ] = memcard_get_files( 1 );
         }
 
         if ( cards[ 0 ] == NULL && cards[ 1 ] == NULL )
@@ -1069,9 +1087,9 @@ static void s07b_800D8564( Work *work, int time )
         if ( i == 16 )
         {
             work->field_802 = 17;
-            printf( "save count %d\n", GM_SaveCount );
+            printf( "save count %d\n", GM_TotalSaves );
 
-            if ( GM_SaveCount > 8 )
+            if ( GM_TotalSaves > 8 )
             {
                 if ( work->field_800 != 0 )
                 {
@@ -1141,7 +1159,7 @@ static void s07b_800D88E4( Work *work, int time )
             SetMode( work, s07b_800D8B8C );
             return;
         }
-        else if ( GM_Configuration & ( GM_CONFIG_UNKNOWN_2000 | GM_CONFIG_VIBRATION_OFF ) )
+        else if ( GM_OptionFlag & ( OPTION_UNKNOWN_2000 | OPTION_VIBRATION_OFF ) )
         {
             SetMode( work, s07b_800D8B8C );
             return;
@@ -1397,7 +1415,7 @@ static void InitShadow( Work *work )
     indices.vy = 6;
     indices.vz = 12;
     indices.pad = 15;
-    work->shadow = NewHumanShadow( &work->control, &work->body, indices );
+    work->shadow = NewShadow( &work->control, &work->body, indices );
 }
 
 static int GetResources( Work *work, int name, int where )
@@ -1449,20 +1467,20 @@ static int GetResources( Work *work, int name, int where )
     GM_GameStatus |= STATE_PADMASK;
 
     /* unequip scope/camera */
-    if ( GM_ItemTypes[ GM_Item + 1 ] & 0x2 )
+    if ( GM_ItemTypes[ GM_CurrentItemId + 1 ] & 0x2 )
     {
-        GM_Item = IT_None;
+        GM_CurrentItemId = IT_None;
     }
 
     /* unequip stinger/psg1 */
-    if ( GM_WeaponTypes[ GM_Weapon + 1 ] & 0x200 )
+    if ( GM_WeaponTypes[ GM_CurrentWeaponId + 1 ] & 0x200 )
     {
-        GM_Weapon = WP_None;
+        GM_CurrentWeaponId = WP_None;
     }
 
-    if ( GM_Item == IT_NVG || GM_Item == IT_ThermG )
+    if ( GM_CurrentItemId == IT_NVG || GM_CurrentItemId == IT_ThermG )
     {
-        GM_Item = IT_None;
+        GM_CurrentItemId = IT_None;
     }
 
     work->blur = NewBlurPure();

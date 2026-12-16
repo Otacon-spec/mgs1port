@@ -1,18 +1,18 @@
 #include "equip.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "linkvar.h"
+#include "game/game.h"
 #include "thing/sight.h"
 
 extern int dword_8009F604;
+extern GM_CameraSystemWork GM_Camera;
 
 /*---------------------------------------------------------------------------*/
 
+#define EXEC_LEVEL      GV_ACTOR_AFTER
 #define BODY_FLAG       ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_GBOUND | DG_FLAG_SHADE | DG_FLAG_ONEPIECE )
 
 #define CB_BOX_SIGHT    0xe2a9  // GV_StrCode("cb_box")
@@ -131,7 +131,7 @@ static int GetResources(Work *work, OBJECT *parent)
     work->object.objs->objs[0].raise = 250;
     GM_ConfigObjectRoot((OBJECT *)object, parent, 0);
 
-    name = &box_texture_names[(GM_Item - IT_Box1) * 2];
+    name = &box_texture_names[(GM_CurrentItemId - IT_Box1) * 2];
     work->names = name;
 
     for (i = 0; i < 2; i++)
@@ -146,7 +146,7 @@ static int GetResources(Work *work, OBJECT *parent)
 
 void *NewBox(CONTROL *control, OBJECT *parent, int num_parent)
 {
-    Work *work = GV_NewActor(GV_ACTOR_AFTER, sizeof(Work));
+    Work *work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "box.c");

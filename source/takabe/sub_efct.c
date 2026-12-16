@@ -1,9 +1,13 @@
-#include <stdio.h>
-#include <stdlib.h>
+#include "sub_efct.h"
+
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
 
 typedef struct _Work
 {
@@ -15,6 +19,8 @@ typedef struct _Work
     MATRIX  *lightp;
     char     pad[0x4];
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_DAEMON
 
 #define gte_pop_color(r0) __asm__ volatile ("mfc2   %0, $9;" : "=r"(r0))
 
@@ -29,7 +35,7 @@ void SubEfct_800CC798(DG_MDL *model)
     base = 128;
     out = (u_char *)SCRPAD_ADDR;
 
-    vertices = model->verts;
+    vertices = model->vertices;
     n_vertices = model->n_verts;
 
     gte_ldv3c(vertices);
@@ -178,12 +184,12 @@ void SubEfctDie_800CCAF0(Work *work)
     SubEfct_800CCA58(work);
 }
 
-void *NewSubEffect(OBJECT *parent, SVECTOR *rotation)
+void *NewSubEfct_800CCB10(OBJECT *parent, SVECTOR *rotation)
 {
     Work *work;
     DG_OBJS     *objs;
 
-    work = GV_NewActor(GV_ACTOR_DAEMON, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, SubEfctAct_800CCAC0, SubEfctDie_800CCAF0, "sub_efct.c");

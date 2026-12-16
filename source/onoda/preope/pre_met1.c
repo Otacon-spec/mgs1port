@@ -1,18 +1,21 @@
 // CAUTION: this file is nearly identical to pre_met2.c
 // If you make any changes, also modify pre_met2.c
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
 #include "font/font.h"
 #include "menu/menuman.h"
+#include "game/game.h"
+#include "sound/g_sound.h"
 
 /*---------------------------------------------------------------------------*/
 
+#define EXEC_LEVEL  GV_ACTOR_USER
 #define PAGE_COUNT  9
 
 typedef struct PreMet1Prims
@@ -1005,7 +1008,7 @@ void *NewPreMetal1(int arg0, int *arg1, PreEntries *arg2)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "pre_met1.c");

@@ -2,11 +2,11 @@
 #include "charalst.h"
 
 CHARA _StageCharacterEntries[] = {
-    CHARA_CAT_IN,       /* chara カットインカメラ */
+    CHARA_CAT_IN,
     CHARA_ASIATOKUN,    /* chara 足跡君 */
     CHARA_ASIOTOKUN,    /* chara 足音君 */
     CHARA_CAMERAGUN,    /* chara カメラ付随ガン */
-    CHARA_FADEIO,       /* chara フェードイン・アウト */
+    CHARA_FADEIO,       /* chara 白黒フェド */
     CHARA_TEXTURE,      /* chara テクスチャ */
     CHARA_ZAKO10COM,    /* chara ざこ１０コマンダー */
     CHARA_ZAKO10,       /* chara ざこ１０ */

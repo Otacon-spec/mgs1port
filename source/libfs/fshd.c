@@ -41,10 +41,4 @@ void FS_HDInit( void )
 {
     // todo: implement
 }
-
-void MakeFullPath( char *name, char *full )
-{
-    /* do nothing */
-}
-
 #endif

@@ -10,12 +10,16 @@
  * included
  */
 
-#include <stdio.h>
-#include <stdlib.h>
+#include "inverlt2.h"
+
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
 
 #include "okajima/stngrnd.h"    // for AN_Stn_G_*
 
@@ -23,25 +27,23 @@
  * definitions and typedefs and structures
  */
 
-#define REFRECTION6     GV_StrCode("refrection6")
-
 typedef struct tagINVERSLIGHT2
 {
-    GV_ACT   actor;
-    int      nMap;
-    DG_PRIM* lpPrim[8];
-    RECT     rect[8];
-    SVECTOR  svect[8];
-    int      nR;
-    int      nG;
-    int      nB;
-    int      fD0;
-    int      fD4;
-    int      fD8;
-    int      fDC;
-    SVECTOR  svectPos;
-    int      fE8;
-} INVERSLIGHT2, *PINVERSLIGHT2, *LPINVERSLIGHT2;
+    GV_ACT      actor;
+    int         nMap;
+    DG_PRIM     *prim[8];
+    RECT        rect[8];
+    SVECTOR     vec[8];
+    int         nR;
+    int         nG;
+    int         nB;
+    int         fD0;
+    int         fD4;
+    int         fD8;
+    int         fDC;
+    SVECTOR     fE0;
+    int         fE8;
+} INVERSLIGHT2, *LPINVERSLIGHT2;
 
 /******************************************************************************
  * functions
@@ -49,29 +51,25 @@ typedef struct tagINVERSLIGHT2
 
 static void Act(LPINVERSLIGHT2 lpAct);
 static void Die(LPINVERSLIGHT2 lpAct);
-static void InitRects(LPINVERSLIGHT2 lpAct, int nScale);
+static void InitRects(LPINVERSLIGHT2 lpAct, int scale);
 
 /******************************************************************************
  * publics
  */
 
-void* NewInverseLight2(
-    SVECTOR* svect1,
-    int      arg1,
-    int      arg2,
-    int      arg3,
-    int      nR,
-    int      nG,
-    int      nB,
-    int      arg7,
-    int      arg8)
+void *NewInverseLight2(SVECTOR *arg0, int arg1, int arg2, int arg3, int nR, int nG, int nB, int arg7, int arg8)
 {
     LPINVERSLIGHT2 lpAct;
-    DG_TEX*        lpTex;
-    int            i;
+    DG_TEX       *tex;
+    int           i;
+    int           x, y, w, h;
+    int           x2, y2, w2, h2;
 
-    if((lpAct = GV_NewActor(GV_ACTOR_USER, sizeof(INVERSLIGHT2))) == NULL)
+    lpAct = GV_NewActor(GV_ACTOR_USER, sizeof(INVERSLIGHT2));
+    if (lpAct == NULL)
+    {
         return NULL;
+    }
 
     GV_SetNamedActor(&lpAct->actor, Act, Die, "inverlt2.c");
 
@@ -86,19 +84,27 @@ void* NewInverseLight2(
 
     lpAct->nMap = GM_CurrentMap;
 
-    lpAct->svectPos = *svect1;
+    lpAct->fE0 = *arg0;
 
-    if(lpAct->nR < 5)
+    if (lpAct->nR < 5)
+    {
         lpAct->nR = 5;
+    }
 
-    if(lpAct->nG < 5)
+    if (lpAct->nG < 5)
+    {
         lpAct->nG = 5;
+    }
 
-    if(lpAct->nB < 5)
+    if (lpAct->nB < 5)
+    {
         lpAct->nB = 5;
+    }
 
-    if(lpAct->fD8 <= 0)
+    if (lpAct->fD8 <= 0)
+    {
         lpAct->fD8 = 1;
+    }
 
     lpAct->rect[0].w = arg7 / 6;
     lpAct->rect[0].h = arg7 / 6;
@@ -117,61 +123,55 @@ void* NewInverseLight2(
     lpAct->rect[7].w = arg8;
     lpAct->rect[7].h = arg8;
 
-    lpAct->svect[0].vz = 320;
-    lpAct->svect[1].vz = 320;
-    lpAct->svect[2].vz = 320;
-    lpAct->svect[3].vz = 320;
-    lpAct->svect[4].vz = 320;
-    lpAct->svect[5].vz = 320;
-    lpAct->svect[6].vz = 320;
-    lpAct->svect[7].vz = 320;
+    lpAct->vec[0].vz = 320;
+    lpAct->vec[1].vz = 320;
+    lpAct->vec[2].vz = 320;
+    lpAct->vec[3].vz = 320;
+    lpAct->vec[4].vz = 320;
+    lpAct->vec[5].vz = 320;
+    lpAct->vec[6].vz = 320;
+    lpAct->vec[7].vz = 320;
 
     InitRects(lpAct, 100);
 
-    lpTex = DG_GetTexture(REFRECTION6);
+    tex = DG_GetTexture(GV_StrCode("refrection6"));
 
-    for(i = 0; i < 8; i++)
+    for (i = 0; i < 8; i++)
     {
-        lpAct->lpPrim[i] =  GM_MakePrim(DG_PRIM_RECTANGLE | DG_PRIM_ON_CAMERA | DG_PRIM_POLY_FT4, 1, &lpAct->svect[i], &lpAct->rect[i]);
-        lpAct->lpPrim[i]->raise = 320;
+        lpAct->prim[i] =  GM_MakePrim(DG_PRIM_RECTANGLE | DG_PRIM_ON_CAMERA | DG_PRIM_POLY_FT4, 1, &lpAct->vec[i], &lpAct->rect[i]);
 
-#define PACK0   (((POLY_FT4 *)lpAct->lpPrim[i]->packs[0]) + 0)
-#define PACK1   (((POLY_FT4 *)lpAct->lpPrim[i]->packs[0]) + 1)
+        lpAct->prim[i]->raise = 320;
 
-        setPolyFT4(PACK0);
-        setPolyFT4(PACK1);
-        setRGB0(PACK0, lpAct->nR, lpAct->nG, lpAct->nB);
-        setRGB0(PACK1, lpAct->nR - 5, lpAct->nG - 5, lpAct->nB - 5);
+#define POLY ((POLY_FT4 *)lpAct->prim[i]->packs[0])
+        setPolyFT4(&POLY[0]);
+        setPolyFT4(&POLY[1]);
+        setRGB0(&POLY[0], lpAct->nR, lpAct->nG, lpAct->nB);
+        setRGB0(&POLY[1], lpAct->nR - 5, lpAct->nG - 5, lpAct->nB - 5);
 
-        {
-            int x, y, w, h;
-            x = lpTex->off_x;
-            w = lpTex->w;
-            y = lpTex->off_y;
-            h = lpTex->h;
-            setUVWH(PACK0, x, y, w, h);
-            PACK0->tpage = lpTex->tpage;
-            PACK0->clut = lpTex->clut;
-        }
-        {
-            int x, y, w, h;
-            x = lpTex->off_x;
-            w = lpTex->w;
-            y = lpTex->off_y;
-            h = lpTex->h;
-            setUVWH(PACK1, x, y, w, h);
-            PACK1->tpage = lpTex->tpage;
-            PACK1->clut = lpTex->clut;
-        }
+        x = tex->off_x;
+        w = tex->w;
+        y = tex->off_y;
+        h = tex->h;
+        setUVWH(&POLY[0], x, y, w, h);
+        POLY[0].tpage = tex->tpage;
+        POLY[0].clut = tex->clut;
+        //DG_SetPacketTexture4(&POLY[0], tex);
 
-        setSemiTrans(PACK0, 1);
-        setSemiTrans(PACK1, 1);
+        x2 = tex->off_x;
+        w2 = tex->w;
+        y2 = tex->off_y;
+        h2 = tex->h;
+        setUVWH(&POLY[1], x2, y2, w2, h2);
+        POLY[1].tpage = tex->tpage;
+        POLY[1].clut = tex->clut;
+        //DG_SetPacketTexture4(&POLY[1], tex);
 
-#undef PACK0
-#undef PACK1
+        setSemiTrans(&POLY[0], 1);
+        setSemiTrans(&POLY[1], 1);
+#undef POLY
     }
 
-    return (void*)lpAct;
+    return (void *)lpAct;
 }
 
 /******************************************************************************
@@ -187,8 +187,7 @@ do {                                            \
     }                                           \
 } while (0)
 
-static void Act(
-    LPINVERSLIGHT2 lpAct)
+static void Act(LPINVERSLIGHT2 lpAct)
 {
     int temp_s3;
     int temp_lo;
@@ -203,14 +202,14 @@ static void Act(
 
     GM_CurrentMap = lpAct->nMap;
 
-    if((temp_lo == 0) && (lpAct->fE8 == 0))
+    if ((temp_lo == 0) && (lpAct->fE8 == 0))
     {
         lpAct->fE8 = 1;
-        AN_Stn_G_Sonic(&lpAct->svectPos);
-        AN_Stn_G_Center(&lpAct->svectPos);
+        AN_Stn_G_Sonic(&lpAct->fE0);
+        AN_Stn_G_Center(&lpAct->fE0);
         sub_800790E8();
     }
-    else if(lpAct->fE8 == 1)
+    else if (lpAct->fE8 == 1)
     {
         lpAct->fE8 = 2;
         sub_8007913C();
@@ -218,59 +217,68 @@ static void Act(
 
     InitRects(lpAct, temp_lo);
 
-    if(lpAct->fDC < temp_s3)
+    if (lpAct->fDC < temp_s3)
     {
         temp_a1 = lpAct->fD4 - lpAct->fDC;
-        if(temp_a1 <= 0)
+        if (temp_a1 <= 0)
+        {
             temp_lo = 0;
+        }
         else
+        {
             temp_lo = ((lpAct->fD4 - temp_s3) * 100) / temp_a1;
+        }
 
         nR = (lpAct->nR * temp_lo) / 100;
         nG = (lpAct->nG * temp_lo) / 100;
         nB = (lpAct->nB * temp_lo) / 100;
 
-        if(nR < 5)
-            nR = 5;
-
-        if(nG < 5)
-            nG = 5;
-
-        if(nB < 5)
-            nB = 5;
-
-        for(i = 0; i < 8; i++)
+        if (nR < 5)
         {
-            ((POLY_FT4 *)lpAct->lpPrim[i]->packs[0])[0].r0 = nR;
-            ((POLY_FT4 *)lpAct->lpPrim[i]->packs[0])[0].g0 = nG;
-            ((POLY_FT4 *)lpAct->lpPrim[i]->packs[0])[0].b0 = nB;
+            nR = 5;
+        }
 
-            ((POLY_FT4 *)lpAct->lpPrim[i]->packs[0])[1].r0 = nR - 5;
-            ((POLY_FT4 *)lpAct->lpPrim[i]->packs[0])[1].g0 = nG - 5;
-            ((POLY_FT4 *)lpAct->lpPrim[i]->packs[0])[1].b0 = nB - 5;
+        if (nG < 5)
+        {
+            nG = 5;
+        }
+
+        if (nB < 5)
+        {
+            nB = 5;
+        }
+
+        for (i = 0; i < 8; i++)
+        {
+            ((POLY_FT4 *)lpAct->prim[i]->packs[0])[0].r0 = nR;
+            ((POLY_FT4 *)lpAct->prim[i]->packs[0])[0].g0 = nG;
+            ((POLY_FT4 *)lpAct->prim[i]->packs[0])[0].b0 = nB;
+
+            ((POLY_FT4 *)lpAct->prim[i]->packs[0])[1].r0 = nR - 5;
+            ((POLY_FT4 *)lpAct->prim[i]->packs[0])[1].g0 = nG - 5;
+            ((POLY_FT4 *)lpAct->prim[i]->packs[0])[1].b0 = nB - 5;
         }
     }
 
     lpAct->fD0--;
 }
 
-static void Die(
-    LPINVERSLIGHT2 lpAct)
+static void Die(LPINVERSLIGHT2 lpAct)
 {
     int i;
 
-    if(lpAct->fE8 == 1)
-        sub_8007913C();
-
-    for(i = 0; i < 8; i++)
+    if (lpAct->fE8 == 1)
     {
-        GM_FreePrim(lpAct->lpPrim[i]);
+        sub_8007913C();
+    }
+
+    for (i = 0; i < 8; i++)
+    {
+        GM_FreePrim(lpAct->prim[i]);
     }
 }
 
-static void InitRects(
-    LPINVERSLIGHT2 lpAct,
-    int            nScale)
+static void InitRects(LPINVERSLIGHT2 lpAct, int scale)
 {
     SVECTOR sxy;
     SVECTOR sp18;
@@ -278,31 +286,40 @@ static void InitRects(
     long    flag;
     short   screen;
 
+
     SetRotMatrix(&DG_Chanl(0)->eye_inv);
     SetTransMatrix(&DG_Chanl(0)->eye_inv);
-    RotTransPers(&lpAct->svectPos, (long *)&sxy, &p, &flag);
+    RotTransPers(&lpAct->fE0, (long *)&sxy, &p, &flag);
 
-    if(sxy.vy == 0)
+    if (sxy.vy == 0)
+    {
         sp18.vx = 0;
+    }
     else
     {
         screen = abs((sxy.vx * 112) / sxy.vy);
-        sp18.vx = (screen * nScale) / 100;
+        sp18.vx = (screen * scale) / 100;
     }
 
-    if(sxy.vx == 0)
+    if (sxy.vx == 0)
+    {
         sp18.vy = 0;
+    }
     else
     {
         screen = abs((sxy.vy * 160) / sxy.vx);
-        sp18.vy = (screen * nScale) / 100;
+        sp18.vy = (screen * scale) / 100;
     }
 
-    if(sxy.vx <= 0)
+    if (sxy.vx <= 0)
+    {
         sp18.vx *= -1;
+    }
 
-    if(sxy.vy <= 0)
+    if (sxy.vy <= 0)
+    {
         sp18.vy *= -1;
+    }
 
     lpAct->rect[0].x = (lpAct->rect[0].w / 2) - sxy.vx + (sp18.vx / 6);
     lpAct->rect[0].y = (lpAct->rect[0].h / 2) - sxy.vy + (sp18.vy / 6);

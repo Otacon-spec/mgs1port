@@ -1,12 +1,17 @@
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
-#include "mts.h"
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "mts/mts.h"
+#include "mts/mts_pad.h"
 #include "font/font.h"
+#include "game/game.h"
+#include "linkvar.h"
+#include "sound/g_sound.h"
 
 // FIXME: it's the same struct as in change.c (in change overlay)
 typedef struct _Unknown
@@ -106,6 +111,8 @@ static Unknown2 dword_800C3218[] =
 
 signed char byte_800C338C[] = {-1, 0, 1, 0, 0, 1, 0, -1};
 signed char byte_800C3394[] = {-1, 0, 1, 0, 0, 1, 0, -1};
+
+#define EXEC_LEVEL GV_ACTOR_MANAGER
 
 static void option_800C339C(Work *work, int index)
 {
@@ -1437,88 +1444,88 @@ static inline void SetGameOptionFlag( Work *work )
 
     if ( work->f924[3] == 0 )
     {
-        GM_SetSound( SD_STEREO, SD_ASYNC ) ;
+        GM_SetSound( 0xFF000006, SD_ASYNC ) ;
     }
     else
     {
-        GM_SetSound( SD_MONORAL, SD_ASYNC ) ;
+        GM_SetSound( 0xFF000005, SD_ASYNC ) ;
     }
 
     if ( work->f924[4] == 1 )
     {
-        GM_Configuration |= GM_CONFIG_UNKNOWN_2000;
+        GM_OptionFlag |= OPTION_UNKNOWN_2000;
     }
     else
     {
-        GM_Configuration &= ~( GM_CONFIG_UNKNOWN_2000 );
+        GM_OptionFlag &= ~( OPTION_UNKNOWN_2000 );
     }
 
     if ( !( work->f2B54 ) )
     {
-        GM_Configuration |= GM_CONFIG_UNKNOWN_2000;
+        GM_OptionFlag |= OPTION_UNKNOWN_2000;
     }
 
     if ( work->f924[3] == 1 )
     {
-        GM_Configuration |= GM_CONFIG_SOUND_MONAURAL;
+        GM_OptionFlag |= OPTION_SOUND_MONO;
     }
     else
     {
-        GM_Configuration &= ~( GM_CONFIG_SOUND_MONAURAL );
+        GM_OptionFlag &= ~( OPTION_SOUND_MONO );
     }
 
     if ( work->f924[1] == 1 )
     {
-        GM_Configuration |= GM_CONFIG_CAPTION_OFF;
+        GM_OptionFlag |= OPTION_CAPTION_OFF;
     }
     else
     {
-        GM_Configuration &= ~( GM_CONFIG_CAPTION_OFF );
+        GM_OptionFlag &= ~( OPTION_CAPTION_OFF );
     }
 
     if ( work->f924[2] == 1 )
     {
-        GM_Configuration |= GM_CONFIG_ENGLISH;
+        GM_OptionFlag |= OPTION_ENGLISH;
     }
     else
     {
-        GM_Configuration &= ~( GM_CONFIG_ENGLISH );
+        GM_OptionFlag &= ~( OPTION_ENGLISH );
     }
 
     switch ( work->f29E8 )
     {
     case 0:
-        GM_Configuration &= ~( GM_CONFIG_SHUKAN_REVERSE | GM_CONFIG_BUTTON_MASK );
+        GM_OptionFlag &= ~( OPTION_SHUKAN_REVERSE | OPTION_BUTTON_MASK );
         if ( work->f2B60 )
         {
-            GM_Configuration |= GM_CONFIG_UNKNOWN_0008;
+            GM_OptionFlag |= OPTION_UNKNOWN_0008;
         }
         break;
     case 1:
-        GM_Configuration &= ~( GM_CONFIG_SHUKAN_REVERSE | GM_CONFIG_BUTTON_MASK );
-        GM_Configuration |= GM_CONFIG_BUTTON_TYPE_B;
+        GM_OptionFlag &= ~( OPTION_SHUKAN_REVERSE | OPTION_BUTTON_MASK );
+        GM_OptionFlag |= OPTION_BUTTON_TYPE_B;
         if ( work->f2B60 )
         {
-            GM_Configuration |= ( GM_CONFIG_UNKNOWN_0008 | GM_CONFIG_BUTTON_TYPE_B );
+            GM_OptionFlag |= ( OPTION_UNKNOWN_0008 | OPTION_BUTTON_TYPE_B );
         }
         break;
     case 2:
-        GM_Configuration &= ~( GM_CONFIG_SHUKAN_REVERSE | GM_CONFIG_BUTTON_MASK );
-        GM_Configuration |= GM_CONFIG_BUTTON_TYPE_C;
+        GM_OptionFlag &= ~( OPTION_SHUKAN_REVERSE | OPTION_BUTTON_MASK );
+        GM_OptionFlag |= OPTION_BUTTON_TYPE_C;
         if ( work->f2B60 )
         {
-            GM_Configuration |= ( GM_CONFIG_UNKNOWN_0008 | GM_CONFIG_BUTTON_TYPE_C );
+            GM_OptionFlag |= ( OPTION_UNKNOWN_0008 | OPTION_BUTTON_TYPE_C );
         }
         break;
     }
 
     if ( work->f29EC == 1 )
     {
-        GM_Configuration |= GM_CONFIG_SHUKAN_REVERSE;
+        GM_OptionFlag |= OPTION_SHUKAN_REVERSE;
     }
     else
     {
-        GM_Configuration &= ~( GM_CONFIG_SHUKAN_REVERSE );
+        GM_OptionFlag &= ~( OPTION_SHUKAN_REVERSE );
     }
 
     work->f920 = 11;
@@ -2278,7 +2285,7 @@ static void Act(Work *work)
     case 11:
         if (++work->f2B58 > 16)
         {
-            GM_Configuration |= GM_CONFIG_UNKNOWN_0010;
+            GM_OptionFlag |= OPTION_UNKNOWN_0010;
             GCL_ExecProc(work->f91C, NULL);
             GV_DestroyActor(&work->actor);
         }
@@ -2723,37 +2730,37 @@ static int GetResources(Work *work, int map)
         work->f924[i] = 0;
     }
 
-    if (GM_Configuration & GM_CONFIG_CAPTION_OFF)
+    if (GM_OptionFlag & OPTION_CAPTION_OFF)
     {
         work->f924[1] = 1;
     }
 
-    if (GM_Configuration & GM_CONFIG_ENGLISH)
+    if (GM_OptionFlag & OPTION_ENGLISH)
     {
         work->f924[2] = 1;
     }
 
-    if (GM_Configuration & GM_CONFIG_UNKNOWN_2000)
+    if (GM_OptionFlag & OPTION_UNKNOWN_2000)
     {
         work->f924[4] = 1;
     }
 
-    if (GM_Configuration & GM_CONFIG_SOUND_MONAURAL)
+    if (GM_OptionFlag & OPTION_SOUND_MONO)
     {
         work->f924[3] = 1;
     }
 
-    if (GM_Configuration & GM_CONFIG_SHUKAN_REVERSE)
+    if (GM_OptionFlag & OPTION_SHUKAN_REVERSE)
     {
         work->f29EC = 1;
     }
 
-    if (GM_Configuration & GM_CONFIG_BUTTON_TYPE_B)
+    if (GM_OptionFlag & OPTION_BUTTON_TYPE_B)
     {
         work->f29E8 = 1;
     }
 
-    if (GM_Configuration & GM_CONFIG_BUTTON_TYPE_C)
+    if (GM_OptionFlag & OPTION_BUTTON_TYPE_C)
     {
         work->f29E8 = 2;
     }
@@ -2786,11 +2793,11 @@ static int GetResources(Work *work, int map)
     GM_PadVibration = 0;
     GM_PadVibration2 = 0;
 
-    GM_Configuration &= ~GM_CONFIG_UNKNOWN_2000;
+    GM_OptionFlag &= ~OPTION_UNKNOWN_2000;
 
     work->f2B58 = 0;
 
-    if (GM_Configuration & GM_CONFIG_UNKNOWN_0008)
+    if (GM_OptionFlag & OPTION_UNKNOWN_0008)
     {
         work->f2B60 = 1;
     }
@@ -2808,7 +2815,7 @@ void *NewOption(int name, int where)
 
     GM_GameStatus |= STATE_ALL_OFF;
 
-    work = GV_NewActor(GV_ACTOR_MANAGER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "opt.c");

@@ -1,12 +1,9 @@
 #include "libfs.h"
 
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-
-#include "mgstype.h"
-#include "libgv.h"
-#include "mts.h"        // for mts_wait_vbl
+#include "common.h"
+#include "libgv/libgv.h"
+#include "mts/mts.h"
 
 typedef struct _FS_MOVIE_INFO
 {

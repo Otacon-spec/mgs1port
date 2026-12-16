@@ -1,21 +1,27 @@
 #include "weapon.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
 #include "game/vibrate.h"
+#include "linkvar.h"
 #include "bullet/amissile.h"
+#include "sound/g_sound.h"
 
 extern int amissile_alive_8009F490;
+extern GM_SnakeCameraWork GM_SnakeCamera;
 extern TARGET *target_800BDF00;
 extern int dword_800AB8A4;
 
 /*---------------------------------------------------------------------------*/
 // Anti-Air Missile (Stinger)
+
+#define EXEC_LEVEL      GV_ACTOR_AFTER
 
 #define STINGER_MODEL   GV_StrCode("stinger")
 
@@ -74,11 +80,11 @@ static void Act(Work *work)
     {
         if (work->time >= 27)
         {
-            GM_SnakeCamera.subject_rotate.vx += (30 - work->time) * -36;
+            GM_SnakeCamera.rotate2.vx += (30 - work->time) * -36;
         }
         else if (work->time > 14)
         {
-            GM_SnakeCamera.subject_rotate.vx += (work->time - 12) * -12;
+            GM_SnakeCamera.rotate2.vx += (work->time - 12) * -12;
         }
 
         work->time--;
@@ -161,7 +167,7 @@ void *NewAAM(CONTROL *root_ctrl, OBJECT *root_obj, int unit, u_long *flags, int 
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_AFTER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "aam.c");

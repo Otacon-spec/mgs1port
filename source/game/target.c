@@ -1,9 +1,13 @@
-#include <stdio.h>
-#include <stdlib.h>
+#include "target.h"
+
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
+
+#include "common.h"
+#include "libgv/libgv.h"
 #include "game.h"
+#include "linkvar.h"
 
 // Instead of dynamically allocating TARGETs,
 // the game uses the big TARGET array GM_TargetDatas.
@@ -56,13 +60,10 @@
 //   - [Target1, Target2, Target5, FREE, FREE, FREE, FREE...]
 //     GM_TargetCount = 3, GM_StaleTargetCount = 0
 //
+extern TARGET GM_TargetDatas[TARGET_MAX];
 
-#define TARGET_MAX 64
-
-static TARGET GM_TargetDatas[ TARGET_MAX ];
-
-static int SECTION(".sbss") GM_TargetCount;
-static int SECTION(".sbss") GM_StaleTargetCount;
+STATIC int SECTION(".sbss") GM_TargetCount;
+STATIC int SECTION(".sbss") GM_StaleTargetCount;
 
 static inline int Conflict(int center1, int size1, int center2, int size2)
 {
@@ -519,7 +520,7 @@ void GM_SetPowerTarget(TARGET *target, int p_mode, int a_mode, int vital, int fa
     target->weapon = WP_None;
 }
 
-void GM_SetC4Target(TARGET *target, MATRIX *body)
+void GM_TargetBody(TARGET *target, MATRIX *body)
 {
     target->body = body;
 }
@@ -546,16 +547,16 @@ static int OnlineTarget(SVECTOR *from, SVECTOR *to, TARGET *def, SVECTOR *hit)
 
     f0 = from->vx;
     if ((df = to->vx - f0) == 0) goto cutx_failed;
-    cx = def->center.vx; sx = def->size.vx;
-    if (cx < f0)
-    {
-        cx += sx;
-        if (cx > f0) cx = f0;
-    }
-    else
-    {
-        cx -= sx;
-        if (cx < f0) cx = f0;
+    cx = def->center.vx; sx = def->size.vx;    
+    if (cx < f0)                                                                
+    {                                                                                                          
+        cx += sx;                                                                 
+        if (cx > f0) cx = f0;                                                                                                                                                                         
+    }                                                                                                          
+    else                                                                                                       
+    {                                                                                                          
+        cx -= sx;                                                                 
+        if (cx < f0) cx = f0;                                                                                                                                                              
     }
     c1 = from->vy + (to->vy - from->vy) * (cx - f0) / df;
     if (c1 < def->center.vy - def->size.vy ||
@@ -570,16 +571,16 @@ static int OnlineTarget(SVECTOR *from, SVECTOR *to, TARGET *def, SVECTOR *hit)
 cutx_failed:
     f0 = from->vy;
     if ((df = to->vy - f0) == 0) goto cuty_failed;
-    cy = def->center.vy; sy = def->size.vy;
-    if (cy < f0)
-    {
-        cy += sy;
-        if (cy > f0) cy = f0;
-    }
-    else
-    {
-        cy -= sy;
-        if (cy < f0) cy = f0;
+    cy = def->center.vy; sy = def->size.vy;    
+    if (cy < f0)                                                                
+    {                                                                                                          
+        cy += sy;                                                                 
+        if (cy > f0) cy = f0;                                                                                                                                                                         
+    }                                                                                                          
+    else                                                                                                       
+    {                                                                                                          
+        cy -= sy;                                                                 
+        if (cy < f0) cy = f0;                                                                                                                                                              
     }
     c1 = from->vz + (to->vz - from->vz) * (cy - f0) / df;
     if (c1 < def->center.vz - def->size.vz ||
@@ -595,15 +596,15 @@ cuty_failed:
     f0 = from->vz;
     if ((df = to->vz - f0) == 0) goto cutz_failed;
     cz = def->center.vz; sz = def->size.vz;
-    if (cz < f0)
-    {
-        cz += sz;
-        if (cz > f0) cz = f0;
-    }
-    else
-    {
-        cz -= sz;
-        if (cz < f0) cz = f0;
+    if (cz < f0)                                                                
+    {                                                                                                          
+        cz += sz;                                                                 
+        if (cz > f0) cz = f0;                                                                                                                                                                         
+    }                                                                                                          
+    else                                                                                                       
+    {                                                                                                          
+        cz -= sz;                                                                 
+        if (cz < f0) cz = f0;                                                                                                                                                              
     }
     c1 = from->vx + (to->vx - from->vx) * (cz - f0) / df;
     if (c1 < def->center.vx - def->size.vx ||

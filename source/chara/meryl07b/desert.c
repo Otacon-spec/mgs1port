@@ -1,11 +1,5 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
 #include "anime/animconv/anime.h"
+#include "game/game.h"
 #include "okajima/bullet.h"
 
 /*---------------------------------------------------------------------------*/
@@ -27,7 +21,7 @@ typedef struct _Work {
 } Work;
 
 static SVECTOR desert_pos = {20, -370, 60};
-u_short desert_damage = 96; // also set by s07b meryl07b.c (script option 'x', per difficulty)
+u_short desert_damage = 96;
 
 /*---------------------------------------------------------------------------*/
 

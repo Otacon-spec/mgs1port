@@ -1,5 +1,5 @@
-#include "game.h"
-#include "libgcl.h"
+#include "game/game.h"
+#include "libgcl/libgcl.h"
 #include "menu/radio.h"
 
 void *NewLoadData(int name, int where)

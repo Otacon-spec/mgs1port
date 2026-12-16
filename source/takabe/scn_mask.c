@@ -1,16 +1,17 @@
 #include "scn_mask.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "libgv.h"
-#include "libdg.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
 #include "equip/equip.h"
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL      GV_ACTOR_ASSIST
 
 #define SCANLINE_NUM    (FRAME_HEIGHT/2)
 
@@ -137,7 +138,7 @@ void *NewNightVisionScreen(int mode)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_ASSIST, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "scn_mask.c");

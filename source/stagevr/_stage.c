@@ -109,7 +109,7 @@ CHARA _StageCharacterEntries[] = {
     { 0x6a4c, NULL },   //  CHARA_BLOOD_POOL2,  /* chara 血溜り２ */
     { 0x9093, NULL },   //  CHARA_BLUR,         /* chara ブラー */
     { 0xf74b, NULL },   //  CHARA_BOXALL,       /* chara 全部箱 */
-    { 0x32fc, NULL },   //  CHARA_BREAK_OBJECT, /* chara 破壊オブジェクト */
+    { 0x32fc, NULL },   //  CHARA_BREAK_OBJECT,
     { 0x6471, NULL },   //  CHARA_BUTTONCHECK,  /* chara ボタンチェッカー */
     { 0x1a02, NULL },   //  CHARA_BUBBLE,       /* chara 泡 */
     { 0x93b6, NULL },   //  CHARA_B_SELECT,
@@ -118,8 +118,8 @@ CHARA _StageCharacterEntries[] = {
     { 0x56cc, NULL },   //  CHARA_CAMERA2,      /* chara カメラ２ */
     { 0xa9c5, NULL },   //  CHARA_CAMERAGUN,    /* chara カメラ付随ガン */
     { 0x7bc2, NULL },   //  CHARA_CAMERASHAKE,  /* chara カメラ揺らし */
-    { 0xb99f, NULL },   //  CHARA_CAPE,         /* chara マント */
-    { 0x51c6, NULL },   //  CHARA_CAT_IN,       /* chara カットインカメラ */
+    { 0xb99f, NULL },   //  CHARA_CAPE,
+    { 0x51c6, NULL },   //  CHARA_CAT_IN,
     { 0xf722, NULL },   //  CHARA_CDCHANGE,     /* chara ＣＤ交換 */
     { 0x43a0, NULL },   //  CHARA_CENSOR,       /* chara 赤外線センサー */
     { 0x788d, NULL },   //  CHARA_CHAIR,        /* chara 椅子 */
@@ -159,7 +159,7 @@ CHARA _StageCharacterEntries[] = {
     { 0xb789, NULL },   //  CHARA_ENDINGROLL,   /* chara エンディングロール */
     { 0x3f9a, NULL },   //  CHARA_ENV_SOUND,    /* chara 環境音 */
     { 0x76fe, NULL },   //  CHARA_ENV_TEST,     /* chara 環境マッピングテスト */
-    { 0xa12e, NULL },   //  CHARA_FADEIO,       /* chara フェードイン・アウト */
+    { 0xa12e, NULL },   //  CHARA_FADEIO,       /* chara 白黒フェド */
     { 0xc73e, NULL },   //  CHARA_FALLSPLASH,   /* chara 滝しぶき */
     { 0x5d64, NULL },   //  CHARA_FEWDAMAGE,
     { 0x118c, NULL },   //  CHARA_FINDTRAP,     /* chara 発見トラップ */
@@ -183,7 +183,7 @@ CHARA _StageCharacterEntries[] = {
     { 0x8767, NULL },   //  CHARA_ITEM,         /* chara アイテム */
     { 0x6a48, NULL },   //  CHARA_JEEPSCROLL,   /* chara ジープスクロール */
     { 0xa27e, NULL },   //  CHARA_JEEPDRUM,     /* chara ジープ戦ドラム */
-    { 0xb757, NULL },   //  CHARA_JIMAKUDISP,   /* chara 字幕表示 */
+    { 0xb757, NULL },   //  CHARA_B757_ED_TELOP,
     { 0x1ef9, NULL },   //  CHARA_JOHNNY,       /* chara ジョニー */
     { 0x81c7, NULL },   //  CHARA_JPEG,         /* chara ＪＰＥＧ */
     { 0x4f02, NULL },   //  CHARA_JPEGCAMERA,   /* chara ＪＰＥＧカメラ */
@@ -207,7 +207,7 @@ CHARA _StageCharacterEntries[] = {
     { 0xe271, NULL },   //  CHARA_MERYL72,
     { 0x4754, NULL },   //  CHARA_MGREX,
     { 0x954b, NULL },   //  CHARA_MG_DEMO1,
-    { 0x1787, NULL },   //  CHARA_MI24HIND,
+    { 0x1787, NULL },   //  CHARA_1787_HIND,
     { 0xb30a, NULL },   //  CHARA_MINENE,
     { 0xc218, NULL },   //  CHARA_MIRROR,
     { 0xa2b5, NULL },   //  CHARA_SAFETY,
@@ -237,9 +237,9 @@ CHARA _StageCharacterEntries[] = {
     { 0xdd95, NULL },   //  CHARA_PANEL2,       /* chara パネル２ */
     { 0x5f02, NULL },   //  CHARA_PAPER,        /* chara 書類 */
     { 0x30ce, NULL },   //  CHARA_PATOLAMP,     /* chara パトランプ */
-    { 0xfdb6, NULL },   //  CHARA_PDA_FDB6,
-    { 0x8fdc, NULL },   //  CHARA_PDA_8FDC,
-    { 0x6414, NULL },   //  CHARA_PDA_6414,
+    { 0xfdb6, NULL },   //  CHARA_FDB6_POCKET,
+    { 0x8fdc, NULL },   //  CHARA_8FDC_POCKET,
+    { 0x6414, NULL },   //  CHARA_6414_POCKET,
     { 0xaa13, NULL },   //  CHARA_AA13,
     { 0xcf00, NULL },   //  CHARA_CF00,
     { 0x10ff, NULL },   //  CHARA_PERAPICT,     /* chara ぺら絵 */
@@ -254,7 +254,7 @@ CHARA _StageCharacterEntries[] = {
     { 0x9c6c, NULL },   //  CHARA_PK_GATE,      /* chara 駐車場ゲート */
     { 0xb47a, NULL },   //  CHARA_PK_JEEP,      /* chara 駐車ジープ */
     { 0x9bc2, NULL },   //  CHARA_PLASMA,       /* chara プラズマ */
-    { 0xfc0b, NULL },   //  CHARA_FLR_SPA,      /* chara 床タイプスパーク */
+    { 0xfc0b, NULL },   //  CHARA_FLR_SPA,
     { 0x3ad2, NULL },   //  CHARA_3AD2,
     { 0xcc89, NULL },   //  CHARA_BG_HEX_P,
     { 0x6d1b, NULL },   //  CHARA_PREOPE,
@@ -297,7 +297,7 @@ CHARA _StageCharacterEntries[] = {
     { 0xa6f5, NULL },   //  CHARA_SNOWSTORM,    /* chara 雪嵐 */
     { 0x901e, NULL },   //  CHARA_SNOWAREA,
     { 0x4efc, NULL },   //  CHARA_SOUNDTEST,    /* chara サウンドテスト */
-    { 0xfaa8, NULL },   //  CHARA_SPECIALMOVIE, /* chara スペシャルムービー */
+    { 0xfaa8, NULL },   //  CHARA_FAA8_MOVIE,
     { 0x73ea, NULL },   //  CHARA_SPHERE,       /* chara 天球 */
     { 0xbee1, NULL },   //  CHARA_SPHERE2,      /* chara 天球２ */
     { 0xd2f6, NULL },   //  CHARA_STAGESELECT,  /* chara ステージセレクト */
@@ -307,7 +307,7 @@ CHARA _StageCharacterEntries[] = {
     { 0x6865, NULL },   //  CHARA_TEXSCROLL,    /* chara テクスチャスクロール */
     { 0x1ad3, NULL },   //  CHARA_TEXTURE,      /* chara テクスチャ */
     { 0xaefb, NULL },   //  CHARA_TOBCNT,
-    { 0xe608, NULL },   //  CHARA_TORTURE,      /* chara 拷問スネーク */
+    { 0xe608, NULL },   //  CHARA_TORTURE,
     { 0xcb3a, NULL },   //  CHARA_TRUCKTRAP,    /* chara トラック移動トラップ */
     { 0x2a21, NULL },   //  CHARA_TR_BED,       /* chara 拷問台 */
     { 0x050c, NULL },   //  CHARA_TR_OCELOT,    /* chara 拷問オセロット */

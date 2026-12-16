@@ -1,10 +1,11 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "put_obj.h"
 
+#include <stdio.h>
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 #include "takabe/thing.h"
 #include "strcode.h"
 
@@ -17,6 +18,8 @@ typedef struct _Work
     int      n_objs;
     DG_OBJS *objs[0];
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 static void Act(Work *work)
 {
@@ -54,7 +57,7 @@ static int GetResources(Work *work, int name, int where)
     DG_OBJS  *createdObjs;
     DG_OBJS **workObjs;
     int       n_models;
-    DG_LITS  *lit;
+    LIT      *lit;
     int       i;
     DG_OBJ   *objsIter2;
     DG_OBJ   *objsIter1;
@@ -125,7 +128,7 @@ void *NewPutObject(int name, int where, int argc, char **argv)
     }
     printf("(put_obj.c) total ojbect : %d \n", n_objs);
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work) + n_objs * sizeof(DG_OBJS *));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work) + n_objs * sizeof(DG_OBJS *));
     if (work != NULL)
     {
         work->name = name;

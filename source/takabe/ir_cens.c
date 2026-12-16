@@ -1,11 +1,12 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "ir_cens.h"
 
+#include "common.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "libgv/libgv.h"
 #include "enemy/enemy.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "takabe/thing.h"
 #include "strcode.h"
 
@@ -42,6 +43,8 @@ typedef struct _Work
 
 unsigned short s02c_dword_800C3714[] = {HASH_KILL, 0xDCFC, 0xE102};
 const SVECTOR  s02c_dword_800E3900 = {0, 512, 1024, 0};
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 void IrCens_800D97E8(POLY_GT4 *poly, DG_TEX *tex, int arg2)
 {
@@ -361,7 +364,7 @@ void IrCensAct_800D9EF8(Work *work)
     GV_AddVec3(&work->fB0, &sp30, &sp20);
     GV_AddVec3(&work->fB8, &sp30, &sp28);
 
-    if (work->fF0 != 0 && GM_Item != IT_Stealth)
+    if (work->fF0 != 0 && GM_CurrentItemId != IT_Stealth)
     {
         if (GM_OnlineTargetCheck(&sp20, &sp28, work->map, &sp18, ENEMY_SIDE))
         {
@@ -370,7 +373,7 @@ void IrCensAct_800D9EF8(Work *work)
 
             if (GM_AlertMode != ALERT_ACTIVE)
             {
-                COM_CallBikkuriSe(&GM_PlayerPosition, 128);
+                s00a_command_800CEC40(&GM_PlayerPosition, 128);
             }
 
             GV_SubVec3(&sp18, &sp20, &sp18);
@@ -400,7 +403,7 @@ void IrCensAct_800D9EF8(Work *work)
 
     IrCens_800D9C7C(work, &sp20, len);
 
-    if (GM_Item == IT_Cigs && work->fF0 != 0)
+    if (GM_CurrentItemId == IT_Cigs && work->fF0 != 0)
     {
         sp40 = s02c_dword_800E3900;
 
@@ -528,7 +531,7 @@ void *NewIrSensor(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, IrCensAct_800D9EF8, IrCensDie_800DA3DC, "ir_cens.c");

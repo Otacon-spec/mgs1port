@@ -1,14 +1,14 @@
 #include "equip.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
 #include "strcode.h"
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL      GV_ACTOR_MANAGER
 
 #define SNAKE_COLOR     MAKE_RGBA(128,160, 96, GPU_CODE_POLY_GT4)
 #define NINJA_COLOR     MAKE_RGBA(128,128,128, GPU_CODE_POLY_GT4)
@@ -345,7 +345,7 @@ void *NewKogaku2(CONTROL *control, OBJECT *parent, int num_parent)
     Work *work;
     DG_OBJS *objs;
 
-    work = GV_NewActor(GV_ACTOR_MANAGER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "kogaku2.c");
@@ -396,7 +396,7 @@ void *NewKogaku3(CONTROL *control, OBJECT *parent, int num_parent)
     long *coord_iter;
     int y;
 
-    work = GV_NewActor(GV_ACTOR_MANAGER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
 
     if (work)
     {
@@ -411,13 +411,13 @@ void *NewKogaku3(CONTROL *control, OBJECT *parent, int num_parent)
         DG_UnShadeObjs(objs);
         DG_SetPos(&objs->objs[0].screen);
 
-        minx = def->lx;
-        miny = def->ly;
-        minz = def->lz;
+        minx = def->min.vx;
+        miny = def->min.vy;
+        minz = def->min.vz;
 
-        maxx = def->ux;
-        maxy = def->uy;
-        maxz = def->uz;
+        maxx = def->max.vx;
+        maxy = def->max.vy;
+        maxz = def->max.vz;
 
         vec_iter = vecs;
 

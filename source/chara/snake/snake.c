@@ -1,15 +1,13 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "common.h"
 
 #ifdef VR_EXE
 #include "chara/snake_vr/sna_init.h"
 #else
 #include "chara/snake/sna_init.h"
 #endif
+
+#include "linkvar.h"
+#include "game/game.h"
 
 #define SEGMENT_ATR ( HZD_SEG_NO_COLLIDE )
 
@@ -66,24 +64,21 @@ void sna_8004E260(SnaInitWork *work, int a2, int interp, int a4)
     }
 }
 
-// extern inline (?)
-int GM_CheckPlayerStatusFlag(int flag) // Status()
+int GM_CheckPlayerStatusFlag(PlayerStatusFlag arg0) // Status()
 {
-    return (GM_PlayerStatus & flag) != 0;
+    return (GM_PlayerStatus & arg0) != 0;
 }
 
-// extern inline (?)
-int GM_SetPlayerStatusFlag(int flag)
+int GM_SetPlayerStatusFlag(PlayerStatusFlag arg0)
 {
-    int new;
+    int temp_v0;
 
-    new = GM_PlayerStatus | flag;
-    GM_PlayerStatus = new;
-    return new;
+    temp_v0 = GM_PlayerStatus | arg0;
+    GM_PlayerStatus = temp_v0;
+    return temp_v0;
 }
 
-// extern inline (?)
-void GM_ClearPlayerStatusFlag(int flag)
+void GM_ClearPlayerStatusFlag(PlayerStatusFlag flag)
 {
     GM_PlayerStatus &= ~flag;
 }
@@ -118,7 +113,7 @@ unsigned int sna_sub_8004E358(SnaInitWork *snake, SnaFlag2 param_2)
 {
     unsigned int result = 0;
 
-    if (GM_FirstPerson != 0)
+    if (GM_UnkFlagBE != 0)
     {
         result = (((unsigned int)snake->field_898_flags2 & param_2) != result);
     }
@@ -129,12 +124,12 @@ unsigned int sna_sub_8004E358(SnaInitWork *snake, SnaFlag2 param_2)
 
 void CheckSnakeDead_8004E384(SnaInitWork *snake)
 {
-    if ((GM_Vitality == 0) || (GM_GameOverTimer != 0))
+    if ((GM_SnakeCurrentHealth == 0) || (GM_GameOverTimer != 0))
     {
         snake->control.skip_flag |= CTRL_SKIP_TRAP;
         GM_SetPlayerStatusFlag(PLAYER_PAD_OFF | PLAYER_MENU_DISABLE);
         sna_set_flags1_8004E2F4(snake, SNA_FLAG1_UNK23);
-        GM_GameStatus |= (STATE_MENU_DISABLE | STATE_PADRELEASE);
+        GM_GameStatus |= (STATE_MENU_OFF | STATE_PADRELEASE);
 
         if (GM_GameOverTimer != -2)
         {
@@ -266,7 +261,7 @@ int sub_8004E5E8(SnaInitWork *work, int flag)
 
     i = -1;
 
-    if ((HZD_GetLevelAtr() & flag) == 0)
+    if ((HZD_GetFloorLevel() & flag) == 0)
     {
         HZD_GetLevelHazard(flr);
 
@@ -429,17 +424,17 @@ void sub_8004EA50(SnaInitWork *work, int param_2)
 
 int sna_8004EAA8( SnaInitWork *work, int stance )
 {
-    if ( stance == STAND )
+    if ( stance == SNA_STANCE_STANDING )
     {
         return work->actpack->still->stand;
     }
 
-    if ( stance == CROUCH )
+    if ( stance == SNA_STANCE_SQUAT )
     {
         return work->actpack->still->squat;
     }
 
-    if ( stance == GROUND )
+    if ( stance == SNA_STANCE_CROUCH )
     {
         return work->actpack->still->crouch;
     }

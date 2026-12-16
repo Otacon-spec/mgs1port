@@ -1,9 +1,10 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "sne_03c.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 
 #include "takabe/fadeio.h"      // for NewFadeInOut
 #include "takabe/cineutil.h"    // for OpenCinemaScreen, etc.
@@ -37,6 +38,10 @@ typedef struct Snake03c2Work
     int    field_24;
     int    procs[4];
 } Snake03c2Work;
+
+#define EXEC_LEVEL GV_ACTOR_USER
+
+extern GM_SnakeCameraWork  GM_SnakeCamera;
 
 void Snake03c1Act_800CD698(Snake03c1Work *work)
 {
@@ -197,7 +202,7 @@ void *NewPrisonSnake(int name, int where)
 {
     Snake03c1Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Snake03c1Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Snake03c1Work));
     if (work == NULL)
     {
         return NULL;
@@ -217,15 +222,20 @@ void *NewPrisonSnake(int name, int where)
 // Snake03c1 ends here, Snake03c2 starts here
 //
 
-static int GetRaise( DG_MDL *mdl )
+int Snake03c2GetRaise_800CDB78(DG_MDL *mdl)
 {
-    int raise;
+    unsigned int flags;
+    int          raise;
 
+    flags = mdl->flags;
     raise = 0;
-    if ( mdl->flag & 0x300 )
+    if (flags & 0x300)
     {
-        raise = ( 4 - ( ( mdl->flag >> 12 ) & 3 ) ) * 250;
-        if ( !( mdl->flag & 0x100 ) ) raise *= -1;
+        raise = (4 - ((flags >> 12) & 3)) * 250;
+        if (!(flags & 0x100))
+        {
+            raise = -raise;
+        }
     }
     return raise;
 }
@@ -248,9 +258,9 @@ int Snake03c2_800CDBC8()
 
     playerBodyObjs->def = GV_GetCache(GV_CacheID(GV_StrCode("snake"), 'k'));
 
-    count = playerBodyObjs->def->n_x_models;
-    mdl = playerBodyObjs->def->models;
-    mdl2 = &playerBodyObjs->def->models[0];
+    count = playerBodyObjs->def->n_models;
+    mdl = playerBodyObjs->def->model;
+    mdl2 = &playerBodyObjs->def->model[0];
     obj = &playerBodyObjs->objs[0];
     for (; count > 0; obj++, mdl2++, mdl++, count--)
     {
@@ -265,7 +275,7 @@ int Snake03c2_800CDBC8()
             obj->extend = &playerBodyObjs->objs[mdl2->extend];
         }
 
-        obj->raise = GetRaise(mdl);
+        obj->raise = Snake03c2GetRaise_800CDB78(mdl);
         obj->n_packs = mdl2->n_faces;
     }
 
@@ -362,7 +372,7 @@ void *NewPrisonSnake2()
 {
     Snake03c2Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Snake03c2Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Snake03c2Work));
     if (work == NULL)
     {
         return NULL;

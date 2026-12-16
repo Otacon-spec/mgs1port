@@ -1,11 +1,15 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "evntmous.h"
 
-#include "okajima/blood.h"      // for NewBlood
+#include "common.h"
+#include "libdg/libdg.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "libhzd/libhzd.h"
+#include "game/game.h"
+#include "linkvar.h"
+#include "okajima/blood.h"
+#include "sound/g_sound.h"
+
 #include "takabe/cinema.h"      // for NewCinemaScreen, NewCinemaScreenClose
 #include "takabe/ripple.h"      // for NewRipple
 
@@ -55,6 +59,7 @@ SVECTOR eventmous_vecs[2] = {{48, 0, 96, 0}, {-48, 0, 96, 0}};
 void   AN_Unknown_800CA320( MATRIX *, int );
 void   NewSplash2_800DB6F0( int, SVECTOR *, int );
 
+#define EXEC_LEVEL      GV_ACTOR_USER
 #define BODY_FLAG       ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_GBOUND | DG_FLAG_SHADE | DG_FLAG_AMBIENT | DG_FLAG_IRTEXTURE | DG_FLAG_ONEPIECE )
 
 void Eventmouse_800C8E88(Work *work, SVECTOR *arg1, int arg2)
@@ -62,7 +67,7 @@ void Eventmouse_800C8E88(Work *work, SVECTOR *arg1, int arg2)
     SVECTOR view;
     SVECTOR rot;
 
-    if ((GM_Vitality == 0) || (GM_GameOverTimer != 0) || (work->f68C != 0))
+    if ((GM_SnakeCurrentHealth == 0) || (GM_GameOverTimer != 0) || (work->f68C != 0))
     {
         return;
     }
@@ -107,21 +112,21 @@ void Eventmouse_800C8E88(Work *work, SVECTOR *arg1, int arg2)
     DG_SetPos2(&work->center, &rot);
     DG_PutVector(&view, &work->eye, 1);
 
-    work->item = GM_Item;
-    work->weapon = GM_Weapon;
+    work->item = GM_CurrentItemId;
+    work->weapon = GM_CurrentWeaponId;
 
-    if ((GM_Item == IT_Scope) || (GM_Item == IT_Camera) ||
-        (GM_Item == IT_NVG) || (GM_Item == IT_ThermG))
+    if ((GM_CurrentItemId == IT_Scope) || (GM_CurrentItemId == IT_Camera) ||
+        (GM_CurrentItemId == IT_NVG) || (GM_CurrentItemId == IT_ThermG))
     {
-        GM_Item = IT_None;
+        GM_CurrentItemId = IT_None;
     }
 
-    if ((GM_Weapon == WP_Rifle) || (GM_Weapon == WP_Stinger))
+    if ((GM_CurrentWeaponId == WP_Rifle) || (GM_CurrentWeaponId == WP_Stinger))
     {
-        GM_Weapon = WP_None;
+        GM_CurrentWeaponId = WP_None;
     }
 
-    GM_GameStatus |= STATE_RADAR_OFF | STATE_MENU_DISABLE | STATE_LIFE_OFF;
+    GM_GameStatus |= STATE_RADAR_OFF | STATE_MENU_OFF | STATE_LIFEBAR_OFF;
     GM_GameStatus |= STATE_PADRELEASE;
 
     work->f690 = NewCinemaScreen(2000000000, 1);
@@ -504,19 +509,19 @@ void EventMouseAct_800C9F14(Work *work)
     {
         work->f68C--;
 
-        DG_MakeCameraMatrix(DG_Chanl(0), &work->eye, &work->center, 320);
+        DG_LookAt(DG_Chanl(0), &work->eye, &work->center, 320);
 
         if (work->f68C == 0)
         {
             if ((work->weapon == WP_Rifle) || (work->weapon == WP_Stinger))
             {
-                GM_Weapon = work->weapon;
+                GM_CurrentWeaponId = work->weapon;
             }
 
             if ((work->item == IT_Scope) || (work->item == IT_Camera) ||
                 (work->item == IT_NVG) || (work->item == IT_ThermG))
             {
-                GM_Item = work->item;
+                GM_CurrentItemId = work->item;
             }
 
             if (work->f690 != 0)
@@ -524,7 +529,7 @@ void EventMouseAct_800C9F14(Work *work)
                 NewCinemaScreenClose(work->f690);
             }
 
-            GM_GameStatus &= ~(STATE_RADAR_OFF | STATE_MENU_DISABLE | STATE_LIFE_OFF);
+            GM_GameStatus &= ~(STATE_RADAR_OFF | STATE_MENU_OFF | STATE_LIFEBAR_OFF);
             GM_GameStatus &= ~STATE_PADRELEASE;
 
             GV_DestroyActor(&work->actor);
@@ -539,7 +544,7 @@ void EventMouseAct_800C9F14(Work *work)
         return;
     }
 
-    if ((work->f208 == 0) && (GM_Item == IT_MineDetector))
+    if ((work->f208 == 0) && (GM_CurrentItemId == IT_MineDetector))
     {
         GM_ConfigControlAttribute(control, RADAR_VISIBLE);
     }
@@ -627,7 +632,7 @@ void EventMouseDie_800CA2C4(Work *work)
     GM_FreeControl(&work->control);
     GM_FreeObject(&work->body);
     GM_FreeTarget(work->target);
-    GM_ResetHomingTarget(work->hom);
+    GM_FreeHomingTarget(work->hom);
     GM_FreePrim(work->prim);
 
     if (work->f690 != NULL)
@@ -635,7 +640,7 @@ void EventMouseDie_800CA2C4(Work *work)
         NewCinemaScreenClose(work->f690);
     }
 
-    GM_GameStatus &= ~(STATE_RADAR_OFF | STATE_MENU_DISABLE | STATE_LIFE_OFF);
+    GM_GameStatus &= ~(STATE_RADAR_OFF | STATE_MENU_OFF | STATE_LIFEBAR_OFF);
     GM_GameStatus &= ~STATE_PADRELEASE;
 }
 
@@ -714,7 +719,7 @@ int EventMouseGetResources_800CA370(Work *work, HZD_PTP *points, short n_points,
         control->r_sphere = -2;
     }
 
-    work->hom = GM_SetHomingTarget(&work->hom_mtx, control);
+    work->hom = GM_AllocHomingTarget(&work->hom_mtx, control);
     work->hom->flag = TRUE;
 
     prim = GM_MakePrim(DG_PRIM_POLY_FT4, 1, work->prim_vecs, NULL);
@@ -754,7 +759,7 @@ void *NewEventmouse_800CA6F4(HZD_PTP *points, short n_points, int arg2, int arg3
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, EventMouseAct_800C9F14, EventMouseDie_800CA2C4, "evntmous.c");

@@ -1,8 +1,5 @@
 #include "libgv.h"
-
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
 
 const char *GV_DebugMes = "none";
 

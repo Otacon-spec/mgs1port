@@ -1,13 +1,17 @@
-#include "meryl72.h"
-
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
 
-extern int KORE_GuestFlag;
+#include "meryl72.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "libhzd/libhzd.h"
+
+extern unsigned short GM_WeaponTypes[];
+extern unsigned short GM_ItemTypes[];
+
+int SECTION(".bss") meryl72_800D5300;
+int SECTION(".bss") meryl72_800D5304;
+
+extern SVECTOR meryl72_800D52F8;
 
 #define TH1_PHASE0 0
 #define TH1_PHASE1 1
@@ -287,12 +291,12 @@ void s07c_meryl72_unk2_800CF2A4(Meryl72Work *work)
 
     if (work->count3 == 0)
     {
-        KORE_GuestFlag = 1;
+        meryl72_800D5300 = 1;
     }
 
-    if (work->count3 == 2 && KORE_GuestFlag & 0x2)
+    if (work->count3 == 2 && meryl72_800D5300 & 0x2)
     {
-        KORE_GuestFlag &= ~0x2;
+        meryl72_800D5300 &= ~0x2;
         work->think3 = 7;
         work->count3 = 0;
         return;
@@ -308,7 +312,7 @@ void s07c_meryl72_unk2_800CF2A4(Meryl72Work *work)
         }
     }
 
-    if (work->count3 >= 5 && (work->count3 > 1500 || !(KORE_GuestFlag & 0x1)))
+    if (work->count3 >= 5 && (work->count3 > 1500 || !(meryl72_800D5300 & 0x1)))
     {
         work->think3 = 9;
         work->count3 = 0;
@@ -419,7 +423,7 @@ void s07c_meryl72_unk2_800CF568(Meryl72Work* work)
         work->count3 = 0;
         work->fC04 = 0;
 
-        GM_GameStatus &= ~(STATE_PADRELEASE | STATE_PAUSE_ONLY | STATE_CUT_IN);
+        GM_GameStatus &= ~(STATE_PADRELEASE | STATE_PAUSE_ONLY | GAME_FLAG_BIT_07);
         s07c_meryl72_unk2_800CECEC(work, 1);
     }
     else
@@ -450,7 +454,7 @@ void s07c_meryl72_unk2_800CF67C(Meryl72Work *work)
     {
         if (GM_StreamStatus() == -1)
         {
-            if (GM_GameOverTimer == 0 && GM_Vitality > 0)
+            if (GM_GameOverTimer == 0 && GM_SnakeCurrentHealth > 0)
             {
                 GM_VoxStream(work->voices[work->fC0C + 7], 0);
             }
@@ -520,7 +524,7 @@ void s07c_meryl72_unk2_800CF824(Meryl72Work *work)
     {
         if (s07c_meryl72_unk2_800CECB4(&GM_PlayerPosition))
         {
-            if (GM_StreamStatus() == -1 && GM_GameOverTimer == 0 && GM_Vitality > 0)
+            if (GM_StreamStatus() == -1 && GM_GameOverTimer == 0 && GM_SnakeCurrentHealth > 0)
             {
                 GM_VoxStream(work->voices[18], 0);
             }
@@ -731,22 +735,22 @@ void s07c_meryl72_unk2_800CFD80(Meryl72Work *work)
         work->think3 = 0;
 
         // Unequip item if it changes camera
-        if (GM_ItemTypes[GM_Item + 1] & 0x2)
+        if (GM_ItemTypes[GM_CurrentItemId + 1] & 0x2)
         {
-            GM_Item = IT_None;
+            GM_CurrentItemId = IT_None;
         }
 
         // Unequip weapon if it changes camera
-        if (GM_WeaponTypes[GM_Weapon + 1] & 0x200)
+        if (GM_WeaponTypes[GM_CurrentWeaponId + 1] & 0x200)
         {
-            GM_Weapon = WP_None;
+            GM_CurrentWeaponId = WP_None;
         }
 
         work->fC38 = 0;
         work->count3 = 0;
         work->fC04 = 0;
 
-        GM_GameStatus |= STATE_PADRELEASE | STATE_PAUSE_ONLY | STATE_CUT_IN;
+        GM_GameStatus |= STATE_PADRELEASE | STATE_PAUSE_ONLY | GAME_FLAG_BIT_07;
         s07c_meryl72_unk2_800CECEC(work, 0);
     }
 }
@@ -777,29 +781,29 @@ void s07c_meryl72_unk2_800CFF64(Meryl72Work *work)
 {
     switch (work->think3)
     {
-    case 6:
-        s07c_meryl72_unk2_800CF060(work);
-        break;
+        case 6:
+            s07c_meryl72_unk2_800CF060(work);
+            break;
 
-    case 2:
-        s07c_meryl72_unk2_800CFB14(work);
-        break;
+        case 2:
+            s07c_meryl72_unk2_800CFB14(work);
+            break;
 
-    case 3:
-        s07c_meryl72_unk2_800CFD0C(work);
-        break;
+        case 3:
+            s07c_meryl72_unk2_800CFD0C(work);
+            break;
 
-    case 7:
-        s07c_meryl72_unk2_800CF144(work);
-        break;
+        case 7:
+            s07c_meryl72_unk2_800CF144(work);
+            break;
 
-    case 8:
-        s07c_meryl72_unk2_800CF2A4(work);
-        break;
+        case 8:
+            s07c_meryl72_unk2_800CF2A4(work);
+            break;
 
-    case 9:
-        s07c_meryl72_unk2_800CF3AC(work);
-        break;
+        case 9:
+            s07c_meryl72_unk2_800CF3AC(work);
+            break;
     }
 }
 
@@ -886,4 +890,14 @@ void Meryl9Think_800D0154(Meryl72Work *work)
     }
 
     work->fC38++;
+}
+
+void s07c_meryl72_unk2_800D0220(void)
+{
+    meryl72_800D52F8 = DG_ZeroVector;
+    meryl72_800D5300 = 0;
+}
+
+void s07c_meryl72_unk2_800D025C(void)
+{
 }

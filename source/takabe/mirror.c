@@ -1,12 +1,12 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "mirror.h"
 
+#include "common.h"
 #include "strcode.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
 #include "equip/equip.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "takabe/thing.h"
 
 typedef struct _MirrorEntry
@@ -44,10 +44,15 @@ typedef struct _Work
     GV_ACT      *kogaku;
 } Work;
 
+extern int      GM_N_WhereList;
+extern CONTROL *GM_WhereList[96];
+
 void     Mirror_800E08F0(Work *work, int name);
 void     Mirror_800E0A88(MirrorEntry *entry);
 DG_DEF * Mirror_800E0AD8(DG_DEF *def, int arg1);
 void     Mirror_800E0BDC(DG_OBJS *objs);
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 void MirrorAct_800DFDDC(Work *work)
 {
@@ -152,7 +157,7 @@ void MirrorAct_800DFDDC(Work *work)
     {
         if (entry->name == SNAKE_NAME)
         {
-            if (GM_Item == IT_Stealth)
+            if (GM_CurrentItemId == IT_Stealth)
             {
                 if (!(work->snake_flags & 0x1))
                 {
@@ -169,7 +174,7 @@ void MirrorAct_800DFDDC(Work *work)
 
             prev_flags = work->snake_flags;
 
-            if (GM_Item == IT_BodyArmor)
+            if (GM_CurrentItemId == IT_BodyArmor)
             {
                 work->snake_flags |= 0x4;
             }
@@ -178,7 +183,7 @@ void MirrorAct_800DFDDC(Work *work)
                 work->snake_flags &= ~0x4;
             }
 
-            if (GM_Item == IT_Bandana)
+            if (GM_CurrentItemId == IT_Bandana)
             {
                 work->snake_flags |= 0x8;
             }
@@ -221,8 +226,8 @@ void MirrorAct_800DFDDC(Work *work)
         {
             object--;
 
-            mdl = &object->objs.def->models[0];
-            mdl->flag = object->flags;
+            mdl = &object->objs.def->model[0];
+            mdl->flags = object->flags;
 
             DG_FreeObjPacket(&object->obj, 0);
             DG_FreeObjPacket(&object->obj, 1);
@@ -246,8 +251,8 @@ void MirrorAct_800DFDDC(Work *work)
         if ((objs->n_models == 1) && ((objs->group_id & work->map) != 0))
         {
             object->objs = *objs;
-            object->flags = objs->def->models[0].flag;
-            objs->def->models[0].flag |= 0x400;
+            object->flags = objs->def->model[0].flags;
+            objs->def->model[0].flags |= 0x400;
 
             obj = &object->obj;
             *obj = objs->objs[0];
@@ -356,8 +361,8 @@ void MirrorDie_800E0670(Work *work)
         {
             object--;
 
-            mdl = &object->objs.def->models[0];
-            mdl->flag = object->flags;
+            mdl = &object->objs.def->model[0];
+            mdl->flags = object->flags;
 
             DG_FreeObjPacket(&object->obj, 0);
             DG_FreeObjPacket(&object->obj, 1);
@@ -389,7 +394,7 @@ void *NewMirror(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, MirrorAct_800DFDDC, MirrorDie_800E0670, "mirror.c");
@@ -473,18 +478,18 @@ DG_DEF * Mirror_800E0AD8(DG_DEF *def, int arg1)
     DG_MDL *src;
     DG_MDL *dst;
 
-    n_models = def->n_x_models;
+    n_models = def->n_models;
 
     copy = GV_Malloc(sizeof(DG_DEF) + n_models * sizeof(DG_MDL));
     memcpy(copy, def, sizeof(DG_DEF));
 
-    src = def->models;
-    dst = copy->models;
+    src = def->model;
+    dst = copy->model;
 
     for (; n_models > 0; n_models--)
     {
         memcpy(dst, src, sizeof(DG_MDL));
-        dst->flag |= 0x400;
+        dst->flags |= 0x400;
 
         src++;
         dst++;

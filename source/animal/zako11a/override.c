@@ -1,16 +1,9 @@
 #include "zako.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
 /*---------------------------------------------------------------------------*/
 
-extern void AN_Sleep( SVECTOR *pos );
-extern void AN_Unknown_800C3B7C( MATRIX *world ); // TODO: test
+void AN_Sleep( SVECTOR *pos );
+void AN_Unknown_800C3B7C( MATRIX *world ); // TODO: test
 
 /*---------------------------------------------------------------------------*/
 
@@ -18,7 +11,7 @@ static SVECTOR BreathPos = {0, -700, 900};
 
 /*---------------------------------------------------------------------------*/
 
-void ActOverScoutR( Work *work, int time )
+void s11a_800CD198( Work *work, int time )
 {
     if ( time == 0 ) SetAction2( work, 9, 4, 0x3FE );
 
@@ -36,7 +29,7 @@ void ActOverScoutR( Work *work, int time )
     }
 }
 
-void ActOverScoutL( Work *work, int time )
+void s11a_800CD264( Work *work, int time )
 {
     if ( time == 0 ) SetAction2( work, 10, 4, 0x3FE );
 
@@ -54,7 +47,7 @@ void ActOverScoutL( Work *work, int time )
     }
 }
 
-void ActOverScoutD( Work *work, int time )
+void s11a_800CD330( Work *work, int time )
 {
     work->vision.length = 3000;
 
@@ -62,7 +55,7 @@ void ActOverScoutD( Work *work, int time )
     if ( !( work->pad.press & 0x4 ) ) UnsetMode( work );
 }
 
-void ActOverScoutU( Work *work, int time )
+void s11a_800CD3C8( Work *work, int time )
 {
     work->vision.length = 3000;
 
@@ -70,7 +63,7 @@ void ActOverScoutU( Work *work, int time )
     if ( !( work->pad.press & 0x2000 ) ) UnsetMode( work );
 }
 
-void ActOverKushami( Work *work, int time )
+void s11a_800CD460( Work *work, int time )
 {
     work->vision.length = 0;
 
@@ -87,7 +80,7 @@ void ActOverKushami( Work *work, int time )
     }
 }
 
-void ActOverAkubi( Work *work, int time )
+void s11a_800CD514( Work *work, int time )
 {
     work->vision.length = 0;
 
@@ -101,7 +94,7 @@ void ActOverAkubi( Work *work, int time )
     }
 }
 
-void ActOverKatakori( Work *work, int time )
+void s11a_800CD5DC( Work *work, int time )
 {
     if ( time == 0 ) SetAction2( work, 23, 4, 0x3FE );
 
@@ -112,7 +105,7 @@ void ActOverKatakori( Work *work, int time )
     }
 }
 
-void ActOverSenobi( Work *work, int time )
+void s11a_800CD680( Work *work, int time )
 {
     work->vision.length = 0;
 
@@ -126,7 +119,7 @@ void ActOverSenobi( Work *work, int time )
     }
 }
 
-void ActOverInemuri( Work *work, int time )
+void s11a_800CD748( Work *work, int time )
 {
     SVECTOR pos;
 
@@ -157,7 +150,7 @@ void ActOverInemuri( Work *work, int time )
 
         if ( work->pad.press & 0x1000 )
         {
-            SetMode( work, ActWakeup );
+            SetMode( work, s11a_800CB964 );
             UnsetMode( work );
             return;
         }
@@ -169,7 +162,7 @@ void ActOverInemuri( Work *work, int time )
     }
 }
 
-static void PutBreath( Work *work ) 
+static void s11a_800CD920( Work *work ) 
 {
     MATRIX world;
 
@@ -196,13 +189,13 @@ void s11a_800CD960( Work *work, int time )
              cont == 60 )
         {
             GM_SeSet( &work->control.mov, SE_WET_STEP );
-            PutBreath( work );
+            s11a_800CD920( work );
         }
     }
     else if ( time > 30 && ( time & 0x1 ) )
     {
         GM_SeSet( &work->control.mov, SE_WET_STEP );
-        if ( time > 45 ) PutBreath( work );
+        if ( time > 45 ) s11a_800CD920( work );
     }
 
     if ( !( work->pad.press & 0x800000 ) ) UnsetMode( work );
@@ -222,7 +215,7 @@ void s11a_800CDAA8( Work *work, int time )
          time == 186 )
     {
         GM_SeSet( &work->control.mov, SE_WET_STEP );
-        PutBreath( work );
+        s11a_800CD920( work );
     }
 
     if ( ( time > 186 && work->body.time2 != 0 ) || !( work->pad.press & 0x1000000 ) )

@@ -1,9 +1,9 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "envmap3.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
 
 typedef struct _Envmap3Work
 {
@@ -23,6 +23,8 @@ typedef struct _Envmap3Scratch
 } Envmap3Scratch;
 
 MATRIX envmap3_scale = {{{63, 0, 0}, {0, 63, 0}, {0, 0, 63}}, {0, 0, 0}};
+
+#define EXEC_LEVEL GV_ACTOR_DAEMON
 
 // clang-format off
 #define gte_read_normal(x, y, z) __asm__ volatile (             \
@@ -46,8 +48,8 @@ void Envmap3_800C9F14(DG_MDL *mdl)
     offy = scratch->y;
     uv = scratch->uv;
 
-    normals = mdl->norms;
-    n_normals = mdl->n_norms;
+    normals = mdl->normals;
+    n_normals = mdl->n_normals;
 
     gte_ldv3c(normals);
     gte_rtv0_b();
@@ -249,7 +251,7 @@ void Envmap3Die_800CA384(Envmap3Work *work)
     Envmap3_800CA24C(work);
 }
 
-void *NewEnvironmentMap(OBJECT *object, unsigned int name)
+void *NewEnvmap3_800CA3A4(OBJECT *object, unsigned int name)
 {
     Envmap3Work *work;
     DG_OBJS     *objs;
@@ -261,7 +263,7 @@ void *NewEnvironmentMap(OBJECT *object, unsigned int name)
     DG_OBJ      *iter;
     int          n_packs;
 
-    work = GV_NewActor(GV_ACTOR_DAEMON, sizeof(Envmap3Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Envmap3Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Envmap3Act_800CA2B4, Envmap3Die_800CA384, "envmap3.c");
@@ -289,7 +291,7 @@ void *NewEnvironmentMap(OBJECT *object, unsigned int name)
                         continue;
                     }
 
-                    if (!(obj->model->flag & DG_MODEL_TRANS))
+                    if (!(obj->model->flags & DG_MODEL_TRANS))
                     {
                         color = 0x3C808080;
                     }

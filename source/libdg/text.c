@@ -1,11 +1,8 @@
 #include "libdg.h"
-
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
+#include "common.h"
 
 /*** bss ***/
-DG_TEX TexSets[ DG_MAX_TEXTURES ];
+extern DG_TEX TexSets[DG_MAX_TEXTURES];
 
 /*** data ***/
 STATIC DG_TEX DG_NullTexture = {};
@@ -260,7 +257,7 @@ void DG_ClearResidentTexture( void )
 /**
  * @brief Saves all texture cache entries to the resident texture cache.
  */
-void DG_SaveResidentTexture( void )
+void DG_SaveResidentTextureCache( void )
 {
     DG_TEX *tex;
     int     size;
@@ -298,7 +295,7 @@ void DG_SaveResidentTexture( void )
 /**
  * @brief Loads all resident texture cache entries into the main texture cache.
  */
-void DG_ResetResidentTexture( void )
+void DG_LoadResidentTextureCache( void )
 {
     DG_TEX *tex;
     int     i;

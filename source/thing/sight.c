@@ -1,16 +1,20 @@
 #include "sight.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libdg/libdg.h"
+#include "libgv/libgv.h"
+#include "game/game.h"
 #include "menu/menuman.h"
+#include "linkvar.h"
 #include "strcode.h"
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_AFTER2
 
 typedef struct SightPrimOffsetIndices
 {
@@ -39,7 +43,7 @@ typedef struct SightPrimBufInfo_0x14
     char field_2[2];
 } SightPrimBufInfo_0x14;
 
-// TODO: this is describing the same data as DG_SGT
+// TODO: this is describing the same data as SgtFile
 // Contains the information necessary to obtain and animate the primitives for a certain aspect of the HUD.
 typedef struct SightPrimitiveBufferInfo
 {
@@ -712,7 +716,7 @@ void *NewSight(int hashedFileName0, int hashedFileName1,
         return (void *)work;
     }
 
-    work = GV_NewActor(GV_ACTOR_AFTER2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor((GV_ACT *)work, Act, Die, "sight.c");
@@ -740,7 +744,7 @@ void *NewSight_80071DC8(int hashedFileName, short *xyOffsetBuffer)
         return (void *)work;
     }
 
-    work = GV_NewActor(GV_ACTOR_AFTER2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor((GV_ACT *)work, Act, Die, "sight.c");
@@ -771,7 +775,7 @@ void *NewSightFast(int hashedFileName0, int hashedFileName1,
         return (void *)work;
     }
 
-    work = GV_NewActor(GV_ACTOR_AFTER2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor((GV_ACT *)work, Act, Die, "sight.c");
@@ -802,7 +806,7 @@ void *NewSight_80071F98(int hashedFileName, short *xyOffsetBuffer)
     dword_8009F600++;
     dword_8009F604 = hashedFileName;
 
-    work = GV_NewActor(GV_ACTOR_AFTER2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor((GV_ACT *)work, Act, Die, "sight.c");

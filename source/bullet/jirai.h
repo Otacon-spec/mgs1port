@@ -5,9 +5,9 @@
 #include <libgte.h>
 #include <libgpu.h>
 
-#include "libgv.h"      // for GV_ACT
-#include "libhzd.h"     // for HZD_FLR
-#include "game.h"       // for CONTROL, OBJECT_NO_ROTS
+#include "libgv/libgv.h"
+#include "libhzd/libhzd.h"
+#include "game/game.h"
 
 // Claymore (armed)
 

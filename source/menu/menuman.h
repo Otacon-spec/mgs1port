@@ -4,7 +4,7 @@
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "libgv.h"
+#include "libgv/libgv.h"
 #include "font/font.h"
 #include "face.h"
 #include "memcard/memcard.h"
@@ -19,9 +19,20 @@ typedef struct
 
 typedef struct RadioMemory
 {
-    short freq;
-    char  name[ 18 ];
+    short frequency;
+    char  name[18];
 } RadioMemory;
+
+typedef struct radio_table_entry
+{
+    int field_0_contactFrequency;
+    int field_4_radioTableCode;
+} radio_table_entry;
+
+typedef struct radio_table
+{
+    radio_table_entry field_0_entries[8];
+} radio_table;
 
 #define RADIO_MEMORY_COUNT     16
 
@@ -131,7 +142,7 @@ typedef struct PANEL_CONF
     PANEL_CONF_update field_18_pFnUpdate;
 } PANEL_CONF;
 
-typedef void (*TMenuSaveModeDataUnknownFn1)(char *, MEMCARD *, int, int);
+typedef void (*TMenuSaveModeDataUnknownFn1)(char *, struct MEM_CARD *, int, int);
 typedef void (*TMenuSaveModeDataUnknownFn2)(char *, char *);
 typedef void (*TMenuSaveModeDataUnknownFn3)(char *);
 
@@ -307,7 +318,7 @@ typedef struct _MenuWork
     TMenuUpdateFn          field_2C_modules[ MENU_MODULE_MAX ];
 //    int                    field_48;
     DR_ENV                 field_4C_drawEnv[ 2 ];
-    RADAR_T                radar;
+    RADAR_T                field_CC_radar_data;
     Menu_Inventory         field_1DC_menu_item;
     Menu_Inventory         field_1F0_menu_weapon;
     MenuMan_MenuBars       field_204_bars;
@@ -317,6 +328,23 @@ typedef struct _MenuWork
     menu_chara_struct     *field_218;
     int                    field_21C;
 } MenuWork;
+
+// here or jimctl.h?
+typedef struct UnkJimakuStruct // @ 800BDA70
+{
+    char field_0_active; // if true, display on screen and count down timer
+    char field_1_type; // 0, 1, 2? - 1: pause
+    short field_2_timer; // how many frames to be active
+    short field_4_x; // location on screen
+    short field_6_y;
+    short field_8_w;
+    short field_A_h;
+    KCB field_C_font;
+    char *field_38_str; // the string to display
+    int field_3C; // hashed proc name used as first arg to GCL_ExecProc
+    char *field_40; // char * gcl string?
+    // int field_44 // padding?
+} UnkJimakuStruct;
 
 typedef struct MenuCallbackProc_800ABB08
 {
@@ -359,6 +387,9 @@ typedef struct Menu_Triangle
 /*---------------------------------------------------------------------------*/
 
 /* menuman.c */
+void menuman_act_800386A4(MenuWork *);
+void menuman_kill_800387E8(MenuWork *);
+void menu_init_subsystems_8003884C(MenuWork *work);
 void menuman_init_80038954(void);
 void menuman_Reset(void);
 void MENU_ResetTexture(void);
@@ -369,7 +400,7 @@ void MENU_ResetSystem(void);
 void MENU_Locate(int xpos, int ypos, int flags);
 void MENU_Color(int r, int g, int b);
 void MENU_ResetText(void);
-void add_tpage(void);
+void menu_Text_PrimUnknown_80038BB4(void);
 #ifndef __MENU_MENUMAN_C__
 int MENU_Printf(const char *fmt, ...);
 #endif
@@ -381,38 +412,38 @@ void MENU_DrawBar2(int ypos, int rest, int now, int max, MENU_BAR_CONF *bconf);
 /* radar.c */
 void MENU_SetRadarScale(int);
 // void MENU_SetRadarFunc(TRadarFn_800AB48C func);
-// void menu_draw_sight(MenuWork *work, char *ot, RADAR_SIGHT_PARAM *r_param, int x, int y, int color, int fadeColor, int scale);
-// void draw_radar_frame(MenuWork *menuMan, unsigned char *ot);
-// void menu_draw_radar(MenuWork *work, unsigned char *ot, int arg2);
-// void set_sprt(SPRT *pSprt, int x, int y, radar_uv *pRadarUV, int rgb);
-// void set_side_tile(MenuPrim *prim, SPRT *pSprt, radar_uv *pRadarUV);
-// void draw_panel(MenuPrim *pGlue, int y, int idx);
-// void draw_console(MenuPrim *prim, int code);
-// void draw_long_console(MenuPrim *pGlue, int idx);
-// void draw_seg(MenuPrim *pGlue, int alertLevel, int code);
-// void draw_mode(MenuPrim *prim, int x, int code);
-// void menu_radar_draw_state(MenuWork *work, char *ot, int radarMode, int alertLevel);
+// void draw_radar_vision_cone_80038F3C(MenuWork *work, char *ot, RADAR_SIGHT_PARAM *r_param, int x, int y, int color, int fadeColor, int scale);
+// void drawBorder_800390FC(MenuWork *menuMan, unsigned char *ot);
+// void drawMap_800391D0(MenuWork *work, unsigned char *ot, int arg2);
+// void initSprt_80039D5C(SPRT *pSprt, int x, int y, radar_uv *pRadarUV, int rgb);
+// void drawHeader_helper_helper_80039DB4(MenuPrim *prim, SPRT *pSprt, radar_uv *pRadarUV);
+// void drawHeader_80039EC4(MenuPrim *pGlue, int y, int idx);
+// void drawConsole_alertEvasion_8003A0BC(MenuPrim *prim, int code);
+// void drawConsole_jamming_8003A2D0(MenuPrim *pGlue, int idx);
+// void drawCounter_8003A664(MenuPrim *pGlue, int alertLevel, int code);
+// void drawSymbols_8003A978(MenuPrim *prim, int x, int code);
+// void drawAlertEvasionJammingPanel_8003AA2C(MenuWork *work, char *ot, int radarMode, int alertLevel);
 // void menu_radar_load_rpk_8003AD64(void);
 // void menu_init_radar_helper_8003ADAC(void);
-// void set_radar_pos(MenuWork *work, int index);
+// void menu_radar_helper_8003ADD8(MenuWork *work, int index);
 // void draw_radar(MenuWork *work, unsigned char * ot);
 // void menu_radar_update_8003B350(MenuWork *work, unsigned char *ot);
 // void menu_radar_init_8003B474(MenuWork *work);
 // void menu_radar_kill_8003B554(MenuWork *work);
 
 /* item.c */
-void load_item_texture(void);
-PANEL_TEXTURE *get_panel_tex(int idx);
+void menu_sub_8003B568(void);
+PANEL_TEXTURE *menu_rpk_8003B5E0(int idx);
 void menu_item_printDescription_8003B614(int itemIndex);
-int is_disable_item(int item_idx);
-void draw_shape_key(MenuWork *work, u_long *ot, int id);
-void draw_item(MenuWork *work, u_long *ot, int xpos, int ypos, Menu_Inventory *pMenuSub);
-void menu_item_close(MenuWork *work);
-int menu_item_open(MenuWork *work);
-void menu_item_draw(MenuWork *work, u_long *ot);
-void item_use_check(Menu_Item_Unknown *pPanels, unsigned short press);
-void item_idle_check(void);
-void menu_item(MenuWork *menuMan, u_long *ot);
+int menu_item_IsItemDisabled_8003B6D0(int item_idx);
+void menu_drawPalKey_8003B794(MenuWork *work, u_long *ot, int id);
+void menu_item_helper_8003B8F0(MenuWork *work, u_long *ot, int xpos, int ypos, Menu_Inventory *pMenuSub);
+void menu_8003BBEC(MenuWork *work);
+int menu_item_update_helper_8003BCD4(MenuWork *work);
+void menu_item_update_helper2_8003BF1C(MenuWork *work, u_long *ot);
+void UseConsumableItem_8003C24C(Menu_Item_Unknown *pPanels, unsigned short press);
+void UpdateEnvironmentalEffects_8003C4EC(void);
+void menu_item_update_8003C95C(MenuWork *menuMan, u_long *ot);
 void sub_8003CB98(MenuWork *work);
 void menu_item_init_8003CBF0(MenuWork *work);
 void menu_item_kill_8003CC74(MenuWork *work);
@@ -422,7 +453,7 @@ void MENU_ResetItemPos(void);
 void menu_texture_init_8003CC94(MenuWork *work);
 void sub_8003CE40(PANEL_TEXTURE *, int);
 void sub_8003CE78(void);
-void menu_panel_free_garbage(void);
+void sub_8003CE84(void);
 void menu_draw_texture_8003CEF8(PANEL_TEXTURE *);
 void sub_8003CFE0(PANEL_TEXTURE *images, int index);
 // void sub_8003D070(PANEL_TEXTURE *pPanelTex, TIM *tim);
@@ -433,17 +464,17 @@ void AssignXY_8003D1A8(PANEL *pArray, int idx, short amount);
 void AssignXYFromVec_8003D1B8(PANEL *pArray, PANEL *pOther);
 void sub_8003D1DC(Menu_Item_Unknown *pMenuItem);
 int menu_panel_8003D2BC(Menu_Item_Unknown *, int);
-void panel_move_plus(Menu_Item_Unknown *pItem, int a2);
-void panel_move_minus(Menu_Item_Unknown *pItem, int a2);
-void set_current(Menu_Item_Unknown *pMenu, int a2);
+void sub_8003D34C(Menu_Item_Unknown *pItem, int a2);
+void sub_8003D3A4(Menu_Item_Unknown *pItem, int a2);
+void sub_8003D3FC(Menu_Item_Unknown *pMenu, int a2);
 void sub_8003D44C(Menu_Item_Unknown *pMenu, int a2, int a3);
-int panel_do_move(Menu_Item_Unknown *pMenuItem);
+int sub_8003D4CC(Menu_Item_Unknown *pMenuItem);
 void sub_8003D520(void);
 int sub_8003D52C(void);
 int menu_8003D538(void);
 int sub_8003D568(void);
-void pos_conv_up(PANEL_CONF *pPanelConf, int pos, int *xoff, int *yoff);
-void pos_conv_left(PANEL_CONF *pPanelConf, int pos, int *xoff, int *yoff);
+void sub_8003D594(PANEL_CONF *pPanelConf, int pos, int *xoff, int *yoff);
+void sub_8003D5F0(PANEL_CONF *pPanelConf, int pos, int *xoff, int *yoff);
 void sub_8003D64C(PANEL_CONF *pPanelConf, int pos, int *xoff, int *yoff);
 void menu_set_panel_config_8003D6A8(struct Menu_Inventory *pMenuLeft, int bIsRight, void *pUpdateFn);
 void menu_navigation_8003D6CC(Menu_Inventory *pLeftRight, GV_PAD *pPad);
@@ -572,6 +603,7 @@ void NewJimaku(void);
 /* radiotable.c */
 void MENU_InitRadioTable(void);
 void MENU_ClearRadioTable(void);
+radio_table_entry *sub_8004969C(radio_table *pRadioTable, int contactFrequency);
 void MENU_SetRadioBaseCall(int contactFrequency, int radioTableCode);
 void MENU_SetRadioOverCall(int contactFrequency, int radioTableCode);
 int MENU_GetRadioCode(int param_1);
@@ -587,15 +619,18 @@ int menu_radio_8004D334(GV_PAD *pPad);
 void menu_radio_8004D35C(void);
 
 /* radiomem.c */
+RadioMemory *menu_radio_table_find_8004D380(int toFind);
+RadioMemory *menu_radio_table_next_free_8004D3B8(void);
 void menu_radio_compact_free_vars_8004D3D8(void);
+// void sub_8004D4A0(RadioCodecStru_800ABB98 *pStru);
 void sub_8004D580(int pressed);
 void menu_radio_draw_mem(MenuWork *work, u_long *ot);
 void menu_radio_codec_helper_helper4_8004DE20(MenuWork *work);
 void menu_radio_codec_helper__helper3_sub_8004DF44();
 int menu_radio_codec_helper_helper2_8004DF68(MenuWork *work, GV_PAD *pPad);
 void MENU_InitRadioMemory(void);
-void MENU_SetRadioMesg(int varId, char *pVarName);
-void MENU_SetCallFreq(int toFind);
+void MENU_SetRadioMemory(int varId, const char *pVarName);
+void menu_radio_codec_helper_helper_8004E198(int toFind);
 
 /*---------------------------------------------------------------------------*/
 

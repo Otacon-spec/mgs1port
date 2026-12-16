@@ -1,14 +1,18 @@
 #include "enemy.h"
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "linkvar.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
 #include "game/item.h"
 #include "okajima/bullet.h"
+#include "sound/g_sound.h"
 
 // from takabe/mosaic.h
 extern void *NewMosaic( MATRIX *, int, int, int );
@@ -386,7 +390,7 @@ void s00a_command_800C6320( WatcherWork *work, int time )
     }
 
     if ( time == 130 ) {
-        GM_Item = IT_None ;
+        GM_CurrentItemId = IT_None ; //Actually should be named GM_Item and IT_None
     }
 
     if ( time > 150  ) {
@@ -655,7 +659,7 @@ void s00a_command_800C6BCC( WatcherWork* work, int time )
         {
             if ( ctrl->mov.vy - ctrl->levels[0] < 2000 )
             {
-                GM_SeSetMode( &ctrl->mov, SE_V_ENE_THROWN, GM_SEMODE_BOMB ) ;
+                GM_SeSetMode( &ctrl->mov, VO_ENEMY_THROWN, GM_SEMODE_BOMB ) ;
                 GM_SeSetMode( &ctrl->mov, SE_HIT_FLOOR, GM_SEMODE_BOMB ) ;
                 ENE_PutBlood( work, 6, 0 ) ;
                 GM_SetNoise( 0x64, 4, &work->control.mov ) ;
@@ -664,7 +668,7 @@ void s00a_command_800C6BCC( WatcherWork* work, int time )
             else if ( ctrl->mov.vy - ctrl->levels[0] > 3000 )
             {
                 work->target->vital = 0;
-                GM_SeSetMode( &ctrl->mov, SE_V_ENE_THROWN, GM_SEMODE_BOMB ) ;
+                GM_SeSetMode( &ctrl->mov, VO_ENEMY_THROWN, GM_SEMODE_BOMB ) ;
             }
         }
         if ( work->body.is_end )
@@ -693,7 +697,7 @@ void s00a_command_800C6BCC( WatcherWork* work, int time )
             }
             else
             {
-                GM_SeSetMode( &ctrl->mov, SE_V_ENE_THROWN, GM_SEMODE_BOMB ) ;
+                GM_SeSetMode( &ctrl->mov, VO_ENEMY_THROWN, GM_SEMODE_BOMB ) ;
                 SetMode( work, s00a_command_800C7498 );
             }
         }
@@ -744,19 +748,19 @@ void s00a_command_800C6FA8( WatcherWork* work, int time )
     if ( time == 0 )
     {
         work->field_B5A = target->faint;
-        GM_SeSet( &work->control.mov, SE_V_ENE_GRABBED );
+        GM_SeSet( &work->control.mov, VO_ENEMY_GRABBED );
     }
 
     if ( work->field_B5A != target->faint )
     {
-        GM_SeSet( &work->control.mov, SE_V_ENE_GRABBED );
+        GM_SeSet( &work->control.mov, VO_ENEMY_GRABBED );
         work->field_B5A = target->faint;
     }
 
     if ( target->damaged & TARGET_POWER )
     {
         ENE_PutBlood( work, 5, 0 );
-        GM_SeSet( &work->control.mov, SE_V_ENE_GRABBED );
+        GM_SeSet( &work->control.mov, VO_ENEMY_GRABBED );
         target->force = DG_ZeroVector;
         target->damage = 0;
         target->damaged = TARGET_STALE;
@@ -766,7 +770,7 @@ void s00a_command_800C6FA8( WatcherWork* work, int time )
             v1 = target->a_mode;
             if ( v1 == 1 )
             {
-                work->field_C48 = 1;
+                work->field_C48 = v1;
             }
             work->unknown.field_14 = 5;
             target->side = ENEMY_SIDE;
@@ -1016,7 +1020,7 @@ void s00a_command_800C77C8( WatcherWork* work, int time )
         {
             ENE_PutBlood( work, 5, 0 );
         }
-        GM_SeSetMode( &work->control.mov, SE_V_ENE_PUNCHED, GM_SEMODE_BOMB );
+        GM_SeSetMode( &work->control.mov, VO_ENEMY_PUNCHED, GM_SEMODE_BOMB );
     }
 
     if ( work->body.is_end)
@@ -1046,7 +1050,7 @@ void s00a_command_800C78E0( WatcherWork *work, int time )
         case 0:
             GM_SeSet( &ctrl->mov, SE_PUNCH_HIT );
             SetAction( work, ACTION34, ACTINTERP );
-            GM_SeSetMode( &ctrl->mov, SE_V_ENE_THROWN, GM_SEMODE_BOMB );
+            GM_SeSetMode( &ctrl->mov, VO_ENEMY_THROWN, GM_SEMODE_BOMB );
             ENE_PutBlood( work, 5, 0 );
             work->field_B5A = 17;
             break;
@@ -1054,7 +1058,7 @@ void s00a_command_800C78E0( WatcherWork *work, int time )
             SetAction( work, ACTION37, ACTINTERP );
             if ( work->target->vital <= 0 )
             {
-                if ( GM_Weapon == WP_Rifle )
+                if ( GM_CurrentWeaponId == WP_Rifle )
                 {
                     ENE_PutBlood( work, 6, 2 );
                 }
@@ -1062,13 +1066,13 @@ void s00a_command_800C78E0( WatcherWork *work, int time )
                 {
                     ENE_PutBlood( work, 6, 1 );
                 }
-                GM_SeSetMode( &ctrl->mov, SE_V_ENE_KILLED, GM_SEMODE_BOMB );
+                GM_SeSetMode( &ctrl->mov, VO_ENEMY_KILLED, GM_SEMODE_BOMB );
                 work->field_B5A = 46;
             }
             else
             {
                 ENE_PutBlood( work, 5, 0 );
-                GM_SeSetMode( &ctrl->mov, SE_V_ENE_THROWN, GM_SEMODE_BOMB );
+                GM_SeSetMode( &ctrl->mov, VO_ENEMY_THROWN, GM_SEMODE_BOMB );
                 if ( work->target->a_mode == 3 )
                 {
                     GM_SeSet( &work->control.mov, SE_PUNCH_HIT );
@@ -1077,19 +1081,19 @@ void s00a_command_800C78E0( WatcherWork *work, int time )
             }
             break;
         case 3:
-            GM_SeSetMode( &ctrl->mov, SE_V_ENE_THROWN, GM_SEMODE_BOMB );
+            GM_SeSetMode( &ctrl->mov, VO_ENEMY_THROWN, GM_SEMODE_BOMB );
             SetAction( work, ACTION35, ACTINTERP );
             ENE_PutBlood( work, 5, 0 );
             work->field_B5A = 17;
             break;
         case 2:
-            GM_SeSetMode( &ctrl->mov, SE_V_ENE_THROWN, GM_SEMODE_BOMB );
+            GM_SeSetMode( &ctrl->mov, VO_ENEMY_THROWN, GM_SEMODE_BOMB );
             SetAction( work, ACTION36, ACTINTERP );
             ENE_PutBlood( work, 5, 0 );
             work->field_B5A = 37;
             break;
         case 4:
-            GM_SeSet( &ctrl->mov, SE_V_ENE_SNAPPED );
+            GM_SeSet( &ctrl->mov, VO_ENEMY_SNAPPED );
             SetAction( work, ACTION29, ACTINTERP );
             work->field_B5A = 67;
             break;
@@ -1199,7 +1203,7 @@ void s00a_command_800C7E28( WatcherWork* work, int time )
 
     if ( time == 0 && work->unknown.field_14 != 2 )
     {
-        GM_SeSetMode( &ctrl->mov, SE_V_ENE_KILLED, GM_SEMODE_BOMB );
+        GM_SeSetMode( &ctrl->mov, VO_ENEMY_KILLED, GM_SEMODE_BOMB );
     }
 
     if ( time > 16 && ctrl->grounded )
@@ -1272,7 +1276,7 @@ void s00a_command_800C8054( WatcherWork *work, int time )
         GM_ConfigControlAttribute( &work->control, 0 );
         work->alert_level = 0;
         work->sn_dis = 30000;
-        GM_SetC4Target( work->target, NULL );
+        GM_TargetBody( work->target, NULL );
     }
 
     if ( time == 4 && TOPCOMMAND.mode == 0 )
@@ -1308,7 +1312,7 @@ void s00a_command_800C818C( WatcherWork *work, int time )
 
         if ( !work->field_C48 )
         {
-            GM_EnemyKillCount++;
+            GM_TotalEnemiesKilled++;
         }
 
         if ( work->field_C3C >= 0 )
@@ -1486,7 +1490,7 @@ void s00a_command_800C8734( WatcherWork* work, int time )
     if ( time == 0 )
     {
         UnsetAction( work, ACTION24 );
-        GM_SeSet( &work->control.mov, SE_V_ENE_SNEEZE );
+        GM_SeSet( &work->control.mov, VO_ENEMY_SNEEZE );
     }
 
     if ( work->body.time2 || !( work->pad.press & 0x40 ) )
@@ -1507,7 +1511,7 @@ void s00a_command_800C87FC( WatcherWork* work, int time )
 
     if ( time == 60 )
     {
-        GM_SeSet( &work->control.mov, SE_V_ENE_YAWN );
+        GM_SeSet( &work->control.mov, VO_ENEMY_YAWN );
     }
 
     if ( work->body.time2 || !( work->pad.press & 0x80 ) )
@@ -1542,7 +1546,7 @@ void s00a_command_800C8990( WatcherWork* work, int time )
 
     if ( time == 90 )
     {
-        GM_SeSet( &work->control.mov, SE_V_ENE_YAWN );
+        GM_SeSet( &work->control.mov, VO_ENEMY_YAWN );
     }
 
     if ( work->body.time2 || !( work->pad.press & 0x800 ) )
@@ -1564,7 +1568,7 @@ void s00a_command_800C8A6C( WatcherWork *work, int time )
 
     if ( time == 90 )
     {
-        GM_SeSet( &work->control.mov, SE_V_ENE_YAWN );
+        GM_SeSet( &work->control.mov, VO_ENEMY_YAWN );
     }
 
     if ( time == 110 )
@@ -1580,7 +1584,7 @@ void s00a_command_800C8A6C( WatcherWork *work, int time )
             mov = work->control.mov;
             mov.vy += 500;
             AN_Sleep( &mov );
-            GM_SeSet( &work->control.mov, SE_V_ENE_SNORE );
+            GM_SeSet( &work->control.mov, VO_ENEMY_SNORE );
 
             if ( work->sn_dis < 1000 && ( GM_PlayerStatus & PLAYER_WATCH ) )
             {
@@ -1750,7 +1754,7 @@ void ENE_PutFog( WatcherWork* work )
     svec.vy = mat.t[ 1 ];
     svec.vz = mat.t[ 2 ];
 
-    AN_PunchFog( &svec );
+    AN_Fog( &svec );
 }
 
 void ENE_PutItem( WatcherWork *work )
@@ -1760,7 +1764,7 @@ void ENE_PutItem( WatcherWork *work )
     int rand;
     SVECTOR svec;
     CONTROL *ctrl;
-    ITEM_INFO item;
+    Item_Info item;
     svec = work->unknown.field_0C;
     rand = 8;
     ctrl = &work->control;
@@ -1849,7 +1853,7 @@ void ENE_PutItem( WatcherWork *work )
         break;
     case 2:
         //famas
-        if ( GM_FamasFlag < 0 || GM_GameLevel < 0 )
+        if ( GM_FamasFlag < 0 || GM_DifficultyFlag < 0 )
         {
             item.type   = 4;
             item.id     = IT_Ration;
@@ -1883,7 +1887,7 @@ void ENE_PutMark( WatcherWork *work, int mark )
     mat = &work->body.objs->objs[6].world;
     if( mark == 0 )
     {
-        COM_CallBikkuriSe( &work->control.mov , 0x10 );
+        s00a_command_800CEC40( &work->control.mov , 0x10 );
     }
 
     if ( work->mark_time )
@@ -1891,7 +1895,7 @@ void ENE_PutMark( WatcherWork *work, int mark )
         GV_DestroyOtherActor( work->mark );
     }
 
-    work->mark = AN_HeadMark( mat , mark ) ;
+    work->mark = AN_Unknown_800CA1EC( mat , mark ) ;
     work->mark_time = 30;
 }
 
@@ -2010,7 +2014,7 @@ void ENE_PutBulletEx( WatcherWork *work )
     DG_RotatePos( &svec );
     ReadRotMatrix( &local_mat );
 
-    switch ( GM_GameLevel )
+    switch ( GM_DifficultyFlag )
     {
     case 1:
         damage = 96;

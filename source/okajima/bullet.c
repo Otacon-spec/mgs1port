@@ -1,13 +1,17 @@
 #include "bullet.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libhzd/libhzd.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "anime/animconv/anime.h"
+
 #include "okajima/spark.h"      // for NewSpark
 
 /*---------------------------------------------------------------------------*/
@@ -334,7 +338,7 @@ skip_clamp_z:
             if ((unsigned int)work->seg & 0x80000000) // Wall
             {
                 work->seg_flag = 1;
-                HZD_NormalVector(work->seg, &work->normal);
+                HZD_GetNormal(work->seg, &work->normal);
             }
             else // seg
             {
@@ -470,7 +474,7 @@ static void Act(Work *work)
 
         if (sound != 0)
         {
-            if (GM_Weapon == WP_Rifle)
+            if (GM_CurrentWeaponId == WP_Rifle)
             {
                 GM_SeSet2(0, 63, sound);
             }
@@ -482,7 +486,7 @@ static void Act(Work *work)
 
         if (work->type == 2)
         {
-            GM_SetNoise(100, 2, &work->hitpos);
+            GM_SetNoise(100, work->type, &work->hitpos);
         }
     }
 
@@ -638,7 +642,7 @@ void *NewBullet(MATRIX *world, int side, int color, int type)
         work->scale = GV_VecLen3(&vec);
         work->size = 10;
 
-        if ( ( side == PLAYER_SIDE ) && ( GM_Weapon == WP_Rifle ) )
+        if ( ( side == PLAYER_SIDE ) && ( GM_CurrentWeaponId == WP_Rifle ) )
         {
             work->damage = 256;
         }

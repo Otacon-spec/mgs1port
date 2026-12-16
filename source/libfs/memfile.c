@@ -1,20 +1,11 @@
 #include "libfs.h"
-
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include "mgstype.h"
+#include <stddef.h>
 
-typedef struct {
-    int id;
-    int *ptr;
-    int size;
-} FS_MEMFILE;
-
-static int          SECTION(".bss") dword_800BDFB8;
-static int          SECTION(".bss") dword_800BDFBC;
-static FS_MEMFILE*  SECTION(".bss") dword_800BDFC0;
-static int          SECTION(".bss") dword_800BDFC4;
+extern int         dword_800BDFB8;
+extern int         dword_800BDFBC;
+extern FS_MEMFILE *dword_800BDFC0;
+extern int         dword_800BDFC4;
 
 #define FS_MEMFILE_BASE ((FS_MEMFILE *)0x80700000)
 

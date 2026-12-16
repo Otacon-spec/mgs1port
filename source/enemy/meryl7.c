@@ -1,19 +1,17 @@
 #include "enemy/enemy.h"
 
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "common.h"
+#include "mts/mts.h" // for fprintf
+#include "libgv/libgv.h"
+#include "libhzd/libhzd.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 #include "strcode.h"
 
-#include "mts.h"                // for fprintf
-#include "chara/snake/shadow.h" // for NewHumanShadow2
+#include "chara/snake/shadow.h" // for NewShadow2
 #include "enemy/dymc_seg.h"     // for NewDynamicSegment
 #include "enemy/glight.h"       // for NewGunLight
-
-/*---------------------------------------------------------------------------*/
 
 extern ENEMY_COMMAND EnemyCommand;
 extern SVECTOR       ENEMY_TARGET_SIZE;
@@ -23,32 +21,18 @@ extern SVECTOR       ENEMY_ATTACK_FORCE;
 extern SVECTOR       ENEMY_TOUCH_SIZE;
 extern SVECTOR       ENEMY_TOUCH_FORCE;
 extern SVECTOR       COM_NO_POINT;
-extern int           COM_EYE_LENGTH;
+extern unsigned short COM_EYE_LENGTH;
 
-/*---------------------------------------------------------------------------*/
-
-static int s07a_dword_800C35F8[] = {
-    2500, 3500, 4000, 5000, 5500, 5600, 5700, 5800
-};
-
-static u_short s07a_dword_800C3618[] = {
-    450, 15, 30, 60, 90, 0, 32001, 30000
-};
-
-static int *SECTION(".bss") s07a_dword_800E3650;
-static int *SECTION(".bss") s07a_dword_800E3654;
-static int SECTION(".bss") s07a_dword_800E3658;
-
-/*---------------------------------------------------------------------------*/
+extern GM_CameraSystemWork      GM_Camera;
 
 /*  Modified version of RootFlagCheck_800C3EE8
-    (last two switch cases removed) */
+    (last two switch cases removed)
 
-/*  ルート変更フラグチェック
-    指定フラグが立てば次のルートへ変更
-    ここではコマンダーに変更ルートをセットする
-    変更後の各敵兵はポイントアクションの時にルート変更する
-    ついでにフェイズアウト、イン等のメッセージ処理も行う。
+    ?????��??�???��???????��????��?????
+    ???�?????????��??�??????��?��???????��????��?????
+    ????????��????��????��????��??�???��????��???????��???????????
+    �???��??????????��?��???????��?��????��????��?��?��?????????????��??�???��?????
+    ??��????��???????��?��?��?��??????????��?��???????��????��?��?��????????�???????
     */
 int s07a_meryl7_800D50F8( WatcherWork* work )
 {
@@ -145,8 +129,8 @@ void s07a_meryl7_800D5328( DG_OBJS* objs, DG_DEF* def )
     obj = objs->objs;
     for ( i = 0 ; i < 16 ; i++ )
     {
-        obj->model   = &def->models[ i ];
-        obj->n_packs =  def->models[ i ].n_faces;
+        obj->model   = &def->model[ i ];
+        obj->n_packs =  def->model[ i ].n_faces;
         obj++;
     }
 }
@@ -158,7 +142,7 @@ void s07a_meryl7_800D53A4( WatcherWork *work )
     {
         if ( work->field_B7B == 1 )
         {
-            if ( GM_GameStatus & STATE_CAM_CHANGE || GM_Camera.first_person )
+            if ( GM_GameStatus & (GAME_FLAG_BIT_07 | STATE_BEHIND_CAMERA) || GM_Camera.first_person )
             {
                 if ( work->has_kmd != work->field_B7B )
                 {
@@ -215,6 +199,9 @@ int s07a_meryl7_800D5564( SVECTOR* svec )
 
     return 1;
 }
+
+extern int *s07a_dword_800E3650;
+extern int *s07a_dword_800E3654;
 
 void s07a_meryl7_800D55A8(WatcherWork *work )
 {
@@ -312,7 +299,7 @@ void s07a_meryl7_800D5780( WatcherWork *work )
     GM_SetPowerTarget( target, POWER_DECREASE, -1, life, faint, &ENEMY_TARGET_FORCE );
     GM_SetCaptureTarget( target, -1, faint, NULL, NULL);
 
-    GM_SetC4Target( target, &( work->body.objs->objs[1].world ) );
+    GM_TargetBody( target, &( work->body.objs->objs[1].world ) );
 
     target2 = &work->field_904;
     GM_SetTarget( target2, TARGET_POWER, PLAYER_SIDE, &ENEMY_ATTACK_SIZE );
@@ -387,11 +374,11 @@ int s07a_meryl7_800D5908( WatcherWork* work, int name, int where )
     if ( has_kmd == 1 )
     {
         work->def = body->objs->def;
-        work->kmd = GV_GetCache( GV_CacheID( KMD_LOPRYHEI, 'k' ) );
+        work->kmd = GV_GetCache( GV_CacheID( HASH_LOPRYHEI, 'k' ) );
         work->has_kmd = has_kmd;
     }
 
-    work->hom = GM_SetHomingTarget( &body->objs->objs[6].world, ctrl );
+    work->hom = GM_AllocHomingTarget( &body->objs->objs[6].world, ctrl );
     GM_InitObject( arm, KMD_FAMAS, 0x6D, 0 );
     GM_ConfigObjectLight( arm, work->light ) ;
     GM_ConfigObjectRoot( arm, body, 4 );
@@ -406,7 +393,7 @@ int s07a_meryl7_800D5908( WatcherWork* work, int name, int where )
     shadow.pad = 15;
     shadow.vx  = 0;
 
-    work->field_AF0 = (void*)NewHumanShadow2( ctrl, body, shadow,  &work->field_AF4 ) ;
+    work->field_AF0 = (void*)NewShadow2( ctrl, body, shadow,  &work->field_AF4 ) ;
     work->field_AF8 = NewGunLight( &( body->objs->objs[4].world ), &work->field_AFC ) ;
 
     MERYL_SetPutChar( work, 0 );
@@ -419,7 +406,7 @@ int s07a_meryl7_800D5908( WatcherWork* work, int name, int where )
 //FreeWatcher?
 void s07a_meryl7_800D5B28( WatcherWork* work )
 {
-    GM_ResetHomingTarget( work->hom );
+    GM_FreeHomingTarget( work->hom );
     GM_FreeControl( &( work->control ) );
     GM_FreeObject( &( work->body ) );
     GM_FreeObject( &( work->weapon ) );
@@ -489,6 +476,8 @@ int s07a_meryl7_800D5CA4( char *opt, int* l )
 
     return i;
 }
+
+extern unsigned short s07a_dword_800C3618[];
 
 int s07a_meryl7_800D5CFC( WatcherWork* work )
 {
@@ -575,16 +564,20 @@ void s07a_meryl7_800D5E34( WatcherWork *work )
     NewDynamicSegment( GV_StrCode( "女子トイレ" ), &min, &max, 3000, 3000, flag, &s07a_dword_800E3654 );
 }
 
+extern int s07a_dword_800C35F8[8];
+extern int s07a_dword_800E3658;
+
 void EnemyMerylGetResources_800D5F24( WatcherWork *work, int name, int where )
 {
     SVECTOR svec;
+    int addr;
     char *opt;
     int i;
 
     s07a_meryl7_800D5908( work, name, where ) ;
     work->field_B78 = s00a_command_800CEA2C( work ) ;
 
-    if ( work->field_B78 << 24 < 0  )
+    if ( work->field_B78  << 24 < 0  )
     {
        printf( "Err not enough work !!\n" ) ;
     }
@@ -595,28 +588,28 @@ void EnemyMerylGetResources_800D5F24( WatcherWork *work, int name, int where )
     opt = GCL_GetOption( 'r' );
     if ( opt )
     {
-        work->param_root = GCL_StrToInt( opt );
+        work->param_root = GCL_StrToInt( ( char* )opt );
     }
 
     work->param_life = 192;
     opt = GCL_GetOption( 'l' );
     if ( opt )
     {
-        work->param_life = GCL_StrToInt( opt );
+        work->param_life = GCL_StrToInt( ( char* )opt );
     }
 
     work->param_faint = 10;
     opt = GCL_GetOption( 'f' );
     if ( opt )
     {
-        work->param_faint = GCL_StrToInt( opt );
+        work->param_faint = GCL_StrToInt( ( char* )opt );
     }
 
     work->param_blood = 65;
     opt = GCL_GetOption( 'b' );
     if ( opt )
     {
-        work->param_blood = GCL_StrToInt( opt );
+        work->param_blood = GCL_StrToInt( ( char* )opt );
     }
 
     work->field_B81 = 0xFF;
@@ -624,7 +617,7 @@ void EnemyMerylGetResources_800D5F24( WatcherWork *work, int name, int where )
     opt = GCL_GetOption('g');
     if ( opt )
     {
-        work->field_B81 = GCL_StrToInt( opt );
+        work->field_B81 = GCL_StrToInt( ( char* )opt );
     }
     if ( work->param_blood == 'Z' )
     {
@@ -659,7 +652,7 @@ void EnemyMerylGetResources_800D5F24( WatcherWork *work, int name, int where )
     opt = GCL_GetOption( 'n' );
     if ( opt )
     {
-        GCL_StrToSV( opt, (short *)&svec );
+        GCL_StrToSV( ( char* )opt, (short *)&svec );
         if ( svec.vy < 0x7530 )
         {
             work->field_B7C = HZD_GetAddress( work->control.map->hzd, &svec, -1 );
@@ -674,13 +667,13 @@ void EnemyMerylGetResources_800D5F24( WatcherWork *work, int name, int where )
     opt = GCL_GetOption( 'a' );
     if (opt != 0)
     {
-        work->param_area = GCL_StrToInt( opt );
+        work->param_area = GCL_StrToInt( ( char* )opt );
     }
 
-    if ( work->param_area == 'S' ) MERYL_SetPutChar( work, PUTBREATH ) ; /* 白い息はく */
-    work->scale = 4096 ;            /* スケール */
+    if ( work->param_area == 'S' ) MERYL_SetPutChar( work, PUTBREATH ) ; /* ??��??????????? */
+    work->scale = 4096 ;            /* ??��?��?��?? */
 
-    if ( ( opt = GCL_GetOption( 's' ) ) != NULL ) work->scale += GCL_StrToInt( opt );
+    if ( ( opt = GCL_GetOption( 's' ) ) != NULL ) work->scale += GCL_StrToInt( ( char* )opt );
     work->param_item = 1;
 
     //fprintf(0,"Life=%d Faint=%d Blood=%c Area=%c \n",
@@ -689,12 +682,12 @@ void EnemyMerylGetResources_800D5F24( WatcherWork *work, int name, int where )
     if( s07a_meryl7_800D5BB0( work ) < 0 ) printf( "meryl.c : action point Err\n" );
 
     /*
-        当たりデータを初期化する
+        �????????????��?��?????????????????
     */
     if( ( work->target =  GM_AllocTarget() ) != NULL ) s07a_meryl7_800D5780( work ) ;
 
     /*
-        思考ルーチン用データを初期化する
+        ???????????��????��???????��?��?????????????????
     */
     s07a_meryl7_800D5E34( work );
     work->think1 = 0 ;
@@ -715,7 +708,7 @@ void EnemyMerylGetResources_800D5F24( WatcherWork *work, int name, int where )
 
     work->alert_level = 0;
     work->visible = 1;
-    work->vision.angle = 512;
+    work->vision.angle = 0x200;
     work->vision.facedir = 0;
     work->field_B94 = 0;
     work->pad.sound = 0;
@@ -723,7 +716,7 @@ void EnemyMerylGetResources_800D5F24( WatcherWork *work, int name, int where )
     work->vision.length = COM_EYE_LENGTH;
     work->field_BA4 = COM_NO_POINT;
 
-    work->subweapon = NULL;
+    work->subweapon = 0;
 
     work->control.mov = work->nodes[ 0 ] ;
     work->param_c_root = work->param_root;
@@ -744,17 +737,19 @@ void EnemyMerylGetResources_800D5F24( WatcherWork *work, int name, int where )
         work->field_BA3 |= 0x10;
     }
 
-    GM_ConfigControlRadarparam( &work->control, 0, 512, COM_EYE_LENGTH, 0 );
+    GM_ConfigControlRadarparam( &work->control, 0, 0x200, COM_EYE_LENGTH, 0 );
     work->start_pos = work->nodes[ 0 ] ;
     work->start_map = GM_CurrentMap;
-    work->field_BF0 = work->field_C08 = work->start_addr =
-        HZD_GetAddress( work->control.map->hzd, &( work->control.mov ), -1 );
+    addr = HZD_GetAddress( work->control.map->hzd, &( work->control.mov ), -1 );
+
+    work->start_addr = addr;
+    work->field_C08 = addr;
+    work->field_BF0 = addr;
+
     work->field_C14 = work->start_pos;
 }
 
-/*---------------------------------------------------------------------------*/
-
-void *NewMeryl7( int name, int where, int argc, char **argv )
+void *NewEnemyMeryl_800D63A4( int name, int where, int argc, char **argv )
 {
     WatcherWork *work ;
 

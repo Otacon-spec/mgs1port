@@ -1,10 +1,8 @@
 #include "libgv.h"
-
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
+#include "common.h"
 
-M_Sys SECTION(".bss") MemorySystems[ MAX_MEMSYS ];
+extern GV_HEAP MemorySystems_800AD2F0[MAX_MEMSYS];
 
 /* Unused, does it really belong to memory.c ? */
 STATIC short SECTION(".sbss") dword_800AB93C;
@@ -19,28 +17,28 @@ STATIC short SECTION(".sbss") dword_800AB93C;
  *
  * @return  the allocation block that contains the address
  */
-static void *GV_FindAllocation( M_Sys *sys, void *addr )
+void *GV_FindAllocation(GV_HEAP *heap, void *addr)
 {
-    int     i;
-    M_Unit  *start;
-    M_Unit  *end;
+    int       i;
+    GV_ALLOC *start;
+    GV_ALLOC *end;
 
     // return if the address is not within the heap
-    if (addr < sys->start || addr >= sys->end)
+    if (addr < heap->start || addr >= heap->end)
         return NULL;
 
-    start = sys->units;
+    start = heap->units;
 
     // search for the allocation that contains the address
-    for (i = sys->n_units; i >= 2; i /= 2)
+    for (i = heap->used; i >= 2; i /= 2)
     {
         end = &start[i / 2];
 
         // the address is at the start of the allocation
-        if (addr == end->addr)
+        if (addr == end->start)
             return end;
 
-        if (end->addr < addr)
+        if (end->start < addr)
         {
             i--;
             start = end + 1;
@@ -48,7 +46,7 @@ static void *GV_FindAllocation( M_Sys *sys, void *addr )
     }
 
     // if the address is not found return NULL
-    if (i <= 0 || start->addr != addr)
+    if (i <= 0 || start->start != addr)
         return NULL;
 
     return start;
@@ -69,35 +67,35 @@ static void *GV_FindAllocation( M_Sys *sys, void *addr )
  * @return  Pointer to the found memory allocation,
  *          or NULL if no suitable block is found.
  */
-static M_Unit *GV_FindFreeMemory( M_Sys *sys, int size )
+GV_ALLOC *GV_FindFreeMemory(GV_HEAP *heap, int size)
 {
-    M_Unit  *unit;
-    void    *start;
-    void    *next;
-    int     i;
-    int     bytes;
+    GV_ALLOC *alloc;
+    void     *start;
+    void     *next;
+    int       i;
+    int       bytes;
 
     // Initialize j with the start address of the first allocation
-    unit = sys->units;
-    start = unit[0].addr;
+    alloc = heap->units;
+    start = alloc[0].start;
 
     // Iterate through the heap
-    for (i = sys->n_units; i > 0; i--)
+    for (i = heap->used; i > 0; i--)
     {
        // Get the start address of the next allocation
-        next = unit[1].addr;
+        next = alloc[1].start;
 
         // Calculate the size of the current block
         bytes = (char *)next - (char *)start;
 
         // Find a large enough free block
-        if (bytes >= size && unit->addr_ptr == FREE_UNIT)
+        if (bytes >= size && alloc->state == GV_ALLOC_STATE_FREE)
         {
-            return unit;
+            return alloc;
         }
 
         start = next;
-        unit++;
+        alloc++;
     }
 
     // Return NULL if no suitable block is found
@@ -114,20 +112,20 @@ static M_Unit *GV_FindFreeMemory( M_Sys *sys, int size )
  * @param   heap    pointer to the heap structure
  * @param   alloc   pointer to the memory allocation to be inserted
  */
-static void GV_SplitAllocation( M_Sys *sys, M_Unit *unit )
+void GV_SplitAllocation(GV_HEAP *heap, GV_ALLOC *alloc)
 {
-    int     used;
-    M_Unit  *last;
-    int     size;
-    int     i;
+    int       used;
+    GV_ALLOC *last;
+    int       size;
+    int       i;
 
-    used = sys->n_units;
+    used = heap->used;
 
     // Pointer to the last allocation in the heap
-    last = &sys->units[used];
+    last = &heap->units[used];
 
     // Calculate the size of the new allocation
-    size = unit - sys->units;
+    size = alloc - heap->units;
 
     // Shift existing allocations to make space for the new allocation
     for (i = used - size; i >= 0; i--)
@@ -136,7 +134,7 @@ static void GV_SplitAllocation( M_Sys *sys, M_Unit *unit )
         last--;
     }
 
-    sys->n_units++;
+    heap->used++;
 }
 
 /**
@@ -149,29 +147,29 @@ static void GV_SplitAllocation( M_Sys *sys, M_Unit *unit )
  * @param   alloc   pointer to the memory allocation to start merging from
  * @param   n_unit  number of units to merge
  */
-static void GV_MergeMemory( M_Sys *sys, M_Unit *unit, int n_unit )
+void GV_MergeMemory(GV_HEAP *heap, GV_ALLOC *alloc, int n_unit)
 {
-    M_Unit  *next;
-    int     size;
-    int     shift;
-    int     i;
+    GV_ALLOC *next;
+    int       size;
+    int       shift;
+    int       i;
 
-    next = &unit[n_unit];
+    next = &alloc[n_unit];
 
     // Calculate the number of units to shift
-    size = unit - sys->units;
-    shift = sys->n_units - size - n_unit;
+    size = alloc - heap->units;
+    shift = heap->used - size - n_unit;
 
     // Shift memory allocations to merge free blocks
     for (i = shift; i > -1; i--)
     {
-        *unit = *next;
-        unit++;
+        *alloc = *next;
+        alloc++;
         next++;
     }
 
     // Update the heap's unit count to reflect the merged blocks
-    sys->n_units -= n_unit;
+    heap->used -= n_unit;
 }
 
 /**
@@ -187,41 +185,41 @@ static void GV_MergeMemory( M_Sys *sys, M_Unit *unit, int n_unit )
  *
  * @param   heap    pointer to the heap structure
  */
-static void GV_ResetVoidedMemorySystem( M_Sys *sys )
+void GV_ResetVoidedMemorySystem(GV_HEAP *heap)
 {
-    M_Unit  *unit;
-    M_Unit  *new;
-    int     voided;
-    int     i;
+    GV_ALLOC *alloc;
+    GV_ALLOC *new;
+    int       voided;
+    int       i;
 
-    unit = sys->units;
-    new = unit;
+    alloc = heap->units;
+    new = alloc;
 
     voided = 0;
 
-    for (i = sys->n_units; i > 0; i--)
+    for (i = heap->used; i > 0; i--)
     {
-        if (unit->addr_ptr != FREE_UNIT && unit->addr_ptr != VOID_UNIT)
+        if (alloc->state != GV_ALLOC_STATE_FREE && alloc->state != GV_ALLOC_STATE_VOID)
         {
-            *new++ = *unit;
+            *new++ = *alloc;
             voided = 0;
         }
         else if (!voided)
         {
             voided = 1;
-            new->addr = unit->addr;
-            new->addr_ptr = FREE_UNIT;
+            new->start = alloc->start;
+            new->state = GV_ALLOC_STATE_FREE;
             new++;
         }
 
-        unit++;
+        alloc++;
     }
 
     // Mark the end of the heap
-    new->addr = sys->end;
-    new->addr_ptr = USED_UNIT;
+    new->start = heap->end;
+    new->state = GV_ALLOC_STATE_USED;
 
-    sys->n_units = new - sys->units;
+    heap->used = new - heap->units;
 }
 
 /**
@@ -235,72 +233,70 @@ static void GV_ResetVoidedMemorySystem( M_Sys *sys )
  *
  * @param   heap    Pointer to the heap structure.
  */
-static void GV_ResetDynamicMemorySystem( M_Sys *sys )
+void GV_ResetDynamicMemorySystem(GV_HEAP *heap)
 {
-    M_Unit  *unit;
-    M_Unit  *new;
-    char    *addr;
-    int     i;
-    void    **addr_ptr;
-    int     size;
-    void    *start;
+    GV_ALLOC *alloc;
+    GV_ALLOC *new;
+    char     *addr;
+    int       i;
+    int       state;
+    int       size;
+    void     *start;
 
-    unit = sys->units;
-    new = unit;
+    alloc = heap->units;
+    new = alloc;
 
-    addr = sys->start;
+    addr = heap->start;
 
     // Iterate through all memory allocations in the heap
-    for (i = sys->n_units; i > 0; i--)
+    for (i = heap->used; i > 0; i--)
     {
-        addr_ptr = unit->addr_ptr;
+        state = alloc->state;
 
-        if (addr_ptr != FREE_UNIT && addr_ptr != VOID_UNIT)
+        if (state != GV_ALLOC_STATE_FREE && state != GV_ALLOC_STATE_VOID)
         {
-            start = unit->addr;
-            size = unit[1].addr - start;
+            start = alloc->start;
+            size = alloc[1].start - start;
 
             if (start != addr)
             {
-                new->addr = addr;
-                new->addr_ptr = addr_ptr;
+                new->start = addr;
+                new->state = state;
 
                 // Write the new start address to the userdata pointer
-                *addr_ptr = addr;
-                GV_CopyMemory( start, addr, size );
+                *(void **)state = addr;
+                GV_CopyMemory(start, addr, size);
             }
 
             addr += size;
             new++;
         }
 
-        unit++;
+        alloc++;
     }
 
     // If the last allocation is not at the end of the heap, add a new one
-    if (addr != sys->end)
+    if (addr != heap->end)
     {
-        new->addr = addr;
-        new->addr_ptr = FREE_UNIT;
+        new->start = addr;
+        new->state = GV_ALLOC_STATE_FREE;
         new++;
     }
 
     // Add a final allocation to mark the end of the heap
-    new->addr = sys->end;
-    new->addr_ptr = USED_UNIT;
+    new->start = heap->end;
+    new->state = GV_ALLOC_STATE_USED;
 
-    sys->n_units = new - sys->units;
+    heap->used = new - heap->units;
 }
 
-/*---------------------------------------------------------------------------*/
-
-void GV_InitMemorySystemAll( void )
+void GV_InitMemorySystemAll(void)
 {
     int i;
 
     for (i = 0; i < MAX_MEMSYS; i++)
     {
-        GV_InitMemorySystem( i, 0, NULL, 0 );
+        GV_InitMemorySystem(i, 0, NULL, 0);
     }
 }
 
@@ -316,31 +312,31 @@ void GV_InitMemorySystemAll( void )
  * @param   memory      pointer to the start of the memory block
  * @param   size        size of the memory block
  */
-void GV_InitMemorySystem( int which, int dynamic, void *memory, int size )
+void GV_InitMemorySystem(int which, int dynamic, void *memory, int size)
 {
-    M_Sys   *sys;
-    M_Unit  *unit;
+    GV_HEAP  *heap;
+    GV_ALLOC *alloc;
     unsigned char *end;
 
-    sys = &MemorySystems[which];
-    unit = sys->units;
+    heap = &MemorySystems_800AD2F0[which];
+    alloc = heap->units;
 
     // Align the end to 16 bytes
     end = (char *)memory + (size & ~15);
 
-    sys->stat = dynamic != 0;
-    sys->start = memory;
+    heap->flags = dynamic != 0;
+    heap->start = memory;
 
-    sys->end = end;
-    sys->n_units = 1;
+    heap->end = end;
+    heap->used = 1;
 
     // First entry is free
-    unit[0].addr = memory;
-    unit[0].addr_ptr = FREE_UNIT;
+    alloc[0].start = memory;
+    alloc[0].state = GV_ALLOC_STATE_FREE;
 
     // Second is used and is the entire space
-    unit[1].addr = end;
-    unit[1].addr_ptr = USED_UNIT;
+    alloc[1].start = end;
+    alloc[1].state = GV_ALLOC_STATE_USED;
 }
 
 /**
@@ -352,33 +348,33 @@ void GV_InitMemorySystem( int which, int dynamic, void *memory, int size )
  *
  * @param   which   index of the heap to clear
  */
-void GV_ClearMemorySystem( int which )
+void GV_ClearMemorySystem(int which)
 {
-    M_Sys   *sys;
-    int      stat;
+    GV_HEAP *heap;
+    int      flags;
 
-    sys = &MemorySystems[which];
-    stat = sys->stat;
+    heap = &MemorySystems_800AD2F0[which];
+    flags = heap->flags;
 
-    if (stat & (MEMORY_FAILED | MEMORY_VOIDED))
+    if (flags & (GV_HEAP_FLAG_FAILED | GV_HEAP_FLAG_VOIDED))
     {
-        if (stat & MEMORY_FAILED)
+        if (flags & GV_HEAP_FLAG_FAILED)
         {
-            if (stat & MEMORY_DYNAMIC)
+            if (flags & GV_HEAP_FLAG_DYNAMIC)
             {
-                GV_ResetDynamicMemorySystem( sys );
-                sys->stat &= ~(MEMORY_FAILED | MEMORY_VOIDED);
+                GV_ResetDynamicMemorySystem(heap);
+                heap->flags &= ~(GV_HEAP_FLAG_FAILED | GV_HEAP_FLAG_VOIDED);
             }
         }
 
-        if (stat & MEMORY_VOIDED)
+        if (flags & GV_HEAP_FLAG_VOIDED)
         {
-            GV_ResetVoidedMemorySystem( sys );
-            sys->stat &= ~MEMORY_VOIDED;
+            GV_ResetVoidedMemorySystem(heap);
+            heap->flags &= ~GV_HEAP_FLAG_VOIDED;
         }
     }
 
-    sys->stat &= ~(MEMORY_FAILED | MEMORY_VOIDED);
+    heap->flags &= ~(GV_HEAP_FLAG_FAILED | GV_HEAP_FLAG_VOIDED);
 }
 
 /**
@@ -390,54 +386,60 @@ void GV_ClearMemorySystem( int which )
  *
  * @param   which   index of the heap to check
  */
-void GV_CheckMemorySystem( int which )
+void GV_CheckMemorySystem(int which)
 {
-    M_Sys   *sys;
-    int     total;
-    int     voided;
-    int     max_free;
-    int     free;
-    M_Unit  *unit;
-    int     i;
-    void    **addr_ptr;
-    void    *start;
-    void    *next;
-    int     size;
+    GV_HEAP  *heap;
+    int       total;
+    int       voided;
+    int       max_free;
+    int       free;
+    GV_ALLOC *alloc;
+    int       i;
+    int       state;
+    void     *start;
+    void     *next;
+    int       size;
 
-    sys = &MemorySystems[which];
+    heap = &MemorySystems_800AD2F0[which];
 
     printf("system %d ( ", which);
 
-    if (sys->stat & MEMORY_DYNAMIC)
+    if (heap->flags & GV_HEAP_FLAG_DYNAMIC)
+    {
         printf("dynamic ");
+    }
 
-    if (sys->stat & MEMORY_VOIDED)
+    if (heap->flags & GV_HEAP_FLAG_VOIDED)
+    {
         printf("voided ");
+    }
 
-    if (sys->stat & MEMORY_FAILED)
+    if (heap->flags & GV_HEAP_FLAG_FAILED)
+    {
         printf("failed ");
+    }
 
     printf(")\n");
 
     printf("  addr = %08x - %08x, units = %d\n",
-        (unsigned int)sys->start, (unsigned int)sys->end, sys->n_units);
+           (unsigned int)heap->start, (unsigned int)heap->end, heap->used);
 
-    total = sys->end - sys->start;
+    total = heap->end - heap->start;
 
     free = 0;
     voided = 0;
     max_free = 0;
 
-    unit = &sys->units[0];
-    for (i = sys->n_units; i > 0; i--)
+    alloc = &heap->units[0];
+    for (i = heap->used; i > 0; i--)
     {
-        addr_ptr = unit->addr_ptr;
+        state = alloc->state;
 
-        start = unit->addr;
-        next = unit[1].addr;
+        start = alloc->start;
+        next = alloc[1].start;
         size = next - start;
 
-        if (addr_ptr == FREE_UNIT)
+        if (state == GV_ALLOC_STATE_FREE)
         {
             free += size;
 
@@ -446,12 +448,12 @@ void GV_CheckMemorySystem( int which )
                 max_free = size;
             }
         }
-        else if (addr_ptr == VOID_UNIT)
+        else if (state == GV_ALLOC_STATE_VOID)
         {
             voided += size;
         }
 
-        unit++;
+        alloc++;
     }
 
     printf("  free = %d / %d, voided = %d, max_free = %d\n",
@@ -466,69 +468,81 @@ void GV_CheckMemorySystem( int which )
  *
  * @param   which   index of the heap to dump
  */
-void GV_DumpMemorySystem( int which )
+void GV_DumpMemorySystem(int which)
 {
-    M_Sys   *sys;
-    M_Unit  *unit;
-    int     i;
-    void    **addr_ptr;
-    void    *start;
-    void    *next;
-    int     size;
+    GV_HEAP  *heap;
+    GV_ALLOC *alloc;
+    int       i;
+    int       state;
+    void     *start;
+    void     *next;
+    int       size;
 
-    sys = &MemorySystems[which];
+    heap = &MemorySystems_800AD2F0[which];
 
     printf("system %d ( ", which);
 
-    if (!(sys->stat & MEMORY_DYNAMIC))
+    if (!(heap->flags & GV_HEAP_FLAG_DYNAMIC))
+    {
         printf("static ");
+    }
     else
+    {
         printf("dynamic ");
+    }
 
-    if (sys->stat & MEMORY_VOIDED)
+    if (heap->flags & GV_HEAP_FLAG_VOIDED)
+    {
         printf("voided ");
+    }
 
-    if (sys->stat & MEMORY_FAILED)
+    if (heap->flags & GV_HEAP_FLAG_FAILED)
+    {
         printf("failed ");
+    }
 
     printf(")\n");
 
-    unit = &sys->units[0];
+    alloc = &heap->units[0];
 
-    for (i = sys->n_units; i > 0; i--)
+    for (i = heap->used; i > 0; i--)
     {
-        addr_ptr = unit->addr_ptr;
+        state = alloc->state;
 
-        start = unit->addr;
-        next = unit[1].addr;
+        start = alloc->start;
+        next = alloc[1].start;
         size = next - start;
 
-        if (addr_ptr == FREE_UNIT) {
+        if (state == GV_ALLOC_STATE_FREE)
+        {
             printf("---- %8d bytes ( from %08x free )\n",
-                   size, (unsigned int)unit->addr);
+                   size, (unsigned int)alloc->start);
         }
-        else if (addr_ptr == VOID_UNIT) {
+        else if (state == GV_ALLOC_STATE_VOID)
+        {
             printf("==== %8d bytes ( from %08x void )\n",
-                   size, (unsigned int)unit->addr);
+                   size, (unsigned int)alloc->start);
         }
-        else if (addr_ptr == USED_UNIT) {
+        else if (state == GV_ALLOC_STATE_USED)
+        {
             printf("++++ %8d bytes ( from %08x used )\n",
-                   size, (unsigned int)unit->addr);
+                   size, (unsigned int)alloc->start);
         }
-        else {
+        else
+        {
             printf("**** %8d bytes ( from %08x user %08x )\n",
-                   size, (unsigned int)unit->addr, (unsigned int)addr_ptr);
+                   size, (unsigned int)alloc->start, state);
         }
 
-        unit++;
+        alloc++;
     }
 
     printf("\n");
 }
 
-void *GV_AllocMemory( int which, int size )
+void *GV_AllocMemory(int which, int size)
 {
-    return GV_AllocMemory2( which, size, USED_UNIT );
+    return GV_AllocMemory2(which, size, (void **)GV_ALLOC_STATE_USED);
 }
 
 /**
@@ -543,24 +557,24 @@ void *GV_AllocMemory( int which, int size )
  *
  * @param   which   index of the heap to allocate memory from
  * @param   size    size of the memory block to allocate
- * @param   pstart  MEM_TAG_STATE_USED for GV_AllocMemory, or a pointer to
+ * @param   pstart  GV_ALLOC_STATE_USED for GV_AllocMemory, or a pointer to
  *                  receive the start address otherwise
  *
  * @return  pointer to the start of the allocated memory block,
  *          or NULL if the allocation fails
  */
-void *GV_AllocMemory2( int which, int size, void **pstart )
+void *GV_AllocMemory2(int which, int size, void **pstart)
 {
-    M_Sys   *sys;
-    void    **normal;
-    M_Unit  *unit;
-    void    *start;
+    GV_HEAP  *heap;
+    int       normal;
+    GV_ALLOC *alloc;
+    void     *start;
 
-    sys = &MemorySystems[which];
-    normal = USED_UNIT;
+    heap = &MemorySystems_800AD2F0[which];
+    normal = GV_ALLOC_STATE_USED;
 
     // Check if there is space for more allocations
-    if (sys->n_units >= (MAX_MEMUNIT - 1))
+    if (heap->used >= (MAX_ALLOC_UNITS - 1))
     {
         return NULL;
     }
@@ -569,29 +583,29 @@ void *GV_AllocMemory2( int which, int size, void **pstart )
     size = (size + 15) & ~15;
 
     // Find a free block that can accommodate the requested size
-    unit = GV_FindFreeMemory( sys, size );
+    alloc = GV_FindFreeMemory(heap, size);
 
-    if (!unit)
+    if (!alloc)
     {
         // Set the heap's failed flag if no suitable block is found
-        sys->stat |= MEMORY_FAILED;
+        heap->flags |= GV_HEAP_FLAG_FAILED;
     }
     else
     {
-        start = unit->addr;
+        start = alloc->start;
 
         // If the free block is larger than the requested size, split it
-        if ((unit[1].addr - start) > size)
+        if ((alloc[1].start - start) > size)
         {
-            GV_SplitAllocation( sys, unit );
-            unit[1].addr = start + size;
-            unit[1].addr_ptr = FREE_UNIT;
+            GV_SplitAllocation(heap, alloc);
+            alloc[1].start = start + size;
+            alloc[1].state = GV_ALLOC_STATE_FREE;
         }
 
         // Mark the allocation as used
-        unit->addr_ptr = pstart;
+        alloc->state = (int)pstart;
 
-        if (pstart != normal)
+        if ((int)pstart != normal)
         {
             *pstart = start;
         }
@@ -614,27 +628,27 @@ void *GV_AllocMemory2( int which, int size, void **pstart )
  * @param   which   index of the heap
  * @param   addr    address of the memory block to be freed
  */
-void GV_FreeMemory( int which, void *addr )
+void GV_FreeMemory(int which, void *addr)
 {
-    M_Sys   *sys;
-    M_Unit  *unit;
-    M_Unit  *merge;
-    int     units;
+    GV_HEAP  *heap;
+    GV_ALLOC *alloc;
+    GV_ALLOC *merge;
+    int       units;
 
-    sys = &MemorySystems[which];
-    unit = GV_FindAllocation( sys, addr );
+    heap = &MemorySystems_800AD2F0[which];
+    alloc = GV_FindAllocation(heap, addr);
 
     // Return if the allocation is not found or already free
-    if (!unit || unit->addr_ptr == FREE_UNIT)
+    if (!alloc || alloc->state == GV_ALLOC_STATE_FREE)
         return;
 
-    unit->addr_ptr = FREE_UNIT;
-    merge = unit;
+    alloc->state = GV_ALLOC_STATE_FREE;
+    merge = alloc;
 
     units = 0;
 
     // Check if the previous allocation is also free
-    if (unit != sys->units && unit[-1].addr_ptr == FREE_UNIT)
+    if (alloc != heap->units && alloc[-1].state == GV_ALLOC_STATE_FREE)
     {
         units++;
     }
@@ -644,7 +658,7 @@ void GV_FreeMemory( int which, void *addr )
     }
 
     // Check if the next allocation is also free
-    if (unit[1].addr_ptr == FREE_UNIT)
+    if (alloc[1].state == GV_ALLOC_STATE_FREE)
     {
         units++;
     }
@@ -652,7 +666,7 @@ void GV_FreeMemory( int which, void *addr )
     // If there are adjacent free blocks, merge them
     if (units)
     {
-        GV_MergeMemory( sys, merge, units );
+        GV_MergeMemory(heap, merge, units);
     }
 }
 
@@ -666,21 +680,32 @@ void GV_FreeMemory( int which, void *addr )
  * @param   which   index of the heap.
  * @param   addr    pointer to the address of the memory block to be voided
  */
-void GV_FreeMemory2( int which, void **addr )
+void GV_FreeMemory2(int which, void **addr)
 {
-    M_Sys   *sys;
-    M_Unit  *unit;
+    GV_HEAP  *heap;
+    GV_ALLOC *alloc;
 
-    sys = &MemorySystems[which];
-    unit = GV_FindAllocation( sys, *addr );
+    heap = &MemorySystems_800AD2F0[which];
+    alloc = GV_FindAllocation(heap, *addr);
 
-    if (unit)
+    if (alloc)
     {
-        unit->addr_ptr = VOID_UNIT;
-        sys->stat |= MEMORY_VOIDED;
+        alloc->state = GV_ALLOC_STATE_VOID;
+        heap->flags |= GV_HEAP_FLAG_VOIDED;
     }
 }
 
+/**
+ * @brief Copies a block of memory from one location to another.
+ *
+ * This function copies a block of memory from the source address to the
+ * destination address. It optimizes the copying process by using a
+ * structure to copy multiple bytes at a time when possible.
+ *
+ * @param[in]   from    pointer to the source memory block
+ * @param[out]  to      pointer to the destination memory block
+ * @param[in]   size    size of the memory block in bytes
+ */
 void GV_CopyMemory( void *from, void *to, int size )
 {
     typedef struct { long d0, d1, d2, d3; } Unit;
@@ -723,6 +748,15 @@ void GV_CopyMemory( void *from, void *to, int size )
     }
 }
 
+/**
+ * @brief Sets a block of memory to zero.
+ *
+ * This function sets a block of memory to zero, optimizing the process by
+ * using a structure to zero out multiple bytes at a time when possible.
+ *
+ * @param[out]  to      pointer to the memory block to be zeroed
+ * @param[in]   size    size of the memory block in bytes
+ */
 // clang-format off
 void GV_ZeroMemory( void *to, int size )
 {
@@ -775,24 +809,24 @@ void GV_DelayedFree( void *addr )
  *
  * @return  pointer to the allocated memory block
  */
-void *GV_GetMaxFreeMemory( int which )
+void *GV_GetMaxFreeMemory(int which)
 {
-    int     max;
-    M_Sys   *sys;
-    M_Unit  *unit;
-    int     i;
-    int     size;
+    int       max;
+    GV_HEAP  *heap;
+    GV_ALLOC *alloc;
+    int       i;
+    int       size;
 
     max = 0;
 
-    sys = &MemorySystems[which];
-    unit = sys->units;
+    heap = &MemorySystems_800AD2F0[which];
+    alloc = heap->units;
 
-    for (i = sys->n_units; i > 0; i--)
+    for (i = heap->used; i > 0; i--)
     {
-        if (unit->addr_ptr == FREE_UNIT)
+        if (alloc->state == GV_ALLOC_STATE_FREE)
         {
-            size = unit[1].addr - unit->addr;
+            size = alloc[1].start - alloc->start;
             if (size > max)
             {
                 // keep track of the largest free block
@@ -800,10 +834,10 @@ void *GV_GetMaxFreeMemory( int which )
             }
         }
 
-        unit++;
+        alloc++;
     }
 
-    return GV_AllocMemory( which, max );
+    return GV_AllocMemory(which, max);
 }
 
 /**
@@ -815,24 +849,24 @@ void *GV_GetMaxFreeMemory( int which )
  *
  * @return  pointer to the resized memory block, or NULL if resizing fails
  */
-void *GV_SplitMemory( int which, void *addr, int size )
+void *GV_SplitMemory(int which, void *addr, int size)
 {
-    M_Sys   *sys;
-    M_Unit  *unit;
+    GV_HEAP  *heap;
+    GV_ALLOC *alloc;
 
-    sys = &MemorySystems[which];
-    unit = GV_FindAllocation( sys, addr );
+    heap = &MemorySystems_800AD2F0[which];
+    alloc = GV_FindAllocation(heap, addr);
 
-    if (!unit || unit->addr_ptr != USED_UNIT)
+    if (!alloc || alloc->state != GV_ALLOC_STATE_USED)
         return NULL;
 
-    if ((unit[1].addr - unit->addr) == size)
+    if ((alloc[1].start - alloc->start) == size)
         return NULL;
 
-    GV_SplitAllocation( sys, unit );
+    GV_SplitAllocation(heap, alloc);
 
-    unit[1].addr = unit->addr + size;
-    unit[1].addr_ptr = FREE_UNIT;
+    alloc[1].start = alloc->start + size;
+    alloc[1].state = GV_ALLOC_STATE_FREE;
 
-    return unit[1].addr;
+    return alloc[1].start;
 }

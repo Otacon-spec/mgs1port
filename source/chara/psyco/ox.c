@@ -1,11 +1,7 @@
 #include "psyco.h"
 
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "game/game.h"
 
 typedef struct _Work {
     GV_ACT  actor;
@@ -20,7 +16,7 @@ typedef struct _Work {
     int     prev_turn;
 } Work;
 
-int ox_alive = 0; // also read by psyco.c (Work.field_8F0)
+int ox_alive = 0;
 
 static int UpdateStep( PSYOBJ *obj, int time )
 {

@@ -1,12 +1,14 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "panel.h"
 
-#include "takabe/thing.h"       // for THING_Gcl_*
-#include "takabe/spark2.h"      // for NewSpark2
+#include "common.h"
+#include "libdg/libdg.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "takabe/thing.h"
+#include "sound/g_sound.h"
+
+#include "takabe/spark2.h"      // for NewSpark2_800CA714
 
 typedef struct _Work
 {
@@ -29,6 +31,8 @@ typedef struct _Work
 int panel_base_color = 0x3C808080;
 
 void AN_PanelSmoke(SVECTOR *pos);
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 void PanelTexPack_800D1BD0(POLY_GT4 *pack, DG_TEX *tex, int size, Work *work)
 {
@@ -129,7 +133,7 @@ void PanelAct_800D1E58(Work *work)
         PanelTexPack_800D1BD0(work->prim->packs[1], work->tex, 1, work);
 
         AN_PanelSmoke(&work->pos);
-        NewSpark2(&work->world);
+        NewSpark2_800CA714(&work->world);
         GM_SeSet(&work->pos, SE_ELECTRIC_PANEL);
 
         work->f86 = 1;
@@ -345,7 +349,7 @@ void *NewPanel(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, PanelAct_800D1E58, PanelDie_800D1F98, "panel.c");

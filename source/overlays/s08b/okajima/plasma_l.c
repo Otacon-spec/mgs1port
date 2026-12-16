@@ -1,9 +1,4 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "game/game.h"
 
 typedef struct _Work
 {
@@ -23,6 +18,8 @@ typedef struct _Work
     int      field_3BC;
     int      field_3C0;
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_PREV
 
 int s08b_plasma_l_800D98F4(SVECTOR *a, SVECTOR *b, SVECTOR *out)
 {
@@ -174,8 +171,87 @@ void s08b_plasma_l_800D9F1C(Work *work, int arg1, int arg2)
     work->field_2F0[arg1] = work->field_2F0[v1] + (work->field_2F0[v2] - work->field_2F0[v1]) / 2;
 }
 
-#pragma INCLUDE_ASM("asm/overlays/s08b/s08b_plasma_l_800D9FB4.s")
-void s08b_plasma_l_800D9FB4(Work *);
+void s08b_plasma_l_800D9FB4(Work *work)
+{
+    SVECTOR  randvec;
+    SVECTOR  vec2;
+    SVECTOR  tmpA;
+    SVECTOR  tmpB;
+    SVECTOR *vptr;
+    SVECTOR *pptr;
+    SVECTOR *point;
+    int     *iptr1;
+    int     *iptr2;
+    int     *iptr3;
+    int      i;
+    int      s0v;
+
+    GM_CurrentMap = work->map;
+    if (work->field_3BC > work->field_3C0)
+    {
+        GV_DestroyActor(work);
+    }
+
+    s08b_plasma_l_800D9C98(work);
+    s08b_plasma_l_800D9F1C(work, 2, 2);
+    s08b_plasma_l_800D9F1C(work, 6, 2);
+    s08b_plasma_l_800D9F1C(work, 10, 2);
+    s08b_plasma_l_800D9F1C(work, 14, 2);
+
+    for (i = 0, s0v = 1; i < 8; i++, s0v += 2)
+    {
+        s08b_plasma_l_800D9F1C(work, s0v, 1);
+    }
+
+    do
+    {
+        point = work->field_30;
+    } while (0);
+    iptr1  = work->field_334;
+    iptr2  = work->field_378;
+    iptr3  = work->field_2F0;
+    vec2.vx = 0;
+    vec2.vz = 0;
+    randvec.vx = 0;
+    for (i = 0; i < 17; i++, iptr1++, iptr2++, iptr3++)
+    {
+        int t = *iptr1 * work->field_2C;
+        randvec.vy = t / 4096;
+        randvec.vz = (u_short)*iptr2;
+        vec2.vy = (u_short)*iptr3;
+        DG_SetPos2(&DG_ZeroVector, &vec2);
+        DG_PutVector(&randvec, point, 1);
+        point++;
+    }
+
+    DG_SetPos2(&work->field_2D8, &work->field_2E8);
+    DG_PutVector(work->field_30, work->field_30, 17);
+
+    randvec.vx = GV_RandS(16) + 16;
+    randvec.vy = GV_RandS(16) + 16;
+    randvec.vz = 16;
+    tmpA = work->field_30[0];
+
+    pptr = work->field_30 + 1;
+    vptr = work->vertices;
+    GV_AddVec3(&work->field_30[0], &randvec, &tmpB);
+    for (i = 0; i < 16; i++)
+    {
+        *vptr = tmpA;
+        vptr++;
+        *vptr = *pptr;
+        tmpA = *vptr;
+        vptr++;
+        *vptr = tmpB;
+        vptr++;
+        GV_AddVec3(pptr, &randvec, vptr);
+        tmpB = *vptr;
+        vptr++;
+        pptr++;
+    }
+
+    work->field_3BC++;
+}
 
 void s08b_plasma_l_800DA28C(Work *work)
 {
@@ -223,7 +299,7 @@ void *NewPlasmaL(int arg0, int arg1, int arg2)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(work, s08b_plasma_l_800D9FB4, s08b_plasma_l_800DA28C, "plasma_l.c");

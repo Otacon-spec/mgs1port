@@ -1,22 +1,27 @@
 #include "chafgrnd.h"
 
-#include <stdio.h>
-#include <stdlib.h>
+#include <stddef.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
-#include "mts.h"
+#include "common.h"
+#include "mts/mts.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
 #include "bullet/blast.h"
+#include "game/game.h"
+#include "sound/g_sound.h"
 #include "strcode.h"
 
-static int SECTION(".bss") dword_800BDF98;
-static int SECTION(".bss") dword_800BDF9C;
-
-int SECTION(".bss") okajima_CHAF_LIFE;
+extern UnkCameraStruct2 gUnkCameraStruct2_800B7868;
+extern int              dword_800BDF98;
+extern int              dword_800BDF9C;
+extern int              okajima_CHAF_LIFE;
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL      GV_ACTOR_USER
 
 #define CHAFF_LIFETIME  300
 
@@ -171,14 +176,14 @@ static void Act(Work* work)
     {
         work->field_24 = 1;
 
-        CalcParticlePosition(&GM_RenderCamera.position, &GM_RenderCamera.target, &sp18);
+        CalcParticlePosition(&gUnkCameraStruct2_800B7868.position, &gUnkCameraStruct2_800B7868.target, &sp18);
 
         pVec = (SVECTOR *)getScratchAddr(0);
         pVec->vx = 0;
         pVec->vy = 0;
         pVec->vz = 2000;
 
-        DG_SetPos2(&GM_RenderCamera.position, &sp18);
+        DG_SetPos2(&gUnkCameraStruct2_800B7868.position, &sp18);
         DG_PutVector(pVec, pVec, 1);
 
         sp20 = 1;
@@ -195,7 +200,7 @@ static void Act(Work* work)
     {
         if (work->field_a40[i])
         {
-            *var_s7 = GM_RenderCamera.position;
+            *var_s7 = gUnkCameraStruct2_800B7868.position;
             continue;
         }
 
@@ -331,7 +336,7 @@ void *NewChaffGrd(MATRIX *world)
         return NULL;
     }
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
 
     if (work)
     {

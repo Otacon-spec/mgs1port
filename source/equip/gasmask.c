@@ -1,16 +1,17 @@
 #include "equip.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
+#include "linkvar.h"
 
 extern int       dword_8009F46C;
+extern GM_CameraSystemWork GM_Camera;
 
 /*---------------------------------------------------------------------------*/
 
+#define EXEC_LEVEL      GV_ACTOR_AFTER
 #define BODY_FLAG       ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_GBOUND | DG_FLAG_SHADE | DG_FLAG_ONEPIECE )
 
 #define GASMASK_MODEL   GV_StrCode("gas_mask")
@@ -50,8 +51,8 @@ static void Act(Work *work)
 
     if (GM_Camera.first_person &&
         (work->parent->objs->flag & DG_FLAG_INVISIBLE) &&
-        GM_Weapon != WP_Stinger &&
-        GM_Weapon != WP_Rifle &&
+        GM_CurrentWeaponId != WP_Stinger &&
+        GM_CurrentWeaponId != WP_Rifle &&
         dword_8009F46C != 1)
     {
         work->time++;
@@ -111,7 +112,7 @@ static int GetResources(Work *work, OBJECT *parent, int num_parent)
 
 void *NewGasMask(CONTROL *control, OBJECT *parent, int num_parent)
 {
-    Work *work = GV_NewActor(GV_ACTOR_AFTER, sizeof(Work));
+    Work *work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "gasmask.c");

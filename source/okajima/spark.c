@@ -1,13 +1,16 @@
 #include "spark.h"
 
-#include <stdio.h>
 #include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
-static u_short SECTION(".bss") gSparkRandomTable[ 64 ];
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
+
+extern unsigned short gSparkRandomTable[];
 
 /*---------------------------------------------------------------------------*/
 
@@ -21,6 +24,8 @@ typedef struct _Work
     SVECTOR  f168;
     int      f170_counter;
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 /*---------------------------------------------------------------------------*/
 
@@ -289,7 +294,7 @@ void *NewSpark(MATRIX *pMatrix, int count)
 
     for (i = 0; i <= count; i++)
     {
-        work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+        work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
         if (work != NULL)
         {
             GV_SetNamedActor(&work->actor, Act, Die, "spark.c");

@@ -1,7 +1,10 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
+#include "common.h"
+#include "mts/mts.h"
+
 #include "game.h"
+#include "charadef.h"
+#include "libgcl/libgcl.h"
+#include "linkvar.h"
 
 extern CHARA MainCharacterEntries[];    /* in main.c */
 extern CHARA _StageCharacterEntries[];  /* only visible when built-in */

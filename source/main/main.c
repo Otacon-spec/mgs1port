@@ -3,19 +3,19 @@
 #include <libcd.h>
 #include <libgte.h>
 #include <libgpu.h>
+#include "common.h"
 
-#include "mts.h"
-#include "taskid.h"
-#include "sd_cli.h"
+#include "mts/mts.h"
+#include "mts/taskid.h"
+#include "sound/sd_cli.h"
 
-#include "mgstype.h"
-#include "libgv.h"
-#include "libfs.h"
-#include "libdg.h"
-#include "libgcl.h"
-#include "libhzd.h"
+#include "libgv/libgv.h"
+#include "libfs/libfs.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "libhzd/libhzd.h"
 #include "memcard/memcard.h"
-#include "game.h"
+#include "game/game.h"
 
 unsigned int _ramsize = 0x200000; //  2MB RAM size
 unsigned int _stacksize = 0x8000; // 32KB stack size
@@ -32,38 +32,35 @@ CHARA MainCharacterEntries[] = {
     CHARA_END
 };
 
-#include "sonycode.h"
-
 const char *MGS_DiskName[] = {
-#ifdef DISC1_SONY_CODE
-    DISC1_SONY_CODE,
+#ifdef INTEGRAL
+#ifdef VR_EXE
+    "SLPM_862.49",      // 0: VR-DISC
+#else
+    "SLPM_862.47",      // 0: DISC 1
+    "SLPM_862.48",      // 1: DISC 2
 #endif
-#ifdef DISC2_SONY_CODE
-    DISC2_SONY_CODE,
 #endif
-    NULL
+    NULL                // end-of-list
 };
 const char *MGS_MemoryCardName = {
-#ifdef PAL
-    "BE" SONY_CODE  // SCEE
-#else
-#ifdef ENGLISH
-    "BA" SONY_CODE  // SCEA
-#else
-    "BI" SONY_CODE  // SCEI
+#ifdef INTEGRAL
+    "BISLPM-86247"
 #endif
-#endif // PAL
 };
 
 /*--------------------------------------------------------------------------*/
 
+//static long GameStack[512];
+//static long SdStack[512];
+
 #define GAME_STACK_SIZE (2048)
 #define SD_STACK_SIZE   (2048)
 
-static char SECTION(".bss") GameStack[ GAME_STACK_SIZE ];
-static char SECTION(".bss") SdStack[ SD_STACK_SIZE ];
+extern char GameStack[GAME_STACK_SIZE];
+extern char SdStack[SD_STACK_SIZE];
 
-static void Main( void )
+static void Main(void)
 {
     RECT rect;
 
@@ -72,50 +69,52 @@ static void Main( void )
     CdInit();
     SetDispMask(0);
 
-    setRECT( &rect, 0, 0, 1024, 511 );
-    ClearImage( &rect, 0, 0, 0 );
+    setRECT(&rect, 0, 0, 1024, 511);
+    ClearImage(&rect, 0, 0, 0);
 
-    DrawSync( 0 );
-    SetDispMask( 1 );
+    DrawSync(0);
+    SetDispMask(1);
     InitGeom();
 
     mts_init_vsync();
     mts_set_vsync_task();
 
-    printf( "mem:" );
+    printf("mem:");
     memcard_init();
 
-    printf( "pad:" );
+    printf("pad:");
     mts_init_controller();
 
-    printf( "gv:" );
+    printf("gv:");
     GV_StartDaemon();
 
-    printf( "fs:" );
+    printf("fs:");
     FS_StartDaemon();
 
-    printf( "dg:" );
+    printf("dg:");
     DG_StartDaemon();
 
-    printf( "gcl:" );
+    printf("gcl:");
     GCL_StartDaemon();
 
-    printf( "hzd:" );
+    printf("hzd:");
     HZD_StartDaemon();
 
-    printf( "sound:" );
+    printf("sound:");
+    mts_start_task(MTSID_SOUND_MAIN, SdMain, STACK_BOTTOM(SdStack), SD_STACK_SIZE);
+
+    while (!sd_task_active())
     {
-        extern void SdMain(void); /* in sd_main.c */
-        mts_start_task( MTSID_SOUND_MAIN, SdMain, STACK_BOTTOM( SdStack ), SD_STACK_SIZE );
-        while ( !sd_task_active() ) mts_wait_vbl( 1 );
+        mts_wait_vbl(1);
     }
 
-    printf( "gm:" );
+    printf("gm:");
     GM_StartDaemon();
 
-    printf( "start\n" );
+    printf("start\n");
 
-    for ( ;; ){
+    for (;;)
+    {
         GV_ExecActorSystem();
     }
 }
@@ -125,7 +124,7 @@ static inline void START_GAME( void (*proc)(void) )
     // the game task stack was originally declared static here
     // ...or at least it is in 5thMix's work.5th/main/bm.c
 
-    mts_boot_task( MTSID_GAME, proc, STACK_BOTTOM( GameStack ), GAME_STACK_SIZE );
+    mts_boot_task( MTSID_GAME, proc, STACK_BOTTOM(GameStack), GAME_STACK_SIZE );
 }
 
 int main()

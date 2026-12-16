@@ -1,13 +1,14 @@
 #include "radio.h"
 
 #include <stdlib.h>
-#include "mgstype.h"
-#include "mts.h"
-#include "game.h"
+#include "common.h"
+#include "mts/mts.h"
+#include "game/game.h"
 #include "game/jimctrl.h"
-#include "libdg.h"
+#include "libdg/libdg.h"
 #include "menu/menuman.h"
-#include "taskid.h"
+#include "mts/taskid.h"
+#include "sound/g_sound.h"
 
 STATIC RECT rect_800AB6D8 = {1008, 432, 5, 20};
 STATIC int  dword_800AB6E0 = 0;

@@ -1,21 +1,25 @@
 #include "bakudan.h"
 #include "blast.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
 #include "chara/snake/sna_init.h"
+#include "game/game.h"
+#include "linkvar.h"
+#include "sound/g_sound.h"
 
-HITTABLE GM_C4Datas[ C4_COUNT ];
-
-extern BLAST_DATA blast_data_8009F4B8[ 8 ];
+extern HITTABLE GM_C4Datas[C4_COUNT];
+extern unsigned short GM_ItemTypes[];
+extern BLAST_DATA blast_data_8009F4B8[8];
 
 /*---------------------------------------------------------------------------*/
 // C4 bomb (armed)
+
+#define EXEC_LEVEL      GV_ACTOR_AFTER
 
 #define C4BOMB_MODEL    0xf83d  // GV_StrCode("c4_bomb")
 
@@ -48,7 +52,7 @@ static void Act(BakudanWork *work)
     int cond;
 #endif
     // if invalid game status, destroy the actor
-    if (GM_GameStatus & STATE_DEMO)
+    if (GM_GameStatus < 0)
     {
         GV_DestroyActor(&work->actor);
         return;
@@ -93,12 +97,12 @@ static void Act(BakudanWork *work)
     // of the condition below to a temporary variable!?
     cond = 0;
 #endif
-    if (((work->active_pad->press & PAD_CIRCLE) && /* if the circle button was pressed */
-         (time_last_press_8009F430 != GV_Time) &&  /* and it's not on the same frame */
-         (GM_CurrentMap & GM_PlayerMap) &&         /* and the player is on the same map as the C4 */
-         !(GM_GameStatus & STATE_PADRELEASE) &&    /* and the player has not released the button */
-         !(GM_PlayerStatus & PLAYER_PAD_OFF) &&    /* and pad input isn't disabled */
-         !(GM_ItemTypes[GM_Item + 1] & 2)) ||      /* and the player hasn't equipped an incompatible item */
+    if (((work->active_pad->press & PAD_CIRCLE) &&      /* if the circle button was pressed */
+         (time_last_press_8009F430 != GV_Time) &&       /* and it's not on the same frame */
+         (GM_CurrentMap & GM_PlayerMap) &&              /* and the player is on the same map as the C4 */
+         !(GM_GameStatus & STATE_PADRELEASE) &&         /* and the player has not released the button */
+         !(GM_PlayerStatus & PLAYER_PAD_OFF) &&         /* and pad input isn't disabled */
+         !(GM_ItemTypes[GM_CurrentItemId + 1] & 2)) ||  /* and the player hasn't equipped an incompatible item */
         dword_8009F434)
 #ifdef VR_EXE
     {
@@ -268,7 +272,7 @@ void *NewBakudan(MATRIX *world, SVECTOR *pos, int attached, int unused, void *da
         return NULL;
     }
 
-    work = GV_NewActor(GV_ACTOR_AFTER, sizeof(BakudanWork));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(BakudanWork));
     if (work)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "bakudan.c");

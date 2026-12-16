@@ -2,13 +2,13 @@
 #include "charalst.h"
 
 CHARA _StageCharacterEntries[] = {
-    CHARA_CAT_IN,       /* chara カットインカメラ */
+    CHARA_CAT_IN,
     CHARA_CINEMA,       /* chara シネマスクリーン */
     CHARA_SNEBREATH,    /* chara スネーク息 */
     CHARA_WALL,         /* chara 障害物 */
     CHARA_DYNWALL,      /* chara 透明壁 */
     CHARA_ASIOTOKUN,    /* chara 足音君 */
-    CHARA_FADEIO,       /* chara フェードイン・アウト */
+    CHARA_FADEIO,       /* chara 白黒フェド */
     CHARA_TEXTURE,      /* chara テクスチャ */
     CHARA_SNOW,         /* chara 雪 */
     CHARA_SNOWSTORM,    /* chara 雪嵐 */

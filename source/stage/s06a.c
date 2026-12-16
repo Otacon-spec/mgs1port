@@ -5,7 +5,7 @@ CHARA _StageCharacterEntries[] = {
     CHARA_PADVIBRATE,   /* chara パッド振動 */
     CHARA_TRUCKTRAP,    /* chara トラック移動トラップ */
     CHARA_CINEMA,       /* chara シネマスクリーン */
-    CHARA_FADEIO,       /* chara フェードイン・アウト */
+    CHARA_FADEIO,       /* chara 白黒フェド */
     CHARA_EMITTER,      /* chara ジン発光 */
     CHARA_DEMODOLL,     /* chara デモ人形 */
     CHARA_CAMERA,       /* chara カメラ */
@@ -18,7 +18,7 @@ CHARA _StageCharacterEntries[] = {
     CHARA_PATOLAMP,     /* chara パトランプ */
     CHARA_ASIOTOKUN,    /* chara 足音君 */
     CHARA_LIFEUP,       /* chara ライフ増加 */
-    CHARA_CAT_IN,       /* chara カットインカメラ */
+    CHARA_CAT_IN,
     CHARA_WALL,         /* chara 障害物 */
     CHARA_TEXTURE,      /* chara テクスチャ */
     CHARA_CAMERASHAKE,  /* chara カメラ揺らし */

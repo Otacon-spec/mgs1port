@@ -1,12 +1,12 @@
 #ifndef __MGS_CHARA_SNA_INIT_H__
 #define __MGS_CHARA_SNA_INIT_H__
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
+
+#include "libgv/libgv.h"
+#include "game/game.h"
 #include "game/navi.h"
 
 typedef struct ACTSTILL
@@ -73,6 +73,26 @@ typedef struct ACTATTACK
     unsigned char field_9;
 } ACTATTACK;
 
+typedef struct ACTSPECIAL
+{
+    unsigned char field_0;
+    unsigned char field_1;
+    unsigned char field_2;
+    unsigned char field_3;
+    unsigned char field_4;
+    unsigned char field_5;
+    unsigned char field_6;
+    unsigned char field_7;
+} ACTSPECIAL;
+
+typedef struct Sna_E6
+{
+    unsigned char field_0;
+    unsigned char field_1;
+    unsigned char field_2;
+    unsigned char field_3;
+} Sna_E6;
+
 typedef struct Target_Data
 {
     SVECTOR      field_0;
@@ -83,21 +103,16 @@ typedef struct Target_Data
     unsigned int field_1C;
 } Target_Data;
 
-// TODO: memleak shows this defined just before NoneStill/etc. static
-// arrays (in sna_init.c) but we need this for SnaInitWork which has
-// to be public.
-
-typedef struct ACTPACK {
-    ACTSTILL    *still ;        /*      静止モーション          */
-    ACTMOVE     *move ;         /*      移動モーション          */
-    ACTTRANS    *trans ;        /*      遷移モーション          */
-    ACTDAMAGE   *damage ;       /*      ダメージモーション      */
-    ACTATTACK   *attack ;       /*      攻撃モーション          */
-    u_char      *special1 ;     /*      特殊モーション１        */
-    u_char      *special2 ;     /*      特殊モーション２        */
-} ACTPACK ;
-
-/*----------------------------------------------------------------------*/
+typedef struct ACTPACK
+{
+    ACTSTILL   *still;       /*  静止モーション      */
+    ACTMOVE    *move;        /*  移動モーション      */
+    ACTTRANS   *trans;       /*  遷移モーション      */
+    ACTDAMAGE  *damage;      /*  ダメージモーション  */
+    ACTATTACK  *attack;      /*	攻撃モーション		*/
+    Sna_E6     *special1;    //u_char   *special1 ; /*  特殊モーション１    */
+    ACTSPECIAL *special2;    //u_char   *special2 ; /*  特殊モーション２    */
+} ACTPACK;
 
 typedef enum
 {
@@ -294,9 +309,9 @@ typedef void * (*TSnakeEquipFuncion)(CONTROL *, OBJECT *, int);
 void         sna_start_anim_8004E1F4(SnaInitWork *work, void *pFn);
 void         SetAction_8004E22C(SnaInitWork *work, int action_flag, int interp);
 void         sna_8004E260(SnaInitWork *work, int a2, int interp, int a4);
-int          GM_CheckPlayerStatusFlag(int arg0);
-int          GM_SetPlayerStatusFlag(int arg0);
-void         GM_ClearPlayerStatusFlag(int flag);
+int          GM_CheckPlayerStatusFlag(PlayerStatusFlag arg0);
+int          GM_SetPlayerStatusFlag(PlayerStatusFlag arg0);
+void         GM_ClearPlayerStatusFlag(PlayerStatusFlag flag);
 void         sna_set_flags1_8004E2F4(SnaInitWork *snake, SnaFlag1 flags);
 void         sna_clear_flags1_8004E308(SnaInitWork *snake, SnaFlag1 flags);
 int          sna_check_flags1_8004E31C(SnaInitWork *snake, SnaFlag1 flags);

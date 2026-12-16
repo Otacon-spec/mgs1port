@@ -1,15 +1,10 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
 #include "strcode.h"
-
-#include "game/vibrate.h"       // for NewPadVibration
-#include "bullet/blast.h"       // for AN_Blast_Mini
-#include "okajima/spark.h"      // for NewSpark
-#include "takabe/spark2.h"      // for NewSpark2
+#include "bullet/blast.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "game/vibrate.h" // for NewPadVibration
+#include "okajima/spark.h"
+#include "takabe/spark2.h"
 
 /*---------------------------------------------------------------------------*/
 
@@ -77,10 +72,10 @@ static SVECTOR Size = {301, 301, 301};
 
 /*---------------------------------------------------------------------------*/
 
-extern void AN_CameraSmoke( SVECTOR *pos );
-extern void AN_HeadMark( MATRIX *world, int mark );
+extern void AN_Unknown_800D6EB0( SVECTOR *pos );
+extern void AN_Unknown_800CA1EC( MATRIX *world, int mark );
 
-extern void COM_CallBikkuriSe( SVECTOR *pos, int flag );
+extern void s00a_command_800CEC40( SVECTOR *pos, int flag );
 
 /*---------------------------------------------------------------------------*/
 
@@ -205,8 +200,8 @@ static int ActAlert( Work *work )
 
     if ( time == 15 )
     {
-        COM_CallBikkuriSe( &work->control.mov, 0x20 );
-        AN_HeadMark( &work->body.objs->objs[ 0 ].world, 0 );
+        s00a_command_800CEC40( &work->control.mov, 0x20 );
+        AN_Unknown_800CA1EC( &work->body.objs->objs[ 0 ].world, 0 );
         work->vibtime = 10;
         FollowPlayerQuick( work );
     }
@@ -558,7 +553,7 @@ static void Act( Work *work )
 
             if ( ( work->damage_time % 12 ) == 0 )
             {
-                NewSpark2( &mat );
+                NewSpark2_800CA714( &mat );
             }
         }
 
@@ -573,7 +568,7 @@ static void Act( Work *work )
             work->smoke_pos[ i ].vx += work->smoke_speed[ i ].vx;
             work->smoke_pos[ i ].vy += work->smoke_speed[ i ].vy;
             work->smoke_pos[ i ].vz += work->smoke_speed[ i ].vz;
-            AN_CameraSmoke( &work->smoke_pos[ i ] );
+            AN_Unknown_800D6EB0( &work->smoke_pos[ i ] );
         }
 
         if ( work->damage_time >= 40 )

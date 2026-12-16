@@ -1,11 +1,17 @@
-#include <stdio.h>
-#include <stdlib.h>
+#include "bubble_p.h"
+
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_PREV
 
 typedef struct _Work
 {
@@ -229,11 +235,11 @@ static int GetResources(Work *work, SVECTOR *arg1, SVECTOR *arg2, int arg3)
 
 /*---------------------------------------------------------------------------*/
 
-void *NewBubbleP(SVECTOR *arg0, SVECTOR *arg1, int arg2)
+void *NewBubbleP_800D9D94(SVECTOR *arg0, SVECTOR *arg1, int arg2)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "bubble_p.c");
@@ -250,11 +256,11 @@ void *NewBubbleP(SVECTOR *arg0, SVECTOR *arg1, int arg2)
     return (void *)work;
 }
 
-void *NewBubbleP2(SVECTOR *arg0, SVECTOR *arg1, int arg2)
+void *NewBubbleP_800D9E40(SVECTOR *arg0, SVECTOR *arg1, int arg2)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "bubble_p.c");

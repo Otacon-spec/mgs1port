@@ -1,9 +1,6 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "linkvar.h"
+#include "game/game.h"
+#include "game/camera.h"
 
 typedef struct _JEEP_SYSTEM
 {
@@ -12,10 +9,13 @@ typedef struct _JEEP_SYSTEM
     char     pad2a[0x4C - 0x8];
     int      field_4C;
     int      field_50;
-    char     pad2b[0x60 - 0x50 - sizeof(int)];
+    char     pad2b[0x5C - 0x54];
+    int      field_5C;
     OBJECT  *snake_body;
     char     pad3[0x78 - 0x60 - sizeof(OBJECT *)];
     int      field_78;
+    char     pad4[0x128 - 0x78 - sizeof(int)];
+    SVECTOR  field_128;
 } JEEP_SYSTEM;
 
 typedef struct _Work
@@ -36,11 +36,14 @@ typedef struct _Work
 
     OBJECT         weapon;            /* 0x7E8 */
 
-    char           pad2a[0x8E4 - 0x7E8 - sizeof(OBJECT)];
+    SVECTOR        field_8CC;         /* 0x8CC */
+    SVECTOR        field_8D4;         /* 0x8D4 */
+    char           pad_8E4[0x8E4 - 0x8D4 - sizeof(SVECTOR)];
     MATRIX         field_8E4;         /* 0x8E4 */
-    char           pad2b[0x908 - 0x8E4 - sizeof(MATRIX)];
+    int            field_904;         /* 0x904 */
     int            field_908;         /* 0x908 */
-    char           pad_910[0x910 - 0x908 - sizeof(int)];
+    int            field_90C;         /* 0x90C */
+    char           pad_910[0x910 - 0x90C - sizeof(int)];
 
     TARGET        *target;            /* 0x910 */
 
@@ -57,7 +60,8 @@ typedef struct _Work
 
     int            field_940;         /* 0x940 */
     int            field_944;         /* 0x944 */
-    char           pad_950[0x950 - 0x944 - sizeof(int)];
+    int            field_948;         /* 0x948 */
+    char           pad_950[0x950 - 0x948 - sizeof(int)];
     int            field_950;         /* 0x950 */
     char           pad4[0x958 - 0x950 - sizeof(int)];
 
@@ -73,6 +77,8 @@ extern JEEP_SYSTEM Takabe_JeepSystem;
 
 extern SVECTOR s19b_dword_800C39F8;
 
+#define EXEC_LEVEL  GV_ACTOR_AFTER
+
 #define MOTION_DATA GV_StrCode("sne_19b")
 #define BODY_DATA   GV_StrCode("snake")
 #define WEAPON_DATA GV_StrCode("jeep_gun")
@@ -80,8 +86,136 @@ extern SVECTOR s19b_dword_800C39F8;
 #define BODY_FLAG   ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_SHADE | DG_FLAG_GBOUND )
 #define WEAPON_FLAG ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_SHADE | DG_FLAG_GBOUND | DG_FLAG_ONEPIECE )
 
-#pragma INCLUDE_ASM("asm/overlays/s19b/s19b_jeep_sne_800D47F8.s")
-void s19b_jeep_sne_800D47F8(Work *); // Act
+extern SVECTOR s19b_dword_800C39E8;
+
+extern GM_SnakeCameraWork GM_SnakeCamera;
+
+void s19b_jlamp2_800D613C(void *work);
+void sna_act_helper2_helper2_80033054(int id, SVECTOR *vec);
+
+void s19b_jeep_sne_800D47F8(Work *work) // Act
+{
+    int      health;
+    int      temp;
+    SVECTOR  sp10;
+    SVECTOR  sp18;
+    SVECTOR *pos;
+    OBJECT  *body;
+    CONTROL *control;
+
+    body = &work->body;
+    control = &work->control;
+    sp10 = work->control.rot;
+    work->control.rot = DG_ZeroVector;
+    GM_ActMotion(body);
+    work->control.rot = sp10;
+
+    work->field_7E0.vx += work->control.step.vx;
+    work->field_7E0.vz += work->control.step.vz;
+    work->field_7E0.vy = work->body.height - 0x1F7;
+
+    GM_ActControl(control);
+    GM_ActObject(body);
+    ScaleMatrix((MATRIX *)work->body.objs, (VECTOR *)&s19b_dword_800C39E8);
+    DG_GetLightMatrix(&work->control.mov, work->light);
+    s19b_jlamp2_800D613C(work);
+    sna_act_helper2_helper2_80033054(0x21CA, &work->adjust[6]);
+
+    GM_PlayerPosition = work->control.mov;
+
+    pos = &Takabe_JeepSystem.field_128;
+    pos->vx = work->body.objs->objs[6].world.t[0];
+    pos->vy = work->body.objs->objs[6].world.t[1];
+    pos->vz = work->body.objs->objs[6].world.t[2];
+
+    GV_SubVec3(&Takabe_JeepSystem.control->mov, &work->pos, &sp18);
+    work->pos = Takabe_JeepSystem.control->mov;
+    GV_AddVec3(pos, &sp18, pos);
+
+    GM_SnakeCamera.position = *pos;
+    GM_SnakeCamera.target = GM_SnakeCamera.position;
+
+    if (GM_GameOverTimer == 0)
+    {
+        if (GM_GameStatus & 0x104A2000)
+        {
+            work->target->vital = GM_SnakeCurrentHealth;
+        }
+
+        temp = work->target->vital;
+        temp += GM_SnakeCurrentHealth - work->hp;
+        if (temp > GM_SnakeMaxHealth)
+        {
+            temp = GM_SnakeMaxHealth;
+        }
+        health = (work->target->vital = temp);
+        work->hp = health;
+        GM_SnakeCurrentHealth = health;
+
+        if (health <= 0)
+        {
+            if (GM_CurrentItemId == 0xD && GM_RationFlag != 0)
+            {
+                GM_RationFlag--;
+                if (GM_RationFlag == 0)
+                {
+                    GM_CurrentItemId = -1;
+                }
+
+                GM_SnakeCurrentHealth = work->hp = (work->target->vital = (GM_DifficultyFlag <= 0) ? 0x180 : 0x100);
+                if (GM_DifficultyFlag < 0)
+                {
+                    GM_SnakeCurrentHealth = work->hp = (work->target->vital = GM_SnakeMaxHealth);
+                }
+                GM_SeSet2(0, 0x3F, 0xC);
+                GM_TotalRationsUsed++;
+            }
+            else if (!(GM_GameStatus & 0x40000000))
+            {
+                GM_SnakeCurrentHealth = 0;
+                GM_GameOver();
+                GM_GameOverTimer = -1;
+                work->field_950 = 1;
+                GM_SeSet(0, 0x1A);
+                GM_GameStatus |= 0x10000000;
+            }
+            else
+            {
+                GM_SnakeCurrentHealth = 1;
+            }
+        }
+    }
+
+    GM_MoveTarget(work->target, &work->control.mov);
+
+    if (work->field_944 == 0)
+    {
+        work->target->class = 0x14;
+        work->body.objs->flag &= ~DG_FLAG_INVISIBLE;
+    }
+    else
+    {
+        work->target->class = 1;
+        if ((work->field_944 & 3) == 1)
+        {
+            work->body.objs->flag |= DG_FLAG_INVISIBLE;
+        }
+        else
+        {
+            work->body.objs->flag &= ~DG_FLAG_INVISIBLE;
+        }
+        work->field_944--;
+    }
+
+    if (work->field_948 != 0)
+    {
+        work->body.objs->flag |= DG_FLAG_INVISIBLE;
+    }
+    else if (GM_GameStatus & 0x40000000)
+    {
+        work->body.objs->flag &= ~DG_FLAG_INVISIBLE;
+    }
+}
 
 void InitTarget(Work *work)
 {
@@ -89,7 +223,7 @@ void InitTarget(Work *work)
     int     hp;
 
     target = work->target;
-    hp = GM_Vitality;
+    hp = GM_SnakeCurrentHealth;
 
     GM_SetTarget(target, ( TARGET_POWER | TARGET_SEEK ), PLAYER_SIDE, &s19b_dword_800C39F8);
     GM_SetPowerTarget(target, POWER_DECREASE, -1, hp, 0, &DG_ZeroVector);
@@ -139,7 +273,7 @@ static int GetResources(Work *work, int name)
     GM_PlayerBody = body;
     GM_PlayerControl = control;
 
-    work->hp = GM_Vitality;
+    work->hp = GM_SnakeCurrentHealth;
 
     Takabe_JeepSystem.snake_body = body;
     work->pos = Takabe_JeepSystem.control->mov;
@@ -160,7 +294,7 @@ void *NewJeepSnake(CONTROL *root_ctrl, MATRIX *root_mat)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_AFTER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(work, s19b_jeep_sne_800D47F8, Die, "jeep_sne.c");
@@ -203,6 +337,7 @@ void s19b_jlamp2_800D5054(Work *work, int model, int arg2)
     }
 }
 void s19b_jlamp2_800D5484(Work *work, int arg1);
+void s19b_jlamp2_800D55E8(Work *work, int arg1);
 extern void *NewPadVibration(unsigned char *, int);
 extern int s19b_dword_800C3A14;
 extern int s19b_dword_800C3A18;
@@ -227,7 +362,35 @@ int s19b_jlamp2_800D50F4(Work *work)
     return 0;
 }
 
-#pragma INCLUDE_ASM("asm/overlays/s19b/s19b_jlamp2_800D519C.s")
+int s19b_jlamp2_800D519C(Work *work)
+{
+    if (s19b_jlamp2_800D50F4(work) != 0)
+    {
+        work->target->class = 1;
+        work->field_944 = 4;
+        work->field_908 += GV_RandS(0x200);
+        return 1;
+    }
+
+    if (work->field_944 != 0)
+    {
+        return 0;
+    }
+
+    if (work->field_92C & 8)
+    {
+        work->field_918 = (void *)s19b_jlamp2_800D55E8;
+        work->field_920 = 0;
+        work->control.turn.vz = 0;
+        work->control.turn.vx = 0;
+        NewPadVibration((unsigned char *)&s19b_dword_800C3A14, 1);
+        NewPadVibration((unsigned char *)&s19b_dword_800C3A18, 2);
+        work->field_908 += GV_RandS(0x100);
+        return 1;
+    }
+
+    return 0;
+}
 extern void *NewJeepBullet(MATRIX *world, int side, int mode, int mode2);
 extern void AN_FamasFlash(MATRIX *world);
 extern void s19b_jblood_800C8070(MATRIX *world);
@@ -330,7 +493,7 @@ void s19b_jlamp2_800D5484(Work *work, int arg1)
         }
         s19b_jlamp2_800D5054(work, 5, 0);
         Takabe_JeepSystem.field_4C |= 1;
-        if (GM_Vitality > 0)
+        if (linkvarbuf[0xB] > 0)
         {
             GM_SeSet(&work->control.mov, 0x88);
         }
@@ -481,8 +644,272 @@ void s19b_jlamp2_800D5894(Work *work)
         work->target->class = 1;
     }
 }
-#pragma INCLUDE_ASM("asm/overlays/s19b/s19b_jlamp2_800D596C.s")
-extern void s19b_jlamp2_800D596C(void *work);
+extern int     s19b_dword_800C3A58;
+extern SVECTOR s19b_dword_800C3A48;
+extern SVECTOR s19b_dword_800C3A50;
+extern GM_CameraSystemWork GM_Camera;
+extern void    GM_CheckShukanReverse(unsigned short *pInput);
+extern void    GM_CheckShukanReverseAnalog(unsigned char *pInput);
+extern MATRIX *RotMatrixZYX(SVECTOR *r, MATRIX *m);
+extern MATRIX *CompMatrix(MATRIX *m0, MATRIX *m1, MATRIX *m2);
+extern void    ReadRotMatrix(MATRIX *m);
+extern VECTOR *Square0(VECTOR *v0, VECTOR *v1);
+extern long    SquareRoot0(long a);
+extern long    ratan2(long y, long x);
+extern void    GM_GetHomingTarget2(MATRIX *world, int ang, int *yaw, int *pitch,
+                                   int map, int max_dist, int max_ang);
+
+void s19b_jlamp2_800D596C(Work *work)
+{
+    SVECTOR  rot;
+    MATRIX   mat;
+    SVECTOR  vec1;
+    SVECTOR  rot2;
+    MATRIX   rmat;
+    SVECTOR  vec2;
+    SVECTOR  vec3;
+    VECTOR   vec4;
+    int      buttons;
+    int      dy;
+    int      yaw;
+    int      pitch;
+    int      dx;
+    int      flag;
+    int      fp;
+    int      thresh;
+    int      ang;
+    int      dir;
+    int      tmp;
+    GV_PAD  *pad;
+    DG_OBJ  *obj;
+    DG_OBJS *objs;
+
+    dx = 0;
+    dy = 0;
+    work->field_92C = 0;
+
+    if (work->field_950 == 0)
+    {
+        pad = GV_PadData;
+        buttons = pad->status;
+        if (pad->analog == GV_PAD_ANALOG)
+        {
+            dx = pad->left_dx;
+            dy = pad->left_dy;
+            if (dx >= 0x80)
+            {
+                dx -= 0xC0;
+                if (dx < 0)
+                    dx = 0;
+            }
+            else
+            {
+                dx -= 0x40;
+                if (dx > 0)
+                    dx = 0;
+            }
+            if (dy >= 0x80)
+            {
+                dy -= 0xC0;
+                if (dy < 0)
+                    dy = 0;
+            }
+            else
+            {
+                dy -= 0x40;
+                if (dy > 0)
+                    dy = 0;
+            }
+            dx *= 2;
+            dy *= 2;
+        }
+        if (dx == 0 && dy == 0)
+        {
+            if (buttons & PAD_L)
+                dx = -0x80;
+            if (buttons & PAD_R)
+                dx = 0x7F;
+            if (buttons & PAD_U)
+                dy = -0x80;
+            if (buttons & PAD_D)
+                dy = 0x7F;
+        }
+        if (GM_PlayerStatus & PLAYER_WATCH)
+        {
+            GM_CheckShukanReverse((unsigned short *)&buttons);
+            dy += 0x80;
+            GM_CheckShukanReverseAnalog((unsigned char *)&dy);
+            dy -= 0x80;
+        }
+    }
+    else
+    {
+        buttons = 0;
+        dy = 0;
+    }
+
+    fp = GM_Camera.first_person;
+    if (fp == 0)
+    {
+        if (s19b_dword_800C3A58 > 0)
+            s19b_dword_800C3A58--;
+        thresh = 0x12;
+    }
+    else
+    {
+        if (s19b_dword_800C3A58 < 0xF)
+            s19b_dword_800C3A58++;
+        thresh = 0xD;
+    }
+    if (s19b_dword_800C3A58 < thresh)
+        work->field_948 = 0;
+    else
+        work->field_948 = 1;
+
+    if (Takabe_JeepSystem.field_4C & 0xFFFF0000)
+    {
+        if (Takabe_JeepSystem.field_4C & 0x10000)
+        {
+            work->field_8D4.vy = 0;
+        }
+        else if (Takabe_JeepSystem.field_4C & 0x20000)
+        {
+            work->field_8D4.vy = 0x800;
+            work->field_908 = 0x800;
+        }
+        else if (Takabe_JeepSystem.field_4C & 0x40000)
+        {
+            tmp = work->field_8D4.vy;
+            tmp = (tmp - 0x400) & 0xFFF;
+            if (tmp >= 0x65 && tmp < 0x800)
+            {
+                buttons |= PAD_L;
+                dx = -0x80;
+            }
+            else if (tmp >= 0x800 && tmp < 0xFA0)
+            {
+                buttons |= PAD_R;
+                dx = 0x80;
+            }
+            buttons |= 0x80;
+        }
+    }
+
+    rot = s19b_dword_800C3A48;
+    work->field_8CC.vy = (work->field_8D4.vy + work->root_ctrl->rot.vy) & 0xFFF;
+    DG_SetPos2(&rot, &work->field_8D4);
+    RotMatrixZYX(&work->field_8D4, &mat);
+    mat.t[0] = rot.vx;
+    mat.t[1] = rot.vy;
+    mat.t[2] = rot.vz;
+    CompMatrix(work->root_mat, &mat, &work->field_8E4);
+    GM_ActObject2(&work->weapon);
+    work->weapon.objs->world = work->field_8E4;
+
+    flag = buttons;
+    if (work->field_940 != 0 && work->field_950 == 0)
+    {
+        flag &= ~PAD_UDLR;
+        dx = 0;
+        dy = 0;
+        if (GM_Camera.first_person)
+            flag |= 0x10;
+        else
+            flag &= ~0x10;
+    }
+
+    work->field_908 -= dx / 4;
+    if (dx < 0)
+        work->field_92C |= 2;
+    else if (dx > 0)
+        work->field_92C |= 4;
+
+    work->field_8D4.vy = GV_NearExp4P(work->field_8D4.vy, work->field_908);
+
+    if (fp == 1)
+        work->field_90C = GV_NearExp4P(work->field_90C, (dy * 300) / 128);
+    else
+        work->field_90C = GV_NearExp4P(work->field_90C, 0);
+
+    if (work->field_904 != 0)
+        work->field_904--;
+
+    if ((buttons & 0x80) && work->field_904 == 0)
+    {
+        work->field_904 = 3;
+        work->field_92C |= 1;
+    }
+
+    if (flag & 0x10)
+    {
+        GM_Camera.first_person = 1;
+        GM_PlayerStatus |= PLAYER_WATCH;
+    }
+    else
+    {
+        GM_Camera.first_person = 0;
+        GM_PlayerStatus &= ~PLAYER_WATCH;
+    }
+
+    rot2 = s19b_dword_800C3A48;
+
+    if (fp == 0)
+    {
+        GM_PlayerControl->rot = work->field_8CC;
+        GM_SnakeCamera.rotate2.vy = work->field_8CC.vy;
+    }
+    else
+    {
+        GM_PlayerControl->rot.vy = work->field_8CC.vy;
+        obj = &GM_PlayerBody->objs->objs[6];
+        vec3.vx = obj->world.m[0][2];
+        vec3.vy = 0;
+        vec3.vz = obj->world.m[2][2];
+        ang = obj->world.m[1][2];
+        GM_SnakeCamera.rotate2.vx = work->field_90C - ratan2(ang, GV_VecLen3(&vec3));
+        GM_SnakeCamera.rotate2.vy = work->field_8CC.vy;
+    }
+
+    vec2 = GM_PlayerControl->rot;
+    vec2.vy -= work->root_ctrl->rot.vy;
+    DG_SetPos2(&DG_ZeroVector, &vec2);
+    GV_AddVec3(&s19b_dword_800C3A50, &work->field_7E0, &vec1);
+    DG_RotVector(&vec1, &vec1, 1);
+    GV_AddVec3(&vec1, &rot2, &vec1);
+    DG_SetPos2(&vec1, &vec2);
+    ReadRotMatrix(&rmat);
+    CompMatrix(work->root_mat, &rmat, (MATRIX *)GM_PlayerBody->objs);
+
+    GM_PlayerControl->mov.vx = work->body.objs->world.t[0];
+    GM_PlayerControl->mov.vy = work->body.objs->world.t[1];
+    GM_PlayerControl->mov.vz = work->body.objs->world.t[2];
+
+    GM_GetHomingTarget2(&work->weapon.objs->world, work->field_8CC.vy,
+                        &yaw, &pitch, GM_CurrentMap, 0x1770, 0x80);
+
+    objs = GM_PlayerBody->objs;
+    vec4.vx = objs->world.m[0][2];
+    vec4.vy = 0;
+    vec4.vz = objs->world.m[2][2];
+    Square0(&vec4, &vec4);
+    dir = -ratan2(objs->world.m[1][2], SquareRoot0(vec4.vx + vec4.vz));
+
+    if (yaw == -1)
+    {
+        work->field_8D4.vx = GV_NearExp4(work->field_8D4.vx, 0);
+        Takabe_JeepSystem.field_5C = 0;
+    }
+    else
+    {
+        work->field_8D4.vx = GV_NearExp4(work->field_8D4.vx, pitch - dir);
+        Takabe_JeepSystem.field_5C = 1;
+    }
+
+    if (Takabe_JeepSystem.field_4C & 2)
+    {
+        work->field_92C |= 8;
+    }
+}
 
 void s19b_jlamp2_800D613C(void *work)
 {
@@ -490,3 +917,4 @@ void s19b_jlamp2_800D613C(void *work)
     Takabe_JeepSystem.field_4C &= 0xFFFF0000;
     s19b_jlamp2_800D5894(work);
 }
+

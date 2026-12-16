@@ -1,9 +1,11 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "life_up.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "linkvar.h"
+#include "sound/g_sound.h"
 
 typedef struct _Work
 {
@@ -17,16 +19,18 @@ typedef struct _Work
     int    time;
 } Work;
 
+#define EXEC_LEVEL GV_ACTOR_ASSIST
+
 STATIC void LifeUpAct_800DF1A8(Work *work)
 {
     GM_GameStatus |= PLAYER_MENU_DISABLE;
 
     if (work->f34 <= 0)
     {
-        GM_VitalityMax += work->f28;
-        if (GM_VitalityMax > work->max)
+        GM_SnakeMaxHealth += work->f28;
+        if (GM_SnakeMaxHealth > work->max)
         {
-            GM_VitalityMax = work->max;
+            GM_SnakeMaxHealth = work->max;
         }
     }
 
@@ -35,17 +39,17 @@ STATIC void LifeUpAct_800DF1A8(Work *work)
         work->f24 = work->f34;
     }
 
-    GM_Vitality += work->f24;
+    GM_SnakeCurrentHealth += work->f24;
     work->f34 -= work->f24;
 
-    if (GM_Vitality > work->max)
+    if (GM_SnakeCurrentHealth > work->max)
     {
-        GM_Vitality = work->max;
+        GM_SnakeCurrentHealth = work->max;
     }
 
-    if (GM_Vitality > GM_VitalityMax)
+    if (GM_SnakeCurrentHealth > GM_SnakeMaxHealth)
     {
-        GM_VitalityMax = GM_Vitality;
+        GM_SnakeMaxHealth = GM_SnakeCurrentHealth;
     }
 
     work->time += GV_PassageTime;
@@ -55,7 +59,7 @@ STATIC void LifeUpAct_800DF1A8(Work *work)
         GM_SeSet(NULL, SE_LIFE_UP);
     }
 
-    if (GM_VitalityMax == work->max)
+    if (GM_SnakeMaxHealth == work->max)
     {
         if (work->proc != 0)
         {
@@ -98,7 +102,7 @@ STATIC int LifeUpGetResources_800DF334(Work *work, int name, int map)
     }
     else
     {
-        work->f34 = work->max - GM_Vitality;
+        work->f34 = work->max - GM_SnakeCurrentHealth;
     }
 
     work->f28 = work->f24;
@@ -111,7 +115,7 @@ void *NewLifeUp(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_ASSIST, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, LifeUpAct_800DF1A8, LifeUpDie_800DF318, "life_up.c");

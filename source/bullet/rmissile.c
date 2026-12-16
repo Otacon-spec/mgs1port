@@ -1,27 +1,38 @@
 #include "rmissile.h"
 #include "blast.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libhzd/libhzd.h"
 #include "takabe/prim.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "menu/menuman.h"
 #include "thing/sgtrect3.h"
 #include "thing/sight.h"
+#include "sound/g_sound.h"
 #include "strcode.h"
-
-static int dword_800BDEF8[ 2 ];
 
 extern BLAST_DATA       blast_data_8009F4B8[8];
 extern TARGET          *target_800BDF00;
 extern int              dword_8009F604;
+extern int              dword_800BDEF8[];
+extern int              GM_CameraTrackSave;
+extern SVECTOR          GM_CameraRotateSave;
+extern int              GM_event_camera_flag;
+extern GM_CameraSystemWork        GM_Camera;
+extern GM_SnakeCameraWork  GM_SnakeCamera;
+extern CAMERA           GM_CameraList[8];
 
 /*---------------------------------------------------------------------------*/
 // RC Missile (Nikita)
+
+#define EXEC_LEVEL      GV_ACTOR_AFTER
 
 #define NIKITA_NAME     0x50ae  // GV_StrCode("RCM")
 #define NIKITA_SIGHT    0x15a9  // GV_StrCode("nikita")
@@ -48,39 +59,39 @@ extern int              dword_8009F604;
 
 typedef struct _Work
 {
-    GV_ACT              actor;
-    CONTROL             control;
-    OBJECT_NO_ROTS      object;
-    MATRIX              light[2];
-    SVECTOR             field_100_svector;  // work->control.mov
-    SVECTOR             field_108_svector;  // work->control.mov
-    char                field_110;
-    char                boost_delay;
-    char                field_112;
-    char                fpv_mode;
-    char                hud_delay;
-    char                field_115;
-    char                field_116;
-    char                field_117;
-    short               field_118;
-    short               speed;
-    int                 field_11C;
-    TARGET              target;
-    short               enemy_time;
-    short               cam_interp;
-    SVECTOR             cam_pos;
-    POLY_F4            *fuel_bar[2];
-    GM_CameraSystemWork saved_camera;
-    GM_SnakeCameraWork  saved_camera_unk;
-    GM_EventCamera      saved_camera_list[8];
-    int                 saved_camera_track;
-    SVECTOR             saved_camera_rotate;
-    int                 saved_camera_event;
-    DG_PRIM            *flame;
-    DG_TEX             *flame_tex;
-    char                field_2E0_pad[4];
-    SVECTOR             flame_vec[8];
-    int                 flame_delay;
+    GV_ACT          actor;
+    CONTROL         control;
+    OBJECT_NO_ROTS  object;
+    MATRIX          light[2];
+    SVECTOR         field_100_svector;  // work->control.mov
+    SVECTOR         field_108_svector;  // work->control.mov
+    char            field_110;
+    char            boost_delay;
+    char            field_112;
+    char            fpv_mode;
+    char            hud_delay;
+    char            field_115;
+    char            field_116;
+    char            field_117;
+    short           field_118;
+    short           speed;
+    int             field_11C;
+    TARGET          target;
+    short           enemy_time;
+    short           cam_interp;
+    SVECTOR         cam_pos;
+    POLY_F4        *fuel_bar[2];
+    GM_CameraSystemWork       saved_camera;
+    GM_SnakeCameraWork saved_camera_unk;
+    CAMERA          saved_camera_list[8];
+    int             saved_camera_track;
+    SVECTOR         saved_camera_rotate;
+    int             saved_camera_event;
+    DG_PRIM        *flame;
+    DG_TEX         *flame_tex;
+    char            field_2E0_pad[4];
+    SVECTOR         flame_vec[8];
+    int             flame_delay;
 } Work;
 
 /*---------------------------------------------------------------------------*/
@@ -97,10 +108,10 @@ SVECTOR svector_8009F488 = {100, 100, 100, 0};
 
 static void SaveCameraState(Work *work)
 {
-    GV_CopyMemory(&GM_Camera,           &work->saved_camera,        sizeof(work->saved_camera));
-    GV_CopyMemory(&GM_SnakeCamera,      &work->saved_camera_unk,    sizeof(work->saved_camera_unk));
-    GV_CopyMemory(GM_CameraList,        &work->saved_camera_list,   sizeof(work->saved_camera_list));
-    GV_CopyMemory(&GM_CameraRotateSave, &work->saved_camera_rotate, sizeof(work->saved_camera_rotate));
+    GV_CopyMemory(&GM_Camera,                 &work->saved_camera,        sizeof(work->saved_camera));
+    GV_CopyMemory(&GM_SnakeCamera, &work->saved_camera_unk,    sizeof(work->saved_camera_unk));
+    GV_CopyMemory(GM_CameraList,              &work->saved_camera_list,   sizeof(work->saved_camera_list));
+    GV_CopyMemory(&GM_CameraRotateSave,       &work->saved_camera_rotate, sizeof(work->saved_camera_rotate));
 
     work->saved_camera_track = GM_CameraTrackSave;
     work->saved_camera_event = GM_event_camera_flag;
@@ -108,15 +119,15 @@ static void SaveCameraState(Work *work)
 
 static void ResetCameraState(Work *work)
 {
-    GV_CopyMemory(&work->saved_camera,        &GM_Camera,           sizeof(work->saved_camera));
-    GV_CopyMemory(&work->saved_camera_unk,    &GM_SnakeCamera,      sizeof(work->saved_camera_unk));
-    GV_CopyMemory(&work->saved_camera_list,   &GM_CameraList,       sizeof(work->saved_camera_list));
-    GV_CopyMemory(&work->saved_camera_rotate, &GM_CameraRotateSave, sizeof(work->saved_camera_rotate));
+    GV_CopyMemory(&work->saved_camera,        &GM_Camera,                 sizeof(work->saved_camera));
+    GV_CopyMemory(&work->saved_camera_unk,    &GM_SnakeCamera, sizeof(work->saved_camera_unk));
+    GV_CopyMemory(&work->saved_camera_list,   &GM_CameraList,             sizeof(work->saved_camera_list));
+    GV_CopyMemory(&work->saved_camera_rotate, &GM_CameraRotateSave,       sizeof(work->saved_camera_rotate));
 
     GM_CameraTrackSave = work->saved_camera_track;
     GM_event_camera_flag = work->saved_camera_event;
 
-    GM_SetCameraInterpMode(2, 30);
+    sub_800309B4(2, 30);
     GM_CameraEventReset();
 }
 
@@ -128,7 +139,7 @@ static void rmissile_8006B924(Work *work)
     ctrl->skip_flag |= CTRL_SKIP_TRAP;
 
     ResetCameraState(work);
-    GM_GameStatus &= ~STATE_CUT_IN;
+    GM_GameStatus &= ~GAME_FLAG_BIT_07;
     HZD_ExecLeaveEvent(ctrl->map->hzd, &ctrl->evt);
 
     ctrl = GM_PlayerControl;
@@ -254,9 +265,9 @@ static void rmissile_act_helper_8006BD24(Work *work, int pad_status)
     {
         SetFirstPersonView(work);
 
-        GM_SnakeCamera.subject_rotate.vx = 0;
-        GM_SnakeCamera.subject_rotate.vy = work->control.rot.vy;
-        GM_SnakeCamera.subject_rotate.vz = 0;
+        GM_SnakeCamera.rotate2.vx = 0;
+        GM_SnakeCamera.rotate2.vy = work->control.rot.vy;
+        GM_SnakeCamera.rotate2.vz = 0;
 
         DG_InvisibleObjs(work->object.objs);
 
@@ -622,7 +633,7 @@ static void Act(Work *work)
         }
     }
 
-    if (GM_Weapon != 3)
+    if (GM_CurrentWeaponId != 3)
     {
         /* player has unequipped the Nikita launcher */
         if (!work->field_112)
@@ -632,7 +643,7 @@ static void Act(Work *work)
             ReadRotMatrix(&rotation);
 
             if (GM_GameStatus & (STATE_PADRELEASE | STATE_PADDEMO | STATE_DEMO)
-                || !GM_Vitality || GM_GameOverTimer)
+                || !GM_SnakeCurrentHealth || GM_GameOverTimer)
             {
                 blast = &blast_data_8009F4B8[7];
             #ifdef VR_EXE
@@ -827,9 +838,29 @@ static int InitFuelBar(Work *work)
 
 static inline void set_poly_tex(POLY_FT4 *poly, DG_TEX *tex)
 {
+    int u, v, w, h;
+
     setPolyFT4(poly);
     setSemiTrans(poly, 1);
-    DG_SetPacketTextureUV(poly, tex);
+
+    u = tex->off_x;
+    w = (tex->w + 1) / 2;
+    poly->u2 = u;
+    poly->u0 = u;
+    u += w;
+    poly->u3 = u - 1;
+    poly->u1 = u - 1;
+
+    v = tex->off_y;
+    h = (tex->h + 1) / 2;
+    poly->v1 = v;
+    poly->v0 = v;
+    v += h;
+    poly->v3 = v - 1;
+    poly->v2 = v - 1;
+
+    poly->tpage = tex->tpage;
+    poly->clut = tex->clut;
 }
 
 static void SetPolyTexture(POLY_FT4 *poly, DG_TEX *tex, int n_poly)
@@ -949,7 +980,7 @@ void *NewRMissile(MATRIX *world, int side)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_AFTER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
 
     if (work)
     {

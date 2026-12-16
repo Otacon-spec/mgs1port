@@ -1,11 +1,9 @@
 #include "delay.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 #include "game/jimctrl.h"
 
 typedef union GCL_EXEC_UNION {
@@ -22,6 +20,8 @@ typedef struct _Work
     int            active;
     long           argv_buf[8];
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_AFTER
 
 //not sure if this one belongs here
 void sna_act_helper2_helper2_80033054(int id, SVECTOR *vec)
@@ -136,7 +136,7 @@ void *GM_DelayedExecCommand(int proc, GCL_ARGS *args, int time)
     long          *dst_args;
     long          *src_args;
 
-    work = GV_NewActor(GV_ACTOR_AFTER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work)
     {
         if (!args)

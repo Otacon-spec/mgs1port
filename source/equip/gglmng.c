@@ -1,16 +1,17 @@
 #include "equip.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "common.h"
+#include "libgv/libgv.h"
+#include "game/game.h"
+#include "linkvar.h"
 
+extern GM_CameraSystemWork GM_Camera;
 extern int       dword_8009F46C;
 
 /*---------------------------------------------------------------------------*/
 // Goggle Manager
+
+#define EXEC_LEVEL GV_ACTOR_AFTER2
 
 typedef struct _Work
 {
@@ -26,8 +27,8 @@ static void Act(Work *work)
 {
     if (GM_Camera.first_person != 0)
     {
-        if (GM_Weapon == WP_Stinger ||
-            GM_Weapon == WP_Rifle ||
+        if (GM_CurrentWeaponId == WP_Stinger ||
+            GM_CurrentWeaponId == WP_Rifle ||
             dword_8009F46C == 1 ||
             (GM_PlayerStatus & PLAYER_NOT_SIGHT))
         {
@@ -70,7 +71,7 @@ void *NewGoggleManager(int type)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_AFTER2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "gglmng.c");

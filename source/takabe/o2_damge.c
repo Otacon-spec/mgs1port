@@ -1,12 +1,13 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "o2_damge.h"
 
+#include "common.h"
 #include "chara/snake/sna_init.h"
+#include "libgcl/libgcl.h"
+#include "libgv/libgv.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "takabe/thing.h"
+#include "sound/g_sound.h"
 
 typedef struct _Work
 {
@@ -26,6 +27,8 @@ typedef struct _Work
     int    f50;
     int    f54;
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 void ExecProc_800DE580(int proc, long arg)
 {
@@ -96,7 +99,7 @@ void O2DamageAct_800DE5B8(Work *work)
     {
         if (work->f48 != 0)
         {
-            if (GM_Item == IT_GasMask)
+            if (GM_CurrentItemId == IT_GasMask)
             {
                 reduction = work->f3C;
             }
@@ -134,7 +137,7 @@ void O2DamageAct_800DE5B8(Work *work)
             damage += work->f38;
         }
 
-        if (GM_Vitality > 0)
+        if (GM_SnakeCurrentHealth > 0)
         {
             temp_s1 = work->f30;
             temp_s1 += damage;
@@ -149,11 +152,11 @@ void O2DamageAct_800DE5B8(Work *work)
                 }
             }
 
-            GM_Vitality -= damage;
+            GM_SnakeCurrentHealth -= damage;
             work->f30 = temp_s1 & 0xFFF;
 
             // "We haven't managed to avoid drowning"
-            if ((GM_Vitality <= 0) && (GM_GameOverTimer == 0) && !sna_ration_available_8004FB4C())
+            if ((GM_SnakeCurrentHealth <= 0) && (GM_GameOverTimer == 0) && !sna_ration_available_8004FB4C())
             {
                 ExecProc_800DE580(work->f54, (GM_PlayerStatus & PLAYER_GROUND) ? 0xEF61 : 0xB9AA);
                 GM_GameOver();
@@ -196,7 +199,7 @@ void *NewFewDamageSet(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, O2DamageAct_800DE5B8, O2DamageDie_800DE8F4, "o2_damge.c");

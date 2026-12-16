@@ -1,12 +1,14 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
+#include "select.h"
 
-#include "libgv.h"
-#include "libgcl.h"
+#include <stdio.h>
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
 #include "menu/menuman.h"
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_PREV2
 
 typedef struct _Work
 {
@@ -170,7 +172,7 @@ void *NewSelect(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work)
     {
         GV_SetNamedActor(&work->actor, Act, NULL, "select.c");

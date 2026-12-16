@@ -5,6 +5,9 @@
 #include <libgte.h>
 #include <libgpu.h>
 
+#include "libdg/libdg.h"
+#include "libgv/libgv.h"
+
 typedef struct BLAST_DATA
 {
     int field_0;   // hp

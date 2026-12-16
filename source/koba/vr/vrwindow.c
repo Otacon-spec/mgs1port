@@ -1,12 +1,22 @@
+#include "vrwindow.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "sound/g_sound.h"
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL              GV_ACTOR_ASSIST
 
 #define VRWIN_STATE_0           0
 #define VRWIN_STATE_1           1
@@ -434,7 +444,7 @@ void *NewVrWindow(int name, int where)
     int     i;
     int     width;
 
-    work = GV_NewActor(GV_ACTOR_ASSIST, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "vrwindow.c");

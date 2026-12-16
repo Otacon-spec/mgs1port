@@ -15,489 +15,511 @@
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libhzd/libhzd.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "strcode.h"
 #include "charaid.h"
-
+#include "anime/animconv/anime.h"
 #include "bullet/blast.h"
-extern BLAST_DATA blast_data_8009F4B8[8];
 
 #include "demo.h"
-#include "demo_.h"
-#include "common.h"
-#include "kojo/m1e1.h"  // for M1E1GetCaterpillerVertex
-
-/* in anime/effect/m1e1.c */
-extern void AN_CaterpillerSmoke(SVECTOR *pos);
-extern void AN_CaterpillerSmoke2(SVECTOR *pos, SVECTOR *rot);
-extern void sub_8007DC24(SVECTOR *pos);
-extern void sub_8007DD80(short param_1, SVECTOR *pos);
-extern void sub_8007DF10(SVECTOR *rot, SVECTOR *trans);
-extern void sub_8007E0AC(int y, SVECTOR *pos);
-
-/* in demoscrn.c */
-extern void DemoScreenChanl(DG_CHANL *chanl, int idx);
-
-/******************************************************************************
- * definitions and typedefs and structures
- */
+#include "kojo/m1e1.h"
 
 #define BODY_FLAG ( DG_FLAG_SHADE | DG_FLAG_TRANS | DG_FLAG_TEXT )
+
+extern UnkCameraStruct2 gUnkCameraStruct2_800B7868;
+extern BLAST_DATA       blast_data_8009F4B8[8];
+extern GM_CameraSystemWork        GM_Camera;
 
 /******************************************************************************
  * functions
  */
 
-static BOOL ShowEffect(LPMGSDEMOACT lpAct, LPMGSDEMOEFFECT lpEffect, LPMGSDEMOEFFECTACT lpEAct);
-static void KillEffect(LPMGSDEMOACT lpAct, int nEffectID);
-static BOOL ShowEffectExecute(LPMGSDEMOACT lpAct, LPMGSDEMOFRAME lpDFrame, LPMGSDEMOEFFECTACT lpEAct);
-static BOOL ShowEffectStop(LPMGSDEMOACT lpAct, LPMGSDEMOFRAME lpDFrame);
-static BOOL ShowScene(LPMGSDEMOACT lpAct, LPMGSDEMOSCENEMOTION lpSMotion);
-static void ActM1E1(LPMGSDEMOACT lpAct, LPMGSDEMOSCENEMOTION lpSMotion, LPMGSDEMOSCENE lpScene, LPMGSDEMOMODEL lpModel);
-static void ActMi24Hind(LPMGSDEMOACT lpAct, LPMGSDEMOSCENEMOTION lpSMotion, LPMGSDEMOSCENE lpScene, LPMGSDEMOMODEL lpModel);
+static BOOL ShowEffect(LPMGSDEMOACT lpAct, DMO_DATA_0x36 *data, ACTNODE *node);
+static void KillEffect(LPMGSDEMOACT lpAct, int type);
+static BOOL ShowEffectExecute(LPMGSDEMOACT lpAct, DMO_DAT *data, ACTNODE *node);
+static BOOL ShowEffectStop(LPMGSDEMOACT lpAct, DMO_DAT *data);
+static BOOL ShowScene(LPMGSDEMOACT lpAct, DMO_ADJ *adjust);
+static void demothrd_m1e1_8007D404(LPMGSDEMOACT lpAct, DMO_ADJ *adjust, DMO_MDL *model_file, DEMO_MODEL *model);
+static void demothrd_hind_8007D9C8(LPMGSDEMOACT lpAct, DMO_ADJ *adjust, DMO_MDL *model_file, DEMO_MODEL *model);
+
+/* in anime/effect/m1e1.c */
+extern void AN_CaterpillerSmoke(SVECTOR *pos);
+extern void demothrd_2_8007DA94(SVECTOR *pPosition, SVECTOR *pRotation);
+extern void sub_8007DC24(SVECTOR *pPosition);
+extern void sub_8007DD80(short param_1, SVECTOR *pPos);
+extern void sub_8007DF10(SVECTOR *pRotation, SVECTOR *pTranslation);
+extern void sub_8007E0AC(int y, SVECTOR *pPosition);
+
+/* in demoscrn.c */
+extern void DemoScreenChanl(DG_CHANL *chanl, int idx);
 
 /******************************************************************************
  * publics
  */
 
-/******************************************************************************
- */
-BOOL CreateDemo(
-    LPMGSDEMOACT lpAct,
-    LPMGSDEMO    lpDemo)
+BOOL CreateDemo(LPMGSDEMOACT lpAct, DMO_DEF *header)
 {
-    int            i;
-    LPMGSDEMOSTAGE lpStage;
-    LPMGSDEMOSCENE lpScene;
-    LPMGSDEMOMODEL lpModel;
+    DMO_MAP    *maps;
+    DMO_MDL    *models;
+    DMO_MAP    *map;
+    int         i;
+    DEMO_MODEL *model;
+    DMO_MDL    *model_file;
+    MATRIX     *light;
 
-    lpAct->lpfnDGScreenChanl = DG_SetChanlSystemUnits(DG_SCREEN_CHANL, DemoScreenChanl);
-    lpAct->nGameStatus = GM_GameStatus;
-    lpAct->GMCameraSave = GM_Camera;
-    lpAct->nItemSave = GM_Item;
-    lpAct->nWeaponSave = GM_Weapon;
+    lpAct->old_screen = DG_SetChanlSystemUnits(DG_SCREEN_CHANL, DemoScreenChanl);
+    lpAct->old_game_status = GM_GameStatus;
+    lpAct->old_camera = GM_Camera;
+    lpAct->old_item = GM_CurrentItemId;
+    lpAct->old_weapon = GM_CurrentWeaponId;
 
-    OFFSET_TO_PTR(lpDemo, &lpDemo->lpStage);
-    OFFSET_TO_PTR(lpDemo, &lpDemo->lpScene);
+    OFFSET_TO_PTR(header, &header->maps);
+    OFFSET_TO_PTR(header, &header->models);
 
-    InitChain(&lpAct->lpEffectPrevious);
+    InitChain(&lpAct->chain);
 
-    if((lpAct->lpDemo = (LPMGSDEMO)GV_Malloc(sizeof(MGSDEMO))) == NULL)
-        return 0;
-
-    memcpy(lpAct->lpDemo, lpDemo, sizeof(MGSDEMO));
-    lpAct->lpDemo->lpStage = NULL;
-    lpAct->lpDemo->lpScene = NULL;
-
-    if((lpAct->lpDemo->lpStage = (LPMGSDEMOSTAGE)GV_Malloc(
-        (sizeof(MGSDEMOSTAGE) * lpDemo->nStageCount) | 1)) == NULL)
-        return 0;
-    if((lpAct->lpDemo->lpScene = (LPMGSDEMOSCENE)GV_Malloc(
-        (sizeof(MGSDEMOSCENE) * lpDemo->nSceneCount) | 1)) == NULL)
-        return 0;
-
-    memcpy(lpAct->lpDemo->lpStage,
-        lpDemo->lpStage, sizeof(MGSDEMOSTAGE) * lpAct->lpDemo->nStageCount);
-    memcpy(lpAct->lpDemo->lpScene,
-        lpDemo->lpScene, sizeof(MGSDEMOSCENE) * lpAct->lpDemo->nSceneCount);
-
-    for(i = 0, lpStage = lpAct->lpDemo->lpStage;
-        i < lpAct->lpDemo->nStageCount; i++, lpStage++)
+    lpAct->header = GV_Malloc(sizeof(DMO_DEF));
+    if (!lpAct->header)
     {
-        if(GV_GetCache(lpStage->nCacheID) == NULL)
+        return 0;
+    }
+
+    *lpAct->header = *header;
+    lpAct->header->maps = NULL;
+    lpAct->header->models = NULL;    
+
+    maps = GV_Malloc((sizeof(DMO_MAP) * header->n_maps) | 1);
+    lpAct->header->maps = maps;
+    if (!maps)
+    {
+        return 0;
+    }
+
+    models = GV_Malloc((sizeof(DMO_MDL) * header->n_models) | 1);
+    lpAct->header->models = models;
+    if (!models)
+    {
+        return 0;
+    }
+
+    memcpy(lpAct->header->maps, header->maps, sizeof(DMO_MAP) * lpAct->header->n_maps);
+    memcpy(lpAct->header->models, header->models, sizeof(DMO_MDL) * lpAct->header->n_models);
+
+    map = lpAct->header->maps;
+    for (i = 0; i < lpAct->header->n_maps; i++)
+    {
+        if (!GV_GetCache(map->cache_id))
         {
             printf("Noload model ( Stage )\n");
             return 0;
         }
+
+        map++;
     }
 
-    if((lpAct->lpModel = (LPMGSDEMOMODEL)GV_Malloc(
-        (sizeof(MGSDEMOMODEL) * lpAct->lpDemo->nSceneCount) | 1)) == NULL)
-        return 0;
-    memset(lpAct->lpModel, 0x00,
-        sizeof(MGSDEMOMODEL) * lpAct->lpDemo->nSceneCount);
-
-    for(i = 0, lpScene = lpAct->lpDemo->lpScene, lpModel = lpAct->lpModel;
-        i < lpAct->lpDemo->nSceneCount; i++, lpScene++, lpModel++)
+    lpAct->models = GV_Malloc((sizeof(DEMO_MODEL) * lpAct->header->n_models) | 1);
+    if (!lpAct->models)
     {
-        if(GV_GetCache(lpScene->nCacheID) == NULL)
+        return 0;
+    }
+
+    memset(lpAct->models, 0, sizeof(DEMO_MODEL) * lpAct->header->n_models);
+
+    model_file = lpAct->header->models;
+    model = lpAct->models;
+    for (i = 0; i < lpAct->header->n_models; i++, model_file++, model++)
+    {
+        if (!GV_GetCache(model_file->cache_id))
         {
             printf("Noload model ( Scene = No.%d )\n", i + 1);
             return 0;
         }
 
-        if(GM_InitControl(&lpModel->control, lpScene->nName, lpAct->nMap) < 0)
+        if (GM_InitControl(&model->control, model_file->name, lpAct->map) < 0)
         {
             printf("Error init control ( Scene = No.%d )\n", i + 1);
             return 0;
         }
 
-        lpModel->control.r_sphere = 0;
-        lpModel->control.interp = 0;
+        model->control.r_sphere = 0;
+        model->control.interp = 0;
 
-        if((lpScene->dwStyle & MGS_SCENETOSTAGE) != 0)
+        if (model_file->flag & 0x1)
         {
-            GM_InitObject(&lpModel->object, lpScene->nStrCode,
-                BODY_FLAG | DG_FLAG_ONEPIECE | DG_FLAG_PAINT, 0);
+            GM_InitObject(&model->object, model_file->filename, BODY_FLAG | DG_FLAG_ONEPIECE | DG_FLAG_PAINT, 0);
             continue;
         }
 
-        if((lpScene->nStrCode == IDMODEL_16O4A)
-            || (lpScene->nStrCode == IDMODEL_16O5A)
-            || (lpScene->nStrCode == IDMODEL_16O6A)
-            || (lpScene->nStrCode == IDMODEL_16O7A)
-            || (lpScene->nStrCode == IDMODEL_16O8A)
-            || (lpScene->nStrCode == IDMODEL_16O9A)
-            || (lpScene->nStrCode == IDMODEL_16O10A)
-            || (lpScene->nStrCode == IDMODEL_16O4B)
-            || (lpScene->nStrCode == IDMODEL_16O5B)
-            || (lpScene->nStrCode == IDMODEL_16O6B)
-            || (lpScene->nStrCode == IDMODEL_16O7B)
-            || (lpScene->nStrCode == IDMODEL_16O8B)
-            || (lpScene->nStrCode == IDMODEL_16O9B)
-            || (lpScene->nStrCode == IDMODEL_16O10B)
-            || (lpScene->nStrCode == IDMODEL_16O4C)
-            || (lpScene->nStrCode == IDMODEL_16O5C)
-            || (lpScene->nStrCode == IDMODEL_16O6C)
-            || (lpScene->nStrCode == IDMODEL_16O7C)
-            || (lpScene->nStrCode == IDMODEL_16O8C)
-            || (lpScene->nStrCode == IDMODEL_16O9C)
-            || (lpScene->nStrCode == IDMODEL_16O10C))
+        if (model_file->filename == GV_StrCode("16d_o4a")
+            || model_file->filename == GV_StrCode("16d_o5a")
+            || model_file->filename == GV_StrCode("16d_o6a")
+            || model_file->filename == GV_StrCode("16d_o7a")
+            || model_file->filename == GV_StrCode("16d_o8a")
+            || model_file->filename == GV_StrCode("16d_o9a")
+            || model_file->filename == GV_StrCode("16d_o10a")
+            || model_file->filename == GV_StrCode("16d_o4b")
+            || model_file->filename == GV_StrCode("16d_o5b")
+            || model_file->filename == GV_StrCode("16d_o6b")
+            || model_file->filename == GV_StrCode("16d_o7b")
+            || model_file->filename == GV_StrCode("16d_o8b")
+            || model_file->filename == GV_StrCode("16d_o9b")
+            || model_file->filename == GV_StrCode("16d_o10b")
+            || model_file->filename == GV_StrCode("16d_o4c")
+            || model_file->filename == GV_StrCode("16d_o5c")
+            || model_file->filename == GV_StrCode("16d_o6c")
+            || model_file->filename == GV_StrCode("16d_o7c")
+            || model_file->filename == GV_StrCode("16d_o8c")
+            || model_file->filename == GV_StrCode("16d_o9c")
+            || model_file->filename == GV_StrCode("16d_o10c"))
         {
-            GM_InitObject(&lpModel->object, lpScene->nStrCode, BODY_FLAG & ~DG_FLAG_SHADE, 0);
+            GM_InitObject(&model->object, model_file->filename, BODY_FLAG & ~DG_FLAG_SHADE, 0);
         }
-        else if(lpScene->nStrCode == IDMODEL_02A_R8)
+        else if (model_file->filename == GV_StrCode("02a_r8"))
         {
-            lpModel->light[0].t[0] = 100;
-            lpModel->light[0].t[1] = 110;
-            lpModel->light[0].t[2] = 110;
+            model->light[0].t[0] = 100;
+            model->light[0].t[1] = 110;
+            model->light[0].t[2] = 110;
 
-            GM_InitObject(&lpModel->object, lpScene->nStrCode, BODY_FLAG | DG_FLAG_AMBIENT, 0);
+            GM_InitObject(&model->object, model_file->filename, BODY_FLAG | DG_FLAG_AMBIENT, 0);
         }
-        else if((lpScene->nStrCode == GV_StrCode("mgrexw"))
-            || (lpScene->nStrCode == GV_StrCode("mgrexll"))
-            || (lpScene->nStrCode == GV_StrCode("mgrexrl"))
-            || (lpScene->nStrCode == GV_StrCode("pit_t"))
-            || (lpScene->nStrCode == GV_StrCode("pit_u"))
-            || (lpScene->nStrCode == GV_StrCode("pit_liq"))
-            || (lpScene->nStrCode == GV_StrCode("radar_f1"))
-            || (lpScene->nStrCode == GV_StrCode("radar_f2"))
-            || (lpScene->nStrCode == GV_StrCode("radar_f3"))
-            || (lpScene->nStrCode == GV_StrCode("l_hatch1"))
-            || (lpScene->nStrCode == GV_StrCode("l_hatch2"))
-            || (lpScene->nStrCode == GV_StrCode("l_hatch3"))
-            || (lpScene->nStrCode == GV_StrCode("l_hatch4"))
-            || (lpScene->nStrCode == GV_StrCode("r_hatch1"))
-            || (lpScene->nStrCode == GV_StrCode("r_hatch2"))
-            || (lpScene->nStrCode == GV_StrCode("r_hatch3"))
-            || (lpScene->nStrCode == GV_StrCode("r_hatch4")))
+        else if (model_file->filename == GV_StrCode("mgrexw")
+            || model_file->filename == GV_StrCode("mgrexll")
+            || model_file->filename == GV_StrCode("mgrexrl")
+            || model_file->filename == GV_StrCode("pit_t")
+            || model_file->filename == GV_StrCode("pit_u")
+            || model_file->filename == GV_StrCode("pit_liq")
+            || model_file->filename == GV_StrCode("radar_f1")
+            || model_file->filename == GV_StrCode("radar_f2")
+            || model_file->filename == GV_StrCode("radar_f3")
+            || model_file->filename == GV_StrCode("l_hatch1")
+            || model_file->filename == GV_StrCode("l_hatch2")
+            || model_file->filename == GV_StrCode("l_hatch3")
+            || model_file->filename == GV_StrCode("l_hatch4")
+            || model_file->filename == GV_StrCode("r_hatch1")
+            || model_file->filename == GV_StrCode("r_hatch2")
+            || model_file->filename == GV_StrCode("r_hatch3")
+            || model_file->filename == GV_StrCode("r_hatch4"))
         {
-            lpModel->light[0].t[0] = 64;
-            lpModel->light[0].t[1] = 64;
-            lpModel->light[0].t[2] = 64;
+            model->light[0].t[0] = 64;
+            model->light[0].t[1] = 64;
+            model->light[0].t[2] = 64;
 
-            GM_InitObject(&lpModel->object, lpScene->nStrCode, BODY_FLAG | DG_FLAG_AMBIENT, 0);
+            GM_InitObject(&model->object, model_file->filename, BODY_FLAG | DG_FLAG_AMBIENT, 0);
         }
         else
         {
-            GM_InitObject(&lpModel->object, lpScene->nStrCode, BODY_FLAG, 0);
+            GM_InitObject(&model->object, model_file->filename, BODY_FLAG, 0);
         }
 
-        GM_ConfigObjectJoint(&lpModel->object);
-        GM_ConfigObjectLight(&lpModel->object, lpModel->light);
+        light = model->light;
+                
+        GM_ConfigObjectJoint(&model->object);
+        GM_ConfigObjectLight(&model->object, light);
 
-        DG_InvisibleObjs(lpModel->object.objs);
+        DG_InvisibleObjs(model->object.objs);
 
-        if((lpScene->nStrCode == GV_StrCode("m1e1")) || (lpScene->nStrCode == IDMODEL_M1E1DEMO))
+        if (model_file->filename == GV_StrCode("m1e1") || model_file->filename == GV_StrCode("m1e1demo"))
         {
-            if((lpModel->lpData = GV_Malloc(sizeof(MODELM1E1))) == NULL)
+            model->extra = GV_Malloc(sizeof(DEMO_M1E1));
+            if (!model->extra)
+            {
                 return 0;
-            memset(lpModel->lpData, 0x00, sizeof(MODELM1E1));
+            }
 
-            GM_InitObject(&((LPMODELM1E1)lpModel->lpData)->object[0][0],
-                GV_StrCode("m1e1cl1"), BODY_FLAG | DG_FLAG_AMBIENT | DG_FLAG_GBOUND, 0);
-            GM_InitObject(&((LPMODELM1E1)lpModel->lpData)->object[0][1],
-                GV_StrCode("m1e1cl2"), BODY_FLAG | DG_FLAG_AMBIENT | DG_FLAG_GBOUND, 0);
-            GM_InitObject(&((LPMODELM1E1)lpModel->lpData)->object[0][2],
-                GV_StrCode("m1e1cl3"), BODY_FLAG | DG_FLAG_AMBIENT | DG_FLAG_GBOUND, 0);
-            GM_InitObject(&((LPMODELM1E1)lpModel->lpData)->object[1][0],
-                GV_StrCode("m1e1cr1"), BODY_FLAG | DG_FLAG_AMBIENT | DG_FLAG_GBOUND, 0);
-            GM_InitObject(&((LPMODELM1E1)lpModel->lpData)->object[1][1],
-                GV_StrCode("m1e1cr2"), BODY_FLAG | DG_FLAG_AMBIENT | DG_FLAG_GBOUND, 0);
-            GM_InitObject(&((LPMODELM1E1)lpModel->lpData)->object[1][2],
-                GV_StrCode("m1e1cr3"), BODY_FLAG | DG_FLAG_AMBIENT | DG_FLAG_GBOUND, 0);
+            memset(model->extra, 0, sizeof(DEMO_M1E1));
 
-            GM_ConfigObjectJoint(&((LPMODELM1E1)lpModel->lpData)->object[0][0]);
-            GM_ConfigObjectJoint(&((LPMODELM1E1)lpModel->lpData)->object[0][1]);
-            GM_ConfigObjectJoint(&((LPMODELM1E1)lpModel->lpData)->object[0][2]);
-            GM_ConfigObjectJoint(&((LPMODELM1E1)lpModel->lpData)->object[1][0]);
-            GM_ConfigObjectJoint(&((LPMODELM1E1)lpModel->lpData)->object[1][1]);
-            GM_ConfigObjectJoint(&((LPMODELM1E1)lpModel->lpData)->object[1][2]);
+            GM_InitObject(&model->extra->object[0][0], GV_StrCode("m1e1cl1"), BODY_FLAG | DG_FLAG_AMBIENT | DG_FLAG_GBOUND, 0);
+            GM_InitObject(&model->extra->object[0][1], GV_StrCode("m1e1cl2"), BODY_FLAG | DG_FLAG_AMBIENT | DG_FLAG_GBOUND, 0);
+            GM_InitObject(&model->extra->object[0][2], GV_StrCode("m1e1cl3"), BODY_FLAG | DG_FLAG_AMBIENT | DG_FLAG_GBOUND, 0);
+            GM_InitObject(&model->extra->object[1][0], GV_StrCode("m1e1cr1"), BODY_FLAG | DG_FLAG_AMBIENT | DG_FLAG_GBOUND, 0);
+            GM_InitObject(&model->extra->object[1][1], GV_StrCode("m1e1cr2"), BODY_FLAG | DG_FLAG_AMBIENT | DG_FLAG_GBOUND, 0);
+            GM_InitObject(&model->extra->object[1][2], GV_StrCode("m1e1cr3"), BODY_FLAG | DG_FLAG_AMBIENT | DG_FLAG_GBOUND, 0);
 
-            GM_ConfigObjectLight(&((LPMODELM1E1)lpModel->lpData)->object[0][0], lpModel->light);
-            GM_ConfigObjectLight(&((LPMODELM1E1)lpModel->lpData)->object[0][1], lpModel->light);
-            GM_ConfigObjectLight(&((LPMODELM1E1)lpModel->lpData)->object[0][2], lpModel->light);
-            GM_ConfigObjectLight(&((LPMODELM1E1)lpModel->lpData)->object[1][0], lpModel->light);
-            GM_ConfigObjectLight(&((LPMODELM1E1)lpModel->lpData)->object[1][1], lpModel->light);
-            GM_ConfigObjectLight(&((LPMODELM1E1)lpModel->lpData)->object[1][2], lpModel->light);
+            GM_ConfigObjectJoint(&model->extra->object[0][0]);
+            GM_ConfigObjectJoint(&model->extra->object[0][1]);
+            GM_ConfigObjectJoint(&model->extra->object[0][2]);
+            GM_ConfigObjectJoint(&model->extra->object[1][0]);
+            GM_ConfigObjectJoint(&model->extra->object[1][1]);
+            GM_ConfigObjectJoint(&model->extra->object[1][2]);
 
-            ((LPMODELM1E1)lpModel->lpData)->field_560 = 83;
+            GM_ConfigObjectLight(&model->extra->object[0][0], light);
+            GM_ConfigObjectLight(&model->extra->object[0][1], light);
+            GM_ConfigObjectLight(&model->extra->object[0][2], light);
+            GM_ConfigObjectLight(&model->extra->object[1][0], light);
+            GM_ConfigObjectLight(&model->extra->object[1][1], light);
+            GM_ConfigObjectLight(&model->extra->object[1][2], light);
+
+            model->extra->field_560 = 83;
         }
-        else if((lpScene->nStrCode == GV_StrCode("hind"))
-            || (lpScene->nStrCode == IDMODEL_MI24HINDDEMO))
+        else if (model_file->filename == GV_StrCode("hind") || model_file->filename == GV_StrCode("hinddemo"))
         {
-            if((lpModel->lpData = GV_Malloc(sizeof(MODELMI24HIND))) == NULL)
+            model->extra = GV_Malloc(sizeof(DEMO_HIND));
+            if (!model->extra)
+            {
                 return 0;
-            memset(lpModel->lpData, 0x00, sizeof(MODELMI24HIND));
+            }
+
+            memset(model->extra, 0, sizeof(DEMO_HIND));
         }
     }
 
-    if(GV_GetCache(IDMODEL_CACHEEFFECT) == NULL)
+    if (!GV_GetCache(GV_CacheID2("null", 'k')))
     {
         printf("Noload model ( null.kmd )\n");
         return 0;
     }
 
-    if(GM_InitControl(&lpAct->modelEffect.control, 0, lpAct->nMap) < 0)
+    if (GM_InitControl(&lpAct->control, 0, lpAct->map) < 0)
     {
         printf("Error init control ( null.kmd )\n");
         return 0;
     }
 
-    lpAct->modelEffect.control.r_sphere = 0;
-    lpAct->modelEffect.control.interp = 0;
+    lpAct->control.r_sphere = 0;
+    lpAct->control.interp = 0;
 
-    GM_InitObject(&lpAct->modelEffect.object, IDMODEL_EFFECT, BODY_FLAG, 0);
+    GM_InitObject(&lpAct->object, GV_StrCode("null"), BODY_FLAG, 0);
 
-    GM_ConfigObjectJoint(&lpAct->modelEffect.object);
-    GM_ConfigObjectLight(&lpAct->modelEffect.object, lpAct->modelEffect.light);
+    GM_ConfigObjectJoint(&lpAct->object);
+    GM_ConfigObjectLight(&lpAct->object, lpAct->light);
 
-    DG_InvisibleObjs(lpAct->modelEffect.object.objs);
+    DG_InvisibleObjs(lpAct->object.objs);
 
     GM_GameStatus |= STATE_DEMO;
     return 1;
 }
 
-/******************************************************************************
- */
-BOOL DestroyDemo(
-    LPMGSDEMOACT lpAct)
+BOOL DestroyDemo(LPMGSDEMOACT lpAct)
 {
-    int                i;
-    LPMGSDEMOEFFECTACT lpEAct;
-    LPMGSDEMOSCENE     lpScene;
-    LPMGSDEMOMODEL     lpModel;
+    ACTNODE    *node;
+    DMO_MDL    *model_file;
+    DEMO_MODEL *model;
+    int         i;
 
-    if((lpAct->dwStyle & DMT_STATEVIEWLOAD) != 0)
-        GM_GameStatus |= STATE_VIEW_LOAD;
-
-    while((lpEAct = (LPMGSDEMOEFFECTACT)lpAct->lpEffectNext)
-        != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+    if (lpAct->flag & 0x2)
     {
-        if(lpEAct->lpActor != NULL)
-            GV_DestroyOtherActor(lpEAct->lpActor);
-        if(lpEAct->lpActor2 != NULL)
-            GV_DestroyOtherActor(lpEAct->lpActor2);
-
-        DeleteChain(&lpAct->lpEffectPrevious, &lpEAct->lpPrevious);
-        GV_Free(lpEAct);
+        GM_GameStatus |= STATE_DEMO_VERBOSE;
     }
 
-    if(lpAct->lpModel != NULL)
+    for (node = lpAct->chain.next; node != &lpAct->chain; node = lpAct->chain.next)
     {
-        for(i = 0, lpScene = lpAct->lpDemo->lpScene, lpModel = lpAct->lpModel;
-            i < lpAct->lpDemo->nSceneCount; i++, lpScene++, lpModel++)
+        if (node->actor1)
         {
-            GM_FreeObject(&lpModel->object);
-
-            if(lpModel->lpData == NULL)
-                continue;
-
-            if((lpScene->nStrCode == GV_StrCode("m1e1")) || (lpScene->nStrCode == IDMODEL_M1E1DEMO))
-            {
-                GM_FreeObject(&((LPMODELM1E1)lpModel->lpData)->object[0][0]);
-                GM_FreeObject(&((LPMODELM1E1)lpModel->lpData)->object[0][1]);
-                GM_FreeObject(&((LPMODELM1E1)lpModel->lpData)->object[0][2]);
-                GM_FreeObject(&((LPMODELM1E1)lpModel->lpData)->object[1][0]);
-                GM_FreeObject(&((LPMODELM1E1)lpModel->lpData)->object[1][1]);
-                GM_FreeObject(&((LPMODELM1E1)lpModel->lpData)->object[1][2]);
-            }
-
-            GV_Free(lpModel->lpData);
+            GV_DestroyOtherActor(node->actor1);
         }
 
-        GM_FreeControl(&lpModel->control);
-        GV_Free(lpAct->lpModel);
+        if (node->actor2)
+        {
+            GV_DestroyOtherActor(node->actor2);
+        }
+
+        DeleteChain(&lpAct->chain, node);
+        GV_Free(node);
     }
 
-    GM_FreeObject(&lpAct->modelEffect.object);
-    GM_FreeControl(&lpAct->modelEffect.control);
-
-    if(lpAct->lpDemo != NULL)
+    if (lpAct->models)
     {
-        if(lpAct->lpDemo->lpStage != NULL) GV_Free(lpAct->lpDemo->lpStage);
-        if(lpAct->lpDemo->lpScene != NULL) GV_Free(lpAct->lpDemo->lpScene);
-        GV_Free(lpAct->lpDemo);
+        model_file = lpAct->header->models;
+        model = lpAct->models;
+        for (i = 0; i < lpAct->header->n_models; i++, model_file++, model++)
+        {
+            GM_FreeObject(&model->object);
+
+            if (model->extra)
+            {
+                if (model_file->filename == GV_StrCode("m1e1") || model_file->filename == GV_StrCode("m1e1demo"))
+                {
+                    GM_FreeObject(&model->extra->object[0][0]);
+                    GM_FreeObject(&model->extra->object[0][1]);
+                    GM_FreeObject(&model->extra->object[0][2]);
+                    GM_FreeObject(&model->extra->object[1][0]);
+                    GM_FreeObject(&model->extra->object[1][1]);
+                    GM_FreeObject(&model->extra->object[1][2]);
+                }
+
+                GV_Free(model->extra);
+            }
+        }
+
+        GM_FreeControl(&model->control);
+        GV_Free(lpAct->models);
+    }
+
+    GM_FreeObject(&lpAct->object);
+    GM_FreeControl(&lpAct->control);
+
+    if (lpAct->header)
+    {
+        if (lpAct->header->maps)
+        {
+            GV_Free(lpAct->header->maps);
+        }
+
+        if (lpAct->header->models)
+        {
+            GV_Free(lpAct->header->models);
+        }
+
+        GV_Free(lpAct->header);
     }
 
     GM_GameStatus &= ~STATE_DEMO;
-    DG_SetChanlSystemUnits(DG_SCREEN_CHANL, lpAct->lpfnDGScreenChanl);
-    GM_GameStatus = lpAct->nGameStatus;
-    GM_Camera     = lpAct->GMCameraSave;
-    GM_Item       = lpAct->nItemSave;
-    GM_Weapon     = lpAct->nWeaponSave;
-
+    DG_SetChanlSystemUnits(DG_SCREEN_CHANL, lpAct->old_screen);
+    GM_GameStatus = lpAct->old_game_status;
+    GM_Camera = lpAct->old_camera;
+    GM_CurrentItemId = lpAct->old_item;
+    GM_CurrentWeaponId = lpAct->old_weapon;
     return 1;
 }
 
-/******************************************************************************
- */
-BOOL FrameRunDemo(
-    LPMGSDEMOACT   lpAct,
-    LPMGSDEMOFRAME lpDFrame)
+BOOL FrameRunDemo(LPMGSDEMOACT lpAct, DMO_DAT *data)
 {
     SVECTOR   diff;
     SVECTOR   rot;
     VECTOR    trans;
     int       radius;
+    ACTNODE  *node;
+    DMO_CHA  *chara;
+    int       i;
+    ACTNODE  *iter;
+    DMO_ADJ  *adjust;
 
-    int                  i;
-    LPMGSDEMOEFFECT      lpEffect;
-    LPMGSDEMOEFFECTACT   lpEAct;
-    LPMGSDEMOEFFECTACT   lpEActN;
-    LPMGSDEMOSCENEMOTION lpSMotion;
+    OFFSET_TO_PTR(data, &data->chara);
+    OFFSET_TO_PTR(data, &data->adjust);
 
-    OFFSET_TO_PTR(lpDFrame, &lpDFrame->lpEffect);
-    OFFSET_TO_PTR(lpDFrame, &lpDFrame->lpSMotion);
+    lpAct->control.mov.vx = data->eye_x;
+    lpAct->control.mov.vy = data->eye_y;
+    lpAct->control.mov.vz = data->eye_z;
 
-    lpAct->modelEffect.control.mov.vx = lpDFrame->svectCamera.vx;
-    lpAct->modelEffect.control.mov.vy = lpDFrame->svectCamera.vy;
-    lpAct->modelEffect.control.mov.vz = lpDFrame->svectCamera.vz;
-
-    diff.vx = (lpDFrame->svectTarget.vx - lpDFrame->svectCamera.vx) >> 2;
-    diff.vx = (lpDFrame->svectTarget.vy - lpDFrame->svectCamera.vy) >> 2;
-    diff.vx = (lpDFrame->svectTarget.vz - lpDFrame->svectCamera.vz) >> 2;
+    diff.vx = (data->center_x - data->eye_x) >> 2;
+    diff.vx = (data->center_y - data->eye_y) >> 2;
+    diff.vx = (data->center_z - data->eye_z) >> 2;
 
     radius = SquareRoot0(diff.vx  * diff.vx  + diff.vz * diff.vz);
-    lpAct->modelEffect.control.rot.vx = ratan2(diff.vy, radius);
-    lpAct->modelEffect.control.rot.vy = ratan2(diff.vx, diff.vz);
-    lpAct->modelEffect.control.rot.vz = lpDFrame->nZRotate;
+    lpAct->control.rot.vx = ratan2(diff.vy, radius);
+    lpAct->control.rot.vy = ratan2(diff.vx, diff.vz);
+    lpAct->control.rot.vz = data->roll;
 
-    GM_ActControl(&lpAct->modelEffect.control);
-    GM_ActObject2(&lpAct->modelEffect.object);
-    DG_GetLightMatrix(&lpAct->modelEffect.control.mov, lpAct->modelEffect.light);
+    GM_ActControl(&lpAct->control);
+    GM_ActObject2(&lpAct->object);
+    DG_GetLightMatrix(&lpAct->control.mov, lpAct->light);
 
-    lpAct->bEffectStop = FALSE;
-    lpAct->bEffectBubbleStop = FALSE;
+    lpAct->field_268 = 0;
+    lpAct->field_26C = 0;
 
-    if((lpEAct = (LPMGSDEMOEFFECTACT)lpAct->lpEffectNext)
-        != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+    for (node = lpAct->chain.next; node != &lpAct->chain; node = node->next)
     {
-        do
-            lpEAct->bCheck = FALSE;
-        while((lpEAct = (LPMGSDEMOEFFECTACT)lpEAct->lpNext)
-            != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious);
+        node->used = 0;
     }
 
-    for(i = 0, lpEffect = lpDFrame->lpEffect;
-        i < lpDFrame->nEffectCount; i++, lpEffect++ )
+    chara = data->chara;
+    for ( i = 0; i < data->n_charas; i++, chara++ )
     {
-        if((lpEAct = (LPMGSDEMOEFFECTACT)lpAct->lpEffectNext)
-            != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+        node = lpAct->chain.next;
+
+        if ( node != &lpAct->chain )
         {
             do
             {
-                if(lpEAct->effect.nID == lpEffect->nID)
+                if (node->chara.field_0 == chara->field_0)
                 {
-                    lpEAct->bCheck = TRUE;
+                    node->used = 1;
                     break;
                 }
+
+                node = node->next;
             }
-            while((lpEAct = (LPMGSDEMOEFFECTACT)lpEAct->lpNext)
-                != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious);
+            while (node != &lpAct->chain);
 
-            if(lpEAct->effect.nID == lpEffect->nID)
+            if ( node->chara.field_0 == chara->field_0 )
+            {
                 continue;
+            }
         }
 
-        if((lpEAct = (LPMGSDEMOEFFECTACT)
-            GV_Malloc(sizeof(MGSDEMOEFFECTACT))) == NULL)
+        node = GV_Malloc(sizeof(ACTNODE));
+        if ( !node )
+        {
             return 1;
-        memset(lpEAct, 0x00, sizeof(MGSDEMOEFFECTACT));
-
-        NextChain(&lpAct->lpEffectPrevious, &lpEAct->lpPrevious);
-        lpEAct->bCheck = TRUE;
-        lpEAct->effect = *lpEffect;
-
-        if(ShowEffect(lpAct, lpEffect, lpEAct) == 0)
-            return 0;
-    }
-
-    if((lpEActN = (LPMGSDEMOEFFECTACT)lpAct->lpEffectNext)
-        != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
-    {
-        do
-        {
-            lpEAct = lpEActN;
-            lpEActN = (LPMGSDEMOEFFECTACT)lpEAct->lpNext;
-
-            if((lpEAct->bCheck == TRUE) || (lpEAct->lpActor != NULL))
-                continue;
-
-            DeleteChain(&lpAct->lpEffectPrevious, &lpEAct->lpPrevious);
-            GV_Free(lpEAct);
         }
-        while(lpEActN != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious);
-    }
 
-    if((lpEAct = (LPMGSDEMOEFFECTACT)lpAct->lpEffectNext)
-        != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
-    {
-        do
+        memset(node, 0, sizeof(ACTNODE));
+        NextChain(&lpAct->chain, node);
+        node->used = 1;
+
+        node->chara = *chara;
+
+        // This function uses offset 0x34 of chara despite it seemingly only being 0x34 bytes in size
+        if ( !ShowEffect(lpAct, (DMO_DATA_0x36 *)chara, node) )
         {
-            if(ShowEffectExecute(lpAct, lpDFrame, lpEAct) == 0)
-                return 0;
-        }
-        while((lpEAct = (LPMGSDEMOEFFECTACT)lpEAct->lpNext)
-            != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious);
-    }
-
-    ShowEffectStop(lpAct, lpDFrame);
-
-    lpSMotion = lpDFrame->lpSMotion;
-    for(i = 0; i < lpDFrame->nSMotionCount; i++, lpSMotion++)
-    {
-        if(ShowScene(lpAct, lpSMotion) == 0)
             return 0;
+        }
     }
 
-    GM_RenderCamera.position.vx = lpDFrame->svectCamera.vx;
-    GM_RenderCamera.position.vy = lpDFrame->svectCamera.vy;
-    GM_RenderCamera.position.vz = lpDFrame->svectCamera.vz;
+    for ( iter = lpAct->chain.next; iter != &lpAct->chain; )
+    {
+        node = iter;
+        iter = node->next;
 
-    GM_RenderCamera.target.vx = lpDFrame->svectTarget.vx;
-    GM_RenderCamera.target.vy = lpDFrame->svectTarget.vy;
-    GM_RenderCamera.target.vz = lpDFrame->svectTarget.vz;
+        if ( node->used != 1 && !node->actor1 )
+        {
+            DeleteChain(&lpAct->chain, node);
+            GV_Free(node);
+        }
+    }
 
-    DG_Chanl(0)->screen = lpDFrame->nScreen;
+    for ( node = lpAct->chain.next; node != &lpAct->chain; node = node->next )
+    {
+        if ( !ShowEffectExecute(lpAct, data, node) )
+        {
+            return 0;
+        }
+    }
 
-    diff.vx = lpDFrame->svectTarget.vx - lpDFrame->svectCamera.vx;
-    diff.vy = lpDFrame->svectTarget.vy - lpDFrame->svectCamera.vy;
-    diff.vz = lpDFrame->svectTarget.vz - lpDFrame->svectCamera.vz;
+    ShowEffectStop(lpAct, data);
+
+    adjust = data->adjust;
+    for ( i = 0; i < data->n_adjusts; i++, adjust++ )
+    {
+        if ( !ShowScene(lpAct, adjust) )
+        {
+            return 0;
+        }
+    }
+
+    gUnkCameraStruct2_800B7868.position.vx = data->eye_x;
+    gUnkCameraStruct2_800B7868.position.vy = data->eye_y;
+    gUnkCameraStruct2_800B7868.position.vz = data->eye_z;
+
+    gUnkCameraStruct2_800B7868.target.vx = data->center_x;
+    gUnkCameraStruct2_800B7868.target.vy = data->center_y;
+    gUnkCameraStruct2_800B7868.target.vz = data->center_z;
+
+    DG_Chanl(0)->clip_distance = data->clip_dist;
+
+    diff.vx = data->center_x - data->eye_x;
+    diff.vy = data->center_y - data->eye_y;
+    diff.vz = data->center_z - data->eye_z;
 
     radius = SquareRoot0(diff.vx * diff.vx + diff.vz * diff.vz);
     rot.vx = -ratan2(diff.vy, radius);
     rot.vy = ratan2(diff.vx, diff.vz);
     rot.vz = 2048;
 
-    diff.vx = lpDFrame->svectCamera.vx;
-    diff.vy = lpDFrame->svectCamera.vy;
-    diff.vz = lpDFrame->svectCamera.vz;
+    diff.vx = data->eye_x;
+    diff.vy = data->eye_y;
+    diff.vz = data->eye_z;
 
     DG_SetPos2(&diff, &rot);
-    memset(&rot, 0x00, sizeof(SVECTOR));
+    memset(&rot, 0, 8);
 
-    rot.vz = lpDFrame->nZRotate;
+    rot.vz = data->roll;
     DG_RotatePos(&rot);
     ReadRotMatrix(&DG_Chanl(0)->eye);
 
@@ -515,56 +537,52 @@ BOOL FrameRunDemo(
  * statics
  */
 
-/******************************************************************************
- */
-static BOOL ShowEffect(
-    LPMGSDEMOACT       lpAct,
-    LPMGSDEMOEFFECT    lpEffect,
-    LPMGSDEMOEFFECTACT lpEAct)
+static BOOL ShowEffect(LPMGSDEMOACT lpAct, DMO_DATA_0x36 *data, ACTNODE *node)
 {
-    // TODO: Some lpfnEffect calls are first cast to VOIDCHARA. This is a hack
+    // TODO: Some funcptr calls are first cast to VoidMakeChara. This is a hack
     // to prevent those cases from being merged (GCC "cross jump" optimization).
-    typedef void (*VOIDCHARA)();
+    typedef void (*VoidMakeChara)();
 
-    int     lFloor[2];
-    GV_MSG  gvMessage;
-    SVECTOR svectMove;
-    SVECTOR svectRotate;
-    SVECTOR svec3, svec4;
-    MATRIX  mat1, mat2;
+    int                        levels[2];
+    GV_MSG                     msg;
+    SVECTOR                    svec1, svec2, svec3, svec4;
+    MATRIX                     mat1, mat2;
+    ACTNODE *pIter;
 
-    void *(*lpfnEffect)();
+    void *(*funcptr)();
 
-    int                i;
-    LPMGSDEMOEFFECTACT lpEActL;
-    LPMGSDEMOSCENE     lpScene;
-    LPMGSDEMOMODEL     lpModel;
+    DMO_MDL  *pDmoModel;
+    DEMO_MODEL *pModel;
+    int              hzdret;
+    int              i;
 
-    svectMove.vx = lpEffect->svectMove.vx;
-    svectMove.vy = lpEffect->svectMove.vy;
-    svectMove.vz = lpEffect->svectMove.vz;
-    svectRotate.vx = lpEffect->svectRotate.vx;
-    svectRotate.vy = lpEffect->svectRotate.vy;
-    svectRotate.vz = lpEffect->svectRotate.vz;
+    svec1.vx = data->field_E_vec2.vx;
+    svec1.vy = data->field_E_vec2.vy;
+    svec1.vz = data->field_E_vec2.vz;
+    svec2.vx = data->field_8_vec1.vx;
+    svec2.vy = data->field_8_vec1.vy;
+    svec2.vz = data->field_8_vec1.vz;
 
-    DG_SetPos2(&svectMove, &DG_ZeroVector);
+    DG_SetPos2(&svec1, &DG_ZeroVector);
     ReadRotMatrix(&mat1);
-    DG_SetPos2(&svectMove, &svectRotate);
+    DG_SetPos2(&svec1, &svec2);
     ReadRotMatrix(&mat2);
 
-    switch(lpEffect->nEffectID)
+    switch (data->field_4_type)
     {
     case EFFECT_EXPLOSION:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_EXPLOSION)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_EXPLOSION);
+        if (funcptr != NULL)
         {
-            lpfnEffect(&mat1, &blast_data_8009F4B8[3]);
+            funcptr(&mat1, &blast_data_8009F4B8[3]);
         }
         break;
 
     case EFFECT_SMOKE:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_SMOKE)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_SMOKE);
+        if (funcptr != NULL)
         {
-            lpfnEffect(&svectMove);
+            funcptr(&svec1);
         }
         break;
 
@@ -572,251 +590,267 @@ static BOOL ShowEffect(
     case EFFECT_FADEOUT:
         KillEffect(lpAct, EFFECT_FADEOUT);
 
-        switch(lpEffect->nEffectID)
+        switch (data->field_4_type)
         {
         case EFFECT_FADEIN:
-            if((lpfnEffect = GM_GetCharaID(DEMOID_FADEIN)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_FADEIN);
+            if (funcptr != NULL)
             {
-                if(((LPEFFECTFADEINOUT)lpEffect->byBuffer)->field_18 == 0)
-                    lpfnEffect(1, ((LPEFFECTFADEINOUT)lpEffect->byBuffer)->field_14);
+                if (data->data.variant_0x3.field_18 == 0)
+                {
+                    funcptr(1, data->data.variant_0x3.field_14);
+                }
                 else
-                    lpfnEffect(3, ((LPEFFECTFADEINOUT)lpEffect->byBuffer)->field_14);
+                {
+                    funcptr(3, data->data.variant_0x3.field_14);
+                }
             }
             break;
 
         case EFFECT_FADEOUT:
-            if((lpfnEffect = GM_GetCharaID(DEMOID_FADEOUT)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_FADEOUT);
+            if (funcptr != NULL)
             {
-                if(((LPEFFECTFADEINOUT)lpEffect->byBuffer)->field_18 == 0)
-                    lpEAct->lpActor = lpfnEffect(0,
-                        ((LPEFFECTFADEINOUT)lpEffect->byBuffer)->field_14);
+                if (data->data.variant_0x4.field_18 == 0)
+                {
+                    node->actor1 = funcptr(0, data->data.variant_0x4.field_14);
+                }
                 else
-                    lpEAct->lpActor = lpfnEffect(2,
-                        ((LPEFFECTFADEINOUT)lpEffect->byBuffer)->field_14);
+                {
+                    node->actor1 = funcptr(2, data->data.variant_0x4.field_14);
+                }
             }
             break;
         }
         break;
 
     case EFFECT_TEXT:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_TEXT)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_TEXT);
+        if (funcptr != NULL)
         {
-            lpfnEffect(
-                ((LPEFFECTTEXT)lpEffect->byBuffer)->field_18,
-                ((LPEFFECTTEXT)lpEffect->byBuffer)->field_1A,
-                0,
-                ((LPEFFECTTEXT)lpEffect->byBuffer)->field_14,
-                ((LPEFFECTTEXT)lpEffect->byBuffer)->field_1C);
+            funcptr(data->data.variant_0x5.field_18, data->data.variant_0x5.field_1A, 0, data->data.variant_0x5.field_14,
+                    data->data.variant_0x5.field_1C);
         }
         break;
 
     case EFFECT_SURPRISEDMARK:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_SURPRISEDMARK)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_SURPRISEDMARK);
+        if (funcptr != NULL)
         {
-            if(((LPEFFECTSURPRISEDMARK)lpEffect->byBuffer)->field_14 == 0)
-                lpfnEffect(&mat1, 2);
+            if (data->data.variant_0x6.field_14 == 0)
+            {
+                funcptr(&mat1, 2);
+            }
             else
-                lpfnEffect(&mat1, 0);
+            {
+                funcptr(&mat1, 0);
+            }
         }
         break;
 
     case EFFECT_QUESTIONMARK:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_QUESTIONMARK)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_QUESTIONMARK);
+        if (funcptr != NULL)
         {
-            if(((LPEFFECTQUESTIONMARK)lpEffect->byBuffer)->field_14 == 0)
-                lpfnEffect(&mat1, 3);
+            if (data->data.variant_0x7.field_14 == 0)
+            {
+                funcptr(&mat1, 3);
+            }
             else
-                lpfnEffect(&mat1, 1);
+            {
+                funcptr(&mat1, 1);
+            }
         }
         break;
 
     case EFFECT_SLEEPMARK:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_SLEEPMARK)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_SLEEPMARK);
+        if (funcptr != NULL)
         {
-            lpfnEffect(&svectMove);
+            funcptr(&svec1);
         }
         break;
 
     case EFFECT_BLOOD:
-        if(((LPEFFECTBLOOD)lpEffect->byBuffer)->field_14 != 4)
+        if (data->data.variant_0x9.field_14 != 4)
         {
-            if((lpfnEffect = GM_GetCharaID(DEMOID_BLOOD)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_BLOOD);
+            if (funcptr != NULL)
             {
-                lpfnEffect(&mat2, ((LPEFFECTBLOOD)lpEffect->byBuffer)->field_14);
+                funcptr(&mat2, data->data.variant_0x9.field_14);
             }
         }
         else
         {
-            if((lpfnEffect = GM_GetCharaID(DEMOID_BLOOD2)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_BLOOD2);
+            if (funcptr != NULL)
             {
-                lpfnEffect(&mat2, 0xFF);
+                funcptr(&mat2, 0xFF);
             }
         }
         break;
     case EFFECT_BULLET:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_BULLET)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_BULLET);
+        if (funcptr != NULL)
         {
-            lpfnEffect(
-                ((LPEFFECTBULLET)lpEffect->byBuffer)->field_14,
-                &mat2,
-                ((LPEFFECTBULLET)lpEffect->byBuffer)->field_18,
-                ((LPEFFECTBULLET)lpEffect->byBuffer)->field_1A,
-                ((LPEFFECTBULLET)lpEffect->byBuffer)->field_1C,
-                ((LPEFFECTBULLET)lpEffect->byBuffer)->field_1E,
-                ((LPEFFECTBULLET)lpEffect->byBuffer)->field_20,
-                ((LPEFFECTBULLET)lpEffect->byBuffer)->field_22,
-                ((LPEFFECTBULLET)lpEffect->byBuffer)->field_24);
+            funcptr(data->data.variant_0xA.field_14, &mat2, data->data.variant_0xA.field_18,
+                    data->data.variant_0xA.field_1A, data->data.variant_0xA.field_1C, data->data.variant_0xA.field_1E,
+                    data->data.variant_0xA.field_20, data->data.variant_0xA.field_22, data->data.variant_0xA.field_24);
         }
         break;
     case EFFECT_MISSILESMOKE:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_MISSILESMOKE)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_MISSILESMOKE);
+        if (funcptr != NULL)
         {
-            lpfnEffect(&mat2);
+            funcptr(&mat2);
         }
         break;
 
     case EFFECT_BLOODCIRCLE:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_BLOODCIRCLE)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_BLOODCIRCLE);
+        if (funcptr != NULL)
         {
-            if((((LPEFFECTBLOODCIRCLE)lpEffect->byBuffer)->field_14 >= 4)
-                && (((LPEFFECTBLOODCIRCLE)lpEffect->byBuffer)->field_14 <= 7))
+            if (data->data.variant_0xC.field_14 >= 4 && data->data.variant_0xC.field_14 <= 7)
             {
-                lpfnEffect(&svectMove,
-                    ((LPEFFECTBLOODCIRCLE)lpEffect->byBuffer)->field_14,
-                    ((LPEFFECTBLOODCIRCLE)lpEffect->byBuffer)->field_18,
-                    ((LPEFFECTBLOODCIRCLE)lpEffect->byBuffer)->field_1C);
+                funcptr(&svec1, data->data.variant_0xC.field_14, data->data.variant_0xC.field_18,
+                        data->data.variant_0xC.field_1C);
             }
             else
             {
-                lpEAct->lpActor = lpfnEffect(&svectMove,
-                    ((LPEFFECTBLOODCIRCLE)lpEffect->byBuffer)->field_14,
-                    ((LPEFFECTBLOODCIRCLE)lpEffect->byBuffer)->field_18,
-                    ((LPEFFECTBLOODCIRCLE)lpEffect->byBuffer)->field_1C);
+                node->actor1 = funcptr(&svec1, data->data.variant_0xC.field_14, data->data.variant_0xC.field_18,
+                                                 data->data.variant_0xC.field_1C);
             }
         }
         break;
 
     case EFFECT_BREATH:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_BREATH)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_BREATH);
+        if (funcptr != NULL)
         {
-            lpfnEffect(&mat2);
+            funcptr(&mat2);
         }
         break;
 
     case EFFECT_SHADOW:
-        for(i = 0, lpModel = lpAct->lpModel, lpScene = lpAct->lpDemo->lpScene;
-            i < lpAct->lpDemo->nSceneCount; i++, lpScene++, lpModel++)
+        pModel = lpAct->models;
+        pDmoModel = lpAct->header->models;
+
+        for (i = 0; i < lpAct->header->n_models; i++, pDmoModel++, pModel++)
         {
-            if(lpScene->nID == ((LPEFFECTSHADOW)lpEffect->byBuffer)->nSceneID)
+            if (pDmoModel->type == data->data.variant_0xE.field_14)
+            {
                 break;
+            }
         }
 
-        if(i >= lpAct->lpDemo->nSceneCount)
-            break;
-
-        for(lpEActL = lpAct->lpEffectNext;
-            lpEActL != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious;
-            lpEActL = lpEActL->lpNext)
+        if (i >= lpAct->header->n_models)
         {
-            if((lpEActL->effect.nEffectID == EFFECT_SHADOW)
-                && (((LPEFFECTSHADOW)lpEActL->effect.byBuffer)->nSceneID == ((LPEFFECTSHADOW)lpEffect->byBuffer)->nSceneID))
+            break;
+        }
+
+        for (pIter = lpAct->chain.next; pIter != &lpAct->chain; pIter = pIter->next)
+        {
+            if (pIter->chara.field_4_type == 0xE && pIter->chara.field_14_type == data->data.variant_0xE.field_14)
             {
-                if(lpEActL->lpActor)
+                if (pIter->actor1)
                 {
-                    GV_DestroyOtherActor(lpEActL->lpActor);
-                    lpEActL->lpActor = NULL;
+                    GV_DestroyOtherActor(pIter->actor1);
+                    pIter->actor1 = NULL;
                 }
             }
         }
 
-        if(((LPEFFECTSHADOW)lpEffect->byBuffer)->field_20 != 1)
+        if (data->data.variant_0xE.field_20 != 1)
         {
-            if((lpfnEffect = GM_GetCharaID(DEMOID_SHADOW)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_SHADOW);
+            if (funcptr != NULL)
             {
-                lpEAct->lpActor =
-                    lpfnEffect(
-                        &lpModel->object,
-                        ((LPEFFECTSHADOW)lpEffect->byBuffer)->field_18,
-                        &lpEAct->nParam1,
-                        &lpEAct->nParam2,
-                        ((LPEFFECTSHADOW)lpEffect->byBuffer)->field_22 & 0xFF,
-                        ((LPEFFECTSHADOW)lpEffect->byBuffer)->field_24 & 0xFF,
-                        ((LPEFFECTSHADOW)lpEffect->byBuffer)->field_26 & 0xFF);
+                node->actor1 =
+                    funcptr(&pModel->object, data->data.variant_0xE.field_18, &node->field_48, &node->field_4C,
+                            data->data.variant_0xE.field_22 & 0xFF, data->data.variant_0xE.field_24 & 0xFF,
+                            data->data.variant_0xE.field_26 & 0xFF);
             }
         }
         break;
 
     case EFFECT_FOOTPRINTS:
-        svectMove.vy += 0x64;
-        i = HZD_LevelHazardCheck(
-            lpAct->modelEffect.control.map->hzd, &svectMove, HZD_CHK_F_FLOOR);
-        do {} while (0);
-        HZD_GetLevelHeight(lFloor);
-             if(i & 1) svectMove.vy = lFloor[0];
-        else if(i & 2) svectMove.vy = lFloor[1];
-        else svectMove.vy = lpEffect->svectMove.vy;
+        svec1.vy += 0x64;
+        hzdret = HZD_LevelHazardCheck(lpAct->control.map->hzd, &svec1, HZD_CHK_F_FLOOR);
 
-        if((lpfnEffect = GM_GetCharaID(DEMOID_FOOTPRINTS)) != NULL)
+        do {} while (0);
+        HZD_GetLevelHeight(levels);
+
+        if (hzdret & 1)
         {
-            lpEAct->lpActor = lpfnEffect(&mat2,
-                ((LPEFFECTFOOTPRINTS)lpEffect->byBuffer)->field_14, svectMove.vy);
+            svec1.vy = levels[0];
+        }
+
+        else if (hzdret & 2)
+        {
+            svec1.vy = levels[1];
+        }
+        else
+        {
+            svec1.vy = data->field_E_vec2.vy;
+        }
+
+        funcptr = GM_GetCharaID(DEMOID_FOOTPRINTS);
+        if (funcptr != NULL)
+        {
+            node->actor1 = funcptr(&mat2, data->data.variant_0xF.field_14, svec1.vy);
         }
         break;
 
     case EFFECT_MESSAGE:
-        memset(&gvMessage, 0x00, sizeof(gvMessage));
-        gvMessage.address = ((LPEFFECTMESSAGE)lpEffect->byBuffer)->address;
-        gvMessage.message[0] = ((LPEFFECTMESSAGE)lpEffect->byBuffer)->message[0];
-        gvMessage.message[1] = ((LPEFFECTMESSAGE)lpEffect->byBuffer)->message[1];
-        gvMessage.message[2] = ((LPEFFECTMESSAGE)lpEffect->byBuffer)->message[2];
-        gvMessage.message[3] = ((LPEFFECTMESSAGE)lpEffect->byBuffer)->message[3];
-        gvMessage.message[4] = ((LPEFFECTMESSAGE)lpEffect->byBuffer)->message[4];
-        gvMessage.message[5] = ((LPEFFECTMESSAGE)lpEffect->byBuffer)->message[5];
-        gvMessage.message[6] = ((LPEFFECTMESSAGE)lpEffect->byBuffer)->message[6];
-        gvMessage.message_len = 7;
-        GV_SendMessage(&gvMessage);
+        memset(&msg, 0, sizeof(msg));
+        msg.address = data->data.variant_0x10.address;
+        msg.message[0] = data->data.variant_0x10.message[0];
+        msg.message[1] = data->data.variant_0x10.message[1];
+        msg.message[2] = data->data.variant_0x10.message[2];
+        msg.message[3] = data->data.variant_0x10.message[3];
+        msg.message[4] = data->data.variant_0x10.message[4];
+        msg.message[5] = data->data.variant_0x10.message[5];
+        msg.message[6] = data->data.variant_0x10.message[6];
+        msg.message_len = 7;
+        GV_SendMessage(&msg);
         break;
 
     case EFFECT_NINJAEYE:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_NINJAEYE)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_NINJAEYE);
+        if (funcptr != NULL)
         {
-            ((VOIDCHARA)lpfnEffect)(&mat2);
+            ((VoidMakeChara)funcptr)(&mat2);
         }
         break;
 
     case EFFECT_BUBBLE:
-        if(((LPEFFECTBUBBLE)lpEffect->byBuffer)->field_14 == 0)
+        if (data->data.variant_0x12.field_14 == 0)
         {
-            if((lpfnEffect = GM_GetCharaID(DEMOID_BUBBLE)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_BUBBLE);
+            if (funcptr != NULL)
             {
-                lpfnEffect(&svectMove,
-                    ((LPEFFECTBUBBLE)lpEffect->byBuffer)->field_20,
-                    ((LPEFFECTBUBBLE)lpEffect->byBuffer)->field_24,
-                    &lpAct->bEffectBubbleStop,
-                    ((LPEFFECTBUBBLE)lpEffect->byBuffer)->field_26,
-                    ((LPEFFECTBUBBLE)lpEffect->byBuffer)->field_28,
-                    ((LPEFFECTBUBBLE)lpEffect->byBuffer)->field_2A);
+                funcptr(&svec1, data->data.variant_0x12.field_20, data->data.variant_0x12.field_24, &lpAct->field_26C,
+                        data->data.variant_0x12.field_26, data->data.variant_0x12.field_28,
+                        data->data.variant_0x12.field_2A);
             }
         }
-        else if(((LPEFFECTBUBBLE)lpEffect->byBuffer)->field_14 == 1)
+        else if (data->data.variant_0x12.field_14 == 1)
         {
-            svec3.vx = ((LPEFFECTBUBBLE)lpEffect->byBuffer)->svect1.vx;
-            svec3.vy = ((LPEFFECTBUBBLE)lpEffect->byBuffer)->svect1.vy;
-            svec3.vz = ((LPEFFECTBUBBLE)lpEffect->byBuffer)->svect1.vz;
+            svec3.vx = data->data.variant_0x12.field_16;
+            svec3.vy = data->data.variant_0x12.field_18;
+            svec3.vz = data->data.variant_0x12.field_1A;
 
-            if((lpfnEffect = GM_GetCharaID(DEMOID_BUBBLE2)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_BUBBLE2);
+            if (funcptr != NULL)
             {
-                lpfnEffect(&svectMove, &svec3,
-                    ((LPEFFECTBUBBLE)lpEffect->byBuffer)->field_1C,
-                    &lpAct->bEffectBubbleStop,
-                    ((LPEFFECTBUBBLE)lpEffect->byBuffer)->field_26,
-                    ((LPEFFECTBUBBLE)lpEffect->byBuffer)->field_28,
-                    ((LPEFFECTBUBBLE)lpEffect->byBuffer)->field_2A);
+                funcptr(&svec1, &svec3, data->data.variant_0x12.field_1C, &lpAct->field_26C,
+                        data->data.variant_0x12.field_26, data->data.variant_0x12.field_28,
+                        data->data.variant_0x12.field_2A);
             }
         }
         else
         {
-            lpAct->bEffectBubbleStop = TRUE;
+            lpAct->field_26C = 1;
         }
         break;
 
@@ -824,54 +858,54 @@ static BOOL ShowEffect(
     case EFFECT_DARKVISIBLEGOGGLE:
     case EFFECT_IRRAYSGOGGLE:
     case EFFECT_GUSMASK:
-        lpEActL = lpAct->lpEffectNext;
-        while(lpEActL != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+        pIter = lpAct->chain.next;
+        while (pIter != &lpAct->chain)
         {
-            if((lpEActL->effect.nEffectID == EFFECT_SCOPE) ||
-                (lpEActL->effect.nEffectID == EFFECT_DARKVISIBLEGOGGLE) ||
-                (lpEActL->effect.nEffectID == EFFECT_IRRAYSGOGGLE) ||
-                (lpEActL->effect.nEffectID == EFFECT_GUSMASK))
+            if (pIter->chara.field_4_type == EFFECT_SCOPE ||
+                pIter->chara.field_4_type == EFFECT_DARKVISIBLEGOGGLE ||
+                pIter->chara.field_4_type == EFFECT_IRRAYSGOGGLE ||
+                pIter->chara.field_4_type == EFFECT_GUSMASK)
             {
-                if(lpEActL->lpActor != NULL)
+                if (pIter->actor1 != NULL)
                 {
-                    GV_DestroyOtherActor(lpEActL->lpActor);
-                    if(lpEActL->lpActor2 != NULL)
-                        GV_DestroyOtherActor(lpEActL->lpActor2);
-                    lpEActL->lpActor = NULL;
-                    lpEActL->lpActor2 = NULL;
+                    GV_DestroyOtherActor(pIter->actor1);
+                    if (pIter->actor2 != NULL)
+                    {
+                        GV_DestroyOtherActor(pIter->actor2);
+                    }
+                    pIter->actor1 = NULL;
+                    pIter->actor2 = NULL;
                 }
             }
-            lpEActL = lpEActL->lpNext;
+            pIter = pIter->next;
         }
 
-        switch(lpEffect->nEffectID)
+        switch (data->field_4_type)
         {
         case EFFECT_SCOPE:
-            if(((LPEFFECTSCOPE)lpEffect->byBuffer)->field_14 != 1)
+            if (data->data.variant_0x13.field_14 != 1)
             {
-                if((lpfnEffect = GM_GetCharaID(DEMOID_SCOPE)) != NULL)
+                funcptr = GM_GetCharaID(DEMOID_SCOPE);
+                if (funcptr != NULL)
                 {
-                    lpEAct->lpActor = lpfnEffect(
-                        &lpAct->modelEffect.control,
-                        &lpAct->modelEffect.object, 0);
+                    node->actor1 = funcptr(&lpAct->control, &lpAct->object, 0);
                 }
             }
             break;
 
         case EFFECT_DARKVISIBLEGOGGLE:
-            if(((LPEFFECTDARKVISIBLEGOGGLE)lpEffect->byBuffer)->field_14 != 1)
+            if (data->data.variant_0x14.field_14 != 1)
             {
-                if((lpfnEffect = GM_GetCharaID(DEMOID_DARKVISIBLEGOGGLE)) != NULL)
+                funcptr = GM_GetCharaID(DEMOID_DARKVISIBLEGOGGLE);
+                if (funcptr != NULL)
                 {
-                    lpEAct->lpActor = lpfnEffect(
-                        &lpAct->modelEffect.control,
-                        &lpAct->modelEffect.object, 0);
-
-                    if(((LPEFFECTDARKVISIBLEGOGGLE)lpEffect->byBuffer)->field_16 != 0)
+                    node->actor1 = funcptr(&lpAct->control, &lpAct->object, 0);
+                    if (data->data.variant_0x14.field_16 != 0)
                     {
-                        if((lpfnEffect = GM_GetCharaID(DEMOID_DARKVISIBLEGOGGLE2)) != NULL)
+                        funcptr = GM_GetCharaID(DEMOID_DARKVISIBLEGOGGLE2);
+                        if (funcptr != NULL)
                         {
-                            lpEAct->lpActor2 = lpfnEffect(5);
+                            node->actor2 = funcptr(5);
                         }
                     }
                 }
@@ -879,19 +913,18 @@ static BOOL ShowEffect(
             break;
 
         case EFFECT_IRRAYSGOGGLE:
-            if(((LPEFFECTIRRAYSGOGGLE)lpEffect->byBuffer)->field_14 != 1)
+            if (data->data.variant_0x15.field_14 != 1)
             {
-                if((lpfnEffect = GM_GetCharaID(DEMOID_IRRAYSGOGGLE)) != NULL)
+                funcptr = GM_GetCharaID(DEMOID_IRRAYSGOGGLE);
+                if (funcptr != NULL)
                 {
-                    lpEAct->lpActor = lpfnEffect(
-                        &lpAct->modelEffect.control,
-                        &lpAct->modelEffect.object, 0);
-
-                    if(((LPEFFECTIRRAYSGOGGLE)lpEffect->byBuffer)->field_16 != 0)
+                    node->actor1 = funcptr(&lpAct->control, &lpAct->object, 0);
+                    if (data->data.variant_0x15.field_16 != 0)
                     {
-                        if((lpfnEffect = GM_GetCharaID(DEMOID_IRRAYSGOGGLE2)) != NULL)
+                        funcptr = GM_GetCharaID(DEMOID_IRRAYSGOGGLE2);
+                        if (funcptr != NULL)
                         {
-                            lpEAct->lpActor2 = lpfnEffect(6);
+                            node->actor2 = funcptr(6);
                         }
                     }
                 }
@@ -899,11 +932,12 @@ static BOOL ShowEffect(
             break;
 
         case EFFECT_GUSMASK:
-            if(((LPEFFECTGUSMASK)lpEffect->byBuffer)->field_14 != 1)
+            if (data->data.variant_0x1E.field_14 != 1)
             {
-                if((lpfnEffect = GM_GetCharaID(DEMOID_GUSMASK)) != NULL)
+                funcptr = GM_GetCharaID(DEMOID_GUSMASK);
+                if (funcptr != NULL)
                 {
-                    lpEAct->lpActor = lpfnEffect();
+                    node->actor1 = funcptr();
                 }
             }
             break;
@@ -911,293 +945,292 @@ static BOOL ShowEffect(
         break;
 
     case EFFECT_GUNSMOKE:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_GUNSMOKE)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_GUNSMOKE);
+        if (funcptr != NULL)
         {
-            lpfnEffect(&svectMove);
+            funcptr(&svec1);
         }
         break;
 
     case EFFECT_OPTICSCAMOUFLAGE:
-        for(i = 0, lpModel = lpAct->lpModel, lpScene = lpAct->lpDemo->lpScene;
-            i < lpAct->lpDemo->nSceneCount; i++, lpScene++, lpModel++)
+        pModel = lpAct->models;
+        pDmoModel = lpAct->header->models;
+
+        for (i = 0; i < lpAct->header->n_models; i++, pDmoModel++, pModel++)
         {
-            if(lpScene->nID == ((LPEFFECTOPTICSCAMOUFLAGE)lpEffect->byBuffer)->field_18)
+            if (pDmoModel->type == data->data.variant_0x17.field_18)
+            {
                 break;
+            }
         }
 
-        if(i >= lpAct->lpDemo->nSceneCount)
-            break;
-
-        lpEActL = lpAct->lpEffectNext;
-        while(lpEActL != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+        if (i >= lpAct->header->n_models)
         {
-            if((lpEActL->effect.nEffectID == EFFECT_OPTICSCAMOUFLAGE)
-                && (((LPEFFECTOPTICSCAMOUFLAGE)lpEActL->effect.byBuffer)->field_18 == ((LPEFFECTOPTICSCAMOUFLAGE)lpEffect->byBuffer)->field_18))
+            break;
+        }
+
+        pIter = lpAct->chain.next;
+        while (pIter != &lpAct->chain)
+        {
+            if ((pIter->chara.field_4_type == 0x17) && (pIter->chara.field_18_xy == data->data.variant_0x17.field_18))
             {
-                if(lpEActL->lpActor != NULL)
+                if (pIter->actor1 != NULL)
                 {
-                    GV_DestroyOtherActor(lpEActL->lpActor);
-                    lpEActL->lpActor = NULL;
+                    GV_DestroyOtherActor(pIter->actor1);
+                    pIter->actor1 = NULL;
                 }
             }
-            lpEActL = lpEActL->lpNext;
+            pIter = pIter->next;
         }
 
-        if((((LPEFFECTOPTICSCAMOUFLAGE)lpEffect->byBuffer)->field_14 != 1)
-            && (lpEffect->nEffectID == EFFECT_OPTICSCAMOUFLAGE))
+        if (data->data.variant_0x17.field_14 != 1 && data->field_4_type == 0x17)
         {
-            if(((LPEFFECTOPTICSCAMOUFLAGE)lpEffect->byBuffer)->field_1C == 0)
+            if (data->data.variant_0x17.field_1C == 0)
             {
-                if((lpfnEffect = GM_GetCharaID(DEMOID_OPTICSCAMOUFLAGE)) != NULL)
+                funcptr = GM_GetCharaID(DEMOID_OPTICSCAMOUFLAGE);
+                if (funcptr != NULL)
                 {
-                    lpEAct->lpActor = lpfnEffect(&lpAct->modelEffect.control, &lpModel->object, 0);
+                    node->actor1 = funcptr(&lpAct->control, &pModel->object, 0);
                 }
             }
             else
             {
-                if((lpfnEffect = GM_GetCharaID(DEMOID_OPTICSCAMOUFLAGE2)) != NULL)
+                funcptr = GM_GetCharaID(DEMOID_OPTICSCAMOUFLAGE2);
+                if (funcptr != NULL)
                 {
-                    lpEAct->lpActor = lpfnEffect(&lpAct->modelEffect.control, &lpModel->object, 0);
+                    node->actor1 = funcptr(&lpAct->control, &pModel->object, 0);
                 }
             }
         }
         break;
 
     case EFFECT_ENVIRONMENTMAPPING:
-        for(i = 0, lpModel = lpAct->lpModel, lpScene = lpAct->lpDemo->lpScene;
-            i < lpAct->lpDemo->nSceneCount; i++, lpScene++, lpModel++)
+        pModel = lpAct->models;
+        pDmoModel = lpAct->header->models;
+
+        for (i = 0; i < lpAct->header->n_models; i++, pDmoModel++, pModel++)
         {
-            if(lpScene->nID == ((LPEFFECTENVIRONMENTMAPPING)lpEffect->byBuffer)->field_18)
+            if (pDmoModel->type == data->data.variant_0x18.field_18)
+            {
                 break;
+            }
         }
 
-        if(i >= lpAct->lpDemo->nSceneCount)
-            break;
-
-        lpEActL = lpAct->lpEffectNext;
-        while(lpEActL != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+        if (i >= lpAct->header->n_models)
         {
-            if((lpEActL->effect.nEffectID == EFFECT_ENVIRONMENTMAPPING)
-                && (((LPEFFECTENVIRONMENTMAPPING)lpEActL->effect.byBuffer)->field_18 == ((LPEFFECTENVIRONMENTMAPPING)lpEffect->byBuffer)->field_18))
+            break;
+        }
+
+        pIter = lpAct->chain.next;
+        while (pIter != &lpAct->chain)
+        {
+            if ((pIter->chara.field_4_type == 0x18) && (pIter->chara.field_18_xy == data->data.variant_0x18.field_18))
             {
-                if(lpEActL->lpActor != NULL)
+                if (pIter->actor1 != NULL)
                 {
-                    GV_DestroyOtherActor(lpEActL->lpActor);
-                    lpEActL->lpActor = NULL;
+                    GV_DestroyOtherActor(pIter->actor1);
+                    pIter->actor1 = NULL;
                 }
             }
-            lpEActL = lpEActL->lpNext;
+            pIter = pIter->next;
         }
-        if(((LPEFFECTENVIRONMENTMAPPING)lpEffect->byBuffer)->field_14 == 0)
+        if (data->data.variant_0x18.field_14 == 0)
         {
-            if((lpfnEffect = GM_GetCharaID(DEMOID_ENVIRONMENTMAPPING)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_ENVIRONMENTMAPPING);
+            if (funcptr != NULL)
             {
-                lpEAct->lpActor = lpfnEffect(&lpModel->object,
-                    ((LPEFFECTENVIRONMENTMAPPING)lpEffect->byBuffer)->field_1C);
+                node->actor1 = funcptr(&pModel->object, data->data.variant_0x18.field_1C);
             }
         }
         break;
 
     case EFFECT_PLASMA:
-        for(i = 0, lpModel = lpAct->lpModel, lpScene = lpAct->lpDemo->lpScene;
-            i < lpAct->lpDemo->nSceneCount; i++, lpScene++, lpModel++)
+        pModel = lpAct->models;
+        pDmoModel = lpAct->header->models;
+
+        for (i = 0; i < lpAct->header->n_models; i++, pDmoModel++, pModel++)
         {
-            if(lpScene->nID == ((LPEFFECTPLASMA)lpEffect->byBuffer)->field_14)
+            if (pDmoModel->type == data->data.variant_0x19.field_14)
+            {
                 break;
+            }
         }
 
-        if(i >= lpAct->lpDemo->nSceneCount)
-            break;
-
-        if((lpfnEffect = GM_GetCharaID(DEMOID_PLASMA)) != NULL)
+        if (i >= lpAct->header->n_models)
         {
-            lpfnEffect(&lpModel->object,
-                ((LPEFFECTPLASMA)lpEffect->byBuffer)->field_18,
-                ((LPEFFECTPLASMA)lpEffect->byBuffer)->field_1A,
-                ((LPEFFECTPLASMA)lpEffect->byBuffer)->field_1C,
-                ((LPEFFECTPLASMA)lpEffect->byBuffer)->field_20);
+            break;
+        }
+
+        funcptr = GM_GetCharaID(DEMOID_PLASMA);
+        if (funcptr != NULL)
+        {
+            funcptr(&pModel->object, data->data.variant_0x19.field_18, data->data.variant_0x19.field_1A,
+                    data->data.variant_0x19.field_1C, data->data.variant_0x19.field_20);
         }
         break;
 
     case EFFECT_WINDCIRCLE:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_WINDCIRCLE)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_WINDCIRCLE);
+        if (funcptr != NULL)
         {
-            lpfnEffect(&mat2, ((LPEFFECTWINDCIRCLE)lpEffect->byBuffer)->field_14);
+            funcptr(&mat2, data->data.variant_0x1A.field_14);
         }
         break;
 
     case EFFECT_SEPIA:
         KillEffect(lpAct, EFFECT_SEPIA);
-        if(((LPEFFECTSEPIA)lpEffect->byBuffer)->field_14 == 0)
+        if (data->data.variant_0x1B.field_14 == 0)
         {
-            if((lpfnEffect = GM_GetCharaID(DEMOID_SEPIA)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_SEPIA);
+            if (funcptr != NULL)
             {
-                lpEAct->lpActor = lpfnEffect(
-                    ((LPEFFECTSEPIA)lpEffect->byBuffer)->field_16,
-                    ((LPEFFECTSEPIA)lpEffect->byBuffer)->field_18,
-                    ((LPEFFECTSEPIA)lpEffect->byBuffer)->field_1A);
+                node->actor1 = funcptr(data->data.variant_0x1B.field_16, data->data.variant_0x1B.field_18,
+                                                 data->data.variant_0x1B.field_1A);
             }
         }
         break;
 
     case EFFECT_METALGEARLASER:
-        lpEActL = lpAct->lpEffectNext;
-        while((lpEActL != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
-            && (lpEActL->effect.nEffectID != EFFECT_METALGEARLASER || lpEActL->lpActor == NULL))
+        pIter = lpAct->chain.next;
+        while (pIter != &lpAct->chain && (pIter->chara.field_4_type != 0x1C || pIter->actor1 == NULL))
         {
-            lpEActL = lpEActL->lpNext;
+            pIter = pIter->next;
         }
-// clang-format off
-        svectMove.vx = ((LPEFFECTMETALGEARLASER)
-            lpEffect->byBuffer)->svectMove.vx;
-        svectMove.vy = ((LPEFFECTMETALGEARLASER)
-            lpEffect->byBuffer)->svectMove.vy;
-        svectMove.vz = ((LPEFFECTMETALGEARLASER)
-            lpEffect->byBuffer)->svectMove.vz;
-        svectRotate.vx = ((LPEFFECTMETALGEARLASER)
-            lpEffect->byBuffer)->svectRotate.vx;
-        svectRotate.vy = ((LPEFFECTMETALGEARLASER)
-            lpEffect->byBuffer)->svectRotate.vy;
-        svectRotate.vz = ((LPEFFECTMETALGEARLASER)
-            lpEffect->byBuffer)->svectRotate.vz;
-// clang-format on
-        if(lpEActL == (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+        svec1.vx = data->data.variant_0x1C.field_14;
+        svec1.vy = data->data.variant_0x1C.field_16;
+        svec1.vz = data->data.variant_0x1C.field_18;
+        svec2.vx = data->data.variant_0x1C.field_1A;
+        svec2.vy = data->data.variant_0x1C.field_1C;
+        svec2.vz = data->data.variant_0x1C.field_1E;
+        if (pIter == &lpAct->chain)
         {
-            if((lpfnEffect = GM_GetCharaID(DEMOID_METALGEARLASER)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_METALGEARLASER);
+            if (funcptr != NULL)
             {
-                lpEAct->lpActor = lpfnEffect(&lpEAct->matrix);
-                lpEActL = lpEAct;
+                node->actor1 = funcptr(&node->field_58);
+                pIter = node;
             }
             else
             {
                 break;
             }
         }
-        DG_SetPos2(&svectMove, &svectRotate);
-        ReadRotMatrix(&lpEActL->matrix);
+        DG_SetPos2(&svec1, &svec2);
+        ReadRotMatrix(&pIter->field_58);
         break;
 
     case EFFECT_UNSHAPEVIEW:
         KillEffect(lpAct, EFFECT_UNSHAPEVIEW);
-
-        if(((LPEFFECTUNSHAPEVIEW)lpEffect->byBuffer)->field_14 == 0)
+        if (data->data.variant_0x1D.field_14 == 0)
         {
-            if((lpfnEffect = GM_GetCharaID(DEMOID_UNSHAPEVIEW)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_UNSHAPEVIEW);
+            if (funcptr != NULL)
             {
-                lpEAct->lpActor = lpfnEffect(
-                    ((LPEFFECTUNSHAPEVIEW)lpEffect->byBuffer)->field_18,
-                    ((LPEFFECTUNSHAPEVIEW)lpEffect->byBuffer)->field_1C);
+                node->actor1 = funcptr(data->data.variant_0x1D.field_18, data->data.variant_0x1D.field_1C);
             }
         }
         break;
 
     case EFFECT_STOP:
-        lpEActL = lpAct->lpEffectNext;
-        lpAct->bEffectStop = TRUE;
-        lpAct->bEffectBubbleStop = TRUE;
-        while(lpEActL != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+        pIter = lpAct->chain.next;
+        lpAct->field_268 = 1;
+        lpAct->field_26C = 1;
+        while (pIter != &lpAct->chain)
         {
-// clang-format off
-            if(lpEActL->lpActor != NULL)
+            if (pIter->actor1 != NULL)
             {
-                GV_DestroyOtherActor(lpEActL->lpActor);
-                if(lpEActL->lpActor2 != NULL)
-                    GV_DestroyOtherActor(lpEActL->lpActor2);
-                lpEActL->lpActor = NULL;
-                lpEActL->lpActor2 = NULL;
+                GV_DestroyOtherActor(pIter->actor1);
+                if (pIter->actor2 != NULL)
+                {
+                    GV_DestroyOtherActor(pIter->actor2);
+                }
+                pIter->actor1 = NULL;
+                pIter->actor2 = NULL;
             }
-            lpEActL = lpEActL->lpNext;
+            pIter = pIter->next;
         }
         break;
 
-    case EFFECT_URINATIONCIRCLE:    /* 失禁 */
-// clang-format on
-        if(((LPEFFECTURINATIONCIRCLE)lpEffect->byBuffer)->field_20 == 1)
+    case EFFECT_URINATIONCIRCLE:
+        if (data->data.variant_0x20.field_20 == 1)
         {
-            lpEActL = lpAct->lpEffectNext;
-            while(lpEActL != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+            pIter = lpAct->chain.next;
+            while (pIter != &lpAct->chain)
             {
-                if(lpEActL->effect.nEffectID == EFFECT_URINATIONCIRCLE)
+                if (pIter->chara.field_4_type == EFFECT_URINATIONCIRCLE)
                 {
-                    if(lpEActL->lpActor != NULL)
+                    if (pIter->actor1 != NULL)
                     {
-                        GV_DestroyOtherActor(lpEActL->lpActor);
-                        lpEActL->lpActor = NULL;
+                        GV_DestroyOtherActor(pIter->actor1);
+                        pIter->actor1 = NULL;
                     }
                 }
-                lpEActL = lpEActL->lpNext;
+                pIter = pIter->next;
             }
         }
         else
         {
-            if((lpfnEffect = GM_GetCharaID(DEMOID_URINATIONCIRCLE)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_URINATIONCIRCLE);
+            if (funcptr != NULL)
             {
-                if((((LPEFFECTURINATIONCIRCLE)lpEffect->byBuffer)->field_14 >= 2)
-                    && (((LPEFFECTURINATIONCIRCLE)lpEffect->byBuffer)->field_14 <= 5))
+                if (data->data.variant_0x20.field_14 >= 2 && data->data.variant_0x20.field_14 <= 5)
                 {
-                    lpfnEffect(&svectMove,
-                        ((LPEFFECTURINATIONCIRCLE)lpEffect->byBuffer)->field_14 + 2,
-                        ((LPEFFECTURINATIONCIRCLE)lpEffect->byBuffer)->field_18,
-                        ((LPEFFECTURINATIONCIRCLE)lpEffect->byBuffer)->field_1C);
+                    funcptr(&svec1, data->data.variant_0x20.field_14 + 2, data->data.variant_0x20.field_18,
+                            data->data.variant_0x20.field_1C);
                 }
                 else
                 {
-                    lpEAct->lpActor = lpfnEffect(&svectMove,
-                        ((LPEFFECTURINATIONCIRCLE)lpEffect->byBuffer)->field_14 + 2,
-                        ((LPEFFECTURINATIONCIRCLE)lpEffect->byBuffer)->field_18,
-                        ((LPEFFECTURINATIONCIRCLE)lpEffect->byBuffer)->field_1C);
+                    node->actor1 = funcptr(&svec1, data->data.variant_0x20.field_14 + 2,
+                                                     data->data.variant_0x20.field_18, data->data.variant_0x20.field_1C);
                 }
             }
         }
         break;
 
     case EFFECT_PLASMA2:
-        svec3.vx = ((LPEFFECTPLASMA2)lpEffect->byBuffer)->svect1.vx;
-        svec3.vy = ((LPEFFECTPLASMA2)lpEffect->byBuffer)->svect1.vy;
-        svec3.vz = ((LPEFFECTPLASMA2)lpEffect->byBuffer)->svect1.vz;
-
-        if((lpfnEffect = GM_GetCharaID(DEMOID_PLASMA2)) != NULL)
+        svec3.vx = data->data.variant_0x21.field_14;
+        svec3.vy = data->data.variant_0x21.field_16;
+        svec3.vz = data->data.variant_0x21.field_18;
+        funcptr = GM_GetCharaID(DEMOID_PLASMA2);
+        if (funcptr != NULL)
         {
-            lpfnEffect(&svectMove, &svec3, ((LPEFFECTPLASMA2)lpEffect->byBuffer)->field_1C);
+            funcptr(&svec1, &svec3, data->data.variant_0x21.field_1C);
         }
         break;
 
     case EFFECT_BLUR:
         KillEffect(lpAct, EFFECT_BLUR);
-
-        if(((LPEFFECTBLUR)lpEffect->byBuffer)->field_14 == 0)
+        if (data->data.variant_0x22.field_14 == 0)
         {
-            if((lpfnEffect = GM_GetCharaID(DEMOID_BLUR)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_BLUR);
+            if (funcptr != NULL)
             {
-                lpEAct->lpActor = lpfnEffect(
-                    ((LPEFFECTBLUR)lpEffect->byBuffer)->field_16,
-                    ((LPEFFECTBLUR)lpEffect->byBuffer)->field_18,
-                    ((LPEFFECTBLUR)lpEffect->byBuffer)->field_1A);
+                node->actor1 = funcptr(data->data.variant_0x22.field_16, data->data.variant_0x22.field_18,
+                                                 data->data.variant_0x22.field_1A);
             }
         }
         break;
 
     case EFFECT_STEAMSMOKE:
-        svec3.vx = ((LPEFFECTSTEAMSMOKE)lpEffect->byBuffer)->svect1.vx;
-        svec3.vy = ((LPEFFECTSTEAMSMOKE)lpEffect->byBuffer)->svect1.vy;
-        svec3.vz = ((LPEFFECTSTEAMSMOKE)lpEffect->byBuffer)->svect1.vz;
-
-        if(((LPEFFECTSTEAMSMOKE)lpEffect->byBuffer)->field_1A != 4)
+        svec3.vx = data->data.variant_0x23.field_14;
+        svec3.vy = data->data.variant_0x23.field_16;
+        svec3.vz = data->data.variant_0x23.field_18;
+        if (data->data.variant_0x23.field_1A != 4)
         {
-            if((lpfnEffect = GM_GetCharaID(DEMOID_STEAMSMOKE)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_STEAMSMOKE);
+            if (funcptr != NULL)
             {
-                ((VOIDCHARA)lpfnEffect)(&svectMove, &svec3,
-                    ((LPEFFECTSTEAMSMOKE)lpEffect->byBuffer)->field_1A);
+                ((VoidMakeChara)funcptr)(&svec1, &svec3, data->data.variant_0x23.field_1A);
             }
         }
         else
         {
-            if((lpfnEffect = GM_GetCharaID(DEMOID_STEAMSMOKE2)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_STEAMSMOKE2);
+            if (funcptr != NULL)
             {
-                ((VOIDCHARA)lpfnEffect)(&svectMove, &svec3,
-                    ((LPEFFECTSTEAMSMOKE)lpEffect->byBuffer)->field_1C & 0xFF,
-                    ((LPEFFECTSTEAMSMOKE)lpEffect->byBuffer)->field_1E & 0xFF,
-                    ((LPEFFECTSTEAMSMOKE)lpEffect->byBuffer)->field_20 & 0xFF);
+                ((VoidMakeChara)funcptr)(&svec1, &svec3, data->data.variant_0x23.field_1C & 0xFF,
+                                         data->data.variant_0x23.field_1E & 0xFF,
+                                         data->data.variant_0x23.field_20 & 0xFF);
             }
         }
         break;
@@ -1205,11 +1238,12 @@ static BOOL ShowEffect(
     case EFFECT_MONOTONE:
         KillEffect(lpAct, EFFECT_MONOTONE);
 
-        if(((LPEFFECTMONOTONE)lpEffect->byBuffer)->field_14 == 0)
+        if (data->data.variant_0x24.field_14 == 0)
         {
-            if((lpfnEffect = GM_GetCharaID(DEMOID_MONOTONE)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_MONOTONE);
+            if (funcptr != NULL)
             {
-                lpEAct->lpActor = lpfnEffect();
+                node->actor1 = funcptr();
             }
         }
         break;
@@ -1217,705 +1251,723 @@ static BOOL ShowEffect(
     case EFFECT_RIFLESIGHT:
         KillEffect(lpAct, EFFECT_RIFLESIGHT);
 
-        if(((LPEFFECTRIFLESIGHT)lpEffect->byBuffer)->field_14 == 0)
+        if (data->data.variant_0x25.field_14 == 0)
         {
-            if((lpfnEffect = GM_GetCharaID(DEMOID_RIFLESIGHT)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_RIFLESIGHT);
+            if (funcptr != NULL)
             {
-                lpEAct->lpActor = lpfnEffect();
+                node->actor1 = funcptr();
             }
         }
         break;
 
     case EFFECT_MI24HIND:
-        for(i = 0, lpModel = lpAct->lpModel, lpScene = lpAct->lpDemo->lpScene;
-            i < lpAct->lpDemo->nSceneCount; i++, lpScene++, lpModel++)
+        pModel = lpAct->models;
+        pDmoModel = lpAct->header->models;
+
+        for (i = 0; i < lpAct->header->n_models; i++, pDmoModel++, pModel++)
         {
-            if(lpScene->nStrCode == GV_StrCode("hind"))
+            if (pDmoModel->filename == GV_StrCode("hind"))
+            {
                 break;
-            if(lpScene->nStrCode == IDMODEL_MI24HINDDEMO)
+            }
+            if (pDmoModel->filename == GV_StrCode("hinddemo"))
+            {
                 break;
+            }
         }
 
-        if(i >= lpAct->lpDemo->nSceneCount)
+        if (i >= lpAct->header->n_models)
+        {
             break;
+        }
 
-        ((LPMODELM1E1)lpModel->lpData)->object[0][0].objs = ((LPEFFECTMI24HIND)lpEffect->byBuffer)->lpObjs;
-        ((LPMODELM1E1)lpModel->lpData)->object[0][0].flag = ((LPEFFECTMI24HIND)lpEffect->byBuffer)->nFlags;
+        pModel->extra->object[0][0].objs = data->data.variant_0x26.field_14;
+        pModel->extra->object[0][0].flag = data->data.variant_0x26.field_18;
         break;
 
     case EFFECT_BLACKSMOKE:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_BLACKSMOKE)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_BLACKSMOKE);
+        if (funcptr != NULL)
         {
-            lpfnEffect(&svectMove);
+            funcptr(&svec1);
         }
         break;
 
     case EFFECT_URINATIONCIRCLE2:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_URINATIONCIRCLE2)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_URINATIONCIRCLE2);
+        if (funcptr != NULL)
         {
-            if((((LPEFFECTURINATIONCIRCLE2)lpEffect->byBuffer)->field_14 >= 0)
-                && (((LPEFFECTURINATIONCIRCLE2)lpEffect->byBuffer)->field_14 <= 3))
+            if (data->data.variant_0x28.field_14 >= 0 && data->data.variant_0x28.field_14 <= 3)
             {
-                lpfnEffect(&svectMove,
-                    ((LPEFFECTURINATIONCIRCLE2)lpEffect->byBuffer)->field_14 + 4,
-                    ((LPEFFECTURINATIONCIRCLE2)lpEffect->byBuffer)->field_18,
-                    ((LPEFFECTURINATIONCIRCLE2)lpEffect->byBuffer)->field_1C);
+                funcptr(&svec1, data->data.variant_0x28.field_14 + 4, data->data.variant_0x28.field_18,
+                        data->data.variant_0x28.field_1C);
             }
             else
             {
-                lpEAct->lpActor = lpfnEffect(&svectMove,
-                    ((LPEFFECTURINATIONCIRCLE2)lpEffect->byBuffer)->field_14 + 4,
-                    ((LPEFFECTURINATIONCIRCLE2)lpEffect->byBuffer)->field_18,
-                    ((LPEFFECTURINATIONCIRCLE2)lpEffect->byBuffer)->field_1C);
+                node->actor1 = funcptr(&svec1, data->data.variant_0x28.field_14 + 4,
+                                                 data->data.variant_0x28.field_18, data->data.variant_0x28.field_1C);
             }
         }
         break;
 
     case EFFECT_SIGHT:
-        lpEActL = lpAct->lpEffectNext;
+        pIter = lpAct->chain.next;
 
-        if(lpEActL != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+        if (pIter != &lpAct->chain)
         {
-            while((lpEActL->effect.nEffectID != EFFECT_SIGHT) || !lpEActL->lpActor)
+            while ((pIter->chara.field_4_type != EFFECT_SIGHT) || !pIter->actor1)
             {
-                lpEActL = lpEActL->lpNext;
+                pIter = pIter->next;
 
-                if(lpEActL == (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
-                    break;
-            }
-        }
-
-        if(lpEActL == (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
-        {
-            if(((LPEFFECTSIGHT)lpEffect->byBuffer)->field_14 != 1)
-            {
-                if((lpfnEffect = GM_GetCharaID(DEMOID_SIGHT)) != NULL)
+                if (pIter == &lpAct->chain)
                 {
-                    lpEAct->lpActor = lpfnEffect(
-                        ((LPEFFECTSIGHT)lpEffect->byBuffer)->field_1C,
-                        &((LPEFFECTSIGHT)lpEffect->byBuffer)->field_16);
+                    break;
                 }
             }
         }
-        else if(((LPEFFECTSIGHT)lpEffect->byBuffer)->field_14 != 0)
+
+        if (pIter == &lpAct->chain)
         {
-            if((((LPEFFECTSIGHT)lpEActL->effect.byBuffer)->field_1C)
-                != (((LPEFFECTSIGHT)lpEffect->byBuffer)->field_1C))
+            if (data->data.variant_0x29.field_14 != 1)
             {
-                GV_DestroyOtherActor(lpEActL->lpActor);
-                lpEActL->lpActor = NULL;
-                if((lpfnEffect = GM_GetCharaID(DEMOID_SIGHT)) != NULL)
+                funcptr = GM_GetCharaID(DEMOID_SIGHT);
+                if (funcptr != NULL)
                 {
-                    lpEAct->lpActor = lpfnEffect(
-                        ((LPEFFECTSIGHT)lpEffect->byBuffer)->field_1C,
-                        &((LPEFFECTSIGHT)lpEffect->byBuffer)->field_16);
+                    node->actor1 = funcptr(data->data.variant_0x29.field_1C, &data->data.variant_0x29.field_16);
+                }
+            }
+        }
+        else if (data->data.variant_0x29.field_14 != 0)
+        {
+            if (pIter->chara.field_1C_zpad != data->data.variant_0x29.field_1C)
+            {
+                GV_DestroyOtherActor(pIter->actor1);
+                pIter->actor1 = NULL;
+                funcptr = GM_GetCharaID(DEMOID_SIGHT);
+                if (funcptr != NULL)
+                {
+                    node->actor1 = funcptr(data->data.variant_0x29.field_1C, &data->data.variant_0x29.field_16);
                 }
             }
             else
             {
-                // TODO: Find a way to get rid of this struct copy.
-                struct copier { short a, b; };
-                *(struct copier *)&((LPEFFECTSIGHT)lpEActL->effect.byBuffer)->field_16
-                = *(struct copier *)&((LPEFFECTSIGHT)lpEffect->byBuffer)->field_16;
+                // TODO: I can't make sense of it (field_28 is used as an int in other places...)
+                struct copier
+                {
+                    short a, b;
+                };
+                *(struct copier *)((char *)&pIter->chara.field_14_type + 2) = *(struct copier *)&data->data.variant_0x29.field_16;
             }
         }
         else
         {
-            GV_DestroyOtherActor(lpEActL->lpActor);
-            lpEActL->lpActor = NULL;
+            GV_DestroyOtherActor(pIter->actor1);
+            pIter->actor1 = NULL;
         }
         break;
 
     case EFFECT_NINJASWORD:
-        for(i = 0, lpModel = lpAct->lpModel, lpScene = lpAct->lpDemo->lpScene;
-            i < lpAct->lpDemo->nSceneCount; i++, lpScene++, lpModel++)
+        pModel = lpAct->models;
+        pDmoModel = lpAct->header->models;
+
+        for (i = 0; i < lpAct->header->n_models; i++, pDmoModel++, pModel++)
         {
-            if(lpScene->nID == ((LPEFFECTNINJASWORD)lpEffect->byBuffer)->field_14)
+            if (pDmoModel->type == data->data.variant_0x2A.field_14)
+            {
                 break;
+            }
         }
 
-        if(i >= lpAct->lpDemo->nSceneCount)
-            break;
-
-        lpEActL = lpAct->lpEffectNext;
-        while(lpEActL != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+        if (i >= lpAct->header->n_models)
         {
-            if((lpEActL->effect.nEffectID == EFFECT_NINJASWORD) &&
-                (((LPEFFECTNINJASWORD)lpEActL->effect.byBuffer)->field_14 == ((LPEFFECTNINJASWORD)lpEffect->byBuffer)->field_14))
+            break;
+        }
+
+        pIter = lpAct->chain.next;
+        while (pIter != &lpAct->chain)
+        {
+            if ((pIter->chara.field_4_type == EFFECT_NINJASWORD) &&
+                (pIter->chara.field_14_type == data->data.variant_0x2A.field_14))
             {
-                if(lpEActL->lpActor != NULL)
+                if (pIter->actor1 != NULL)
                 {
-                    GV_DestroyOtherActor(lpEActL->lpActor);
-                    lpEActL->lpActor = NULL;
+                    GV_DestroyOtherActor(pIter->actor1);
+                    pIter->actor1 = NULL;
                 }
             }
-            lpEActL = lpEActL->lpNext;
+            pIter = pIter->next;
         }
-        if(((LPEFFECTNINJASWORD)lpEffect->byBuffer)->field_18 != 1)
+        if (data->data.variant_0x2A.field_18 != 1)
         {
-            if((lpfnEffect = GM_GetCharaID(DEMOID_NINJASWORD)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_NINJASWORD);
+            if (funcptr != NULL)
             {
-                lpEAct->lpActor = lpfnEffect(&lpModel->object.objs->objs[4]);
+                node->actor1 = funcptr(&pModel->object.objs->objs[4]);
             }
         }
         break;
 
     case EFFECT_SUBMARINEROOM:
-        lpEActL = lpAct->lpEffectNext;
+        pIter = lpAct->chain.next;
 
-        while(lpEActL != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+        while (pIter != &lpAct->chain)
         {
-            if(lpEActL->effect.nEffectID == EFFECT_SUBMARINEROOM)
+            if (pIter->chara.field_4_type == EFFECT_SUBMARINEROOM)
             {
-                if(lpEActL->lpActor != NULL)
+                if (pIter->actor1 != NULL)
                 {
-                    GV_DestroyOtherActor(lpEActL->lpActor);
-                    lpEActL->lpActor = NULL;
+                    GV_DestroyOtherActor(pIter->actor1);
+                    pIter->actor1 = NULL;
                 }
             }
-            lpEActL = lpEActL->lpNext;
+            pIter = pIter->next;
         }
 
-        if(((LPEFFECTSUBMARINEROOM)lpEffect->byBuffer)->field_14 == 0)
+        if (data->data.variant_0x2B.field_14 == 0)
         {
-            if((lpfnEffect = GM_GetCharaID(DEMOID_SUBMARINEROOM)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_SUBMARINEROOM);
+            if (funcptr != NULL)
             {
-                lpEAct->lpActor = lpfnEffect();
+                node->actor1 = funcptr();
             }
         }
         break;
 
     case EFFECT_BLACKSMOKE2:
-        svec3.vx = ((LPEFFECTBLACKSMOKE2)lpEffect->byBuffer)->svect1.vx;
-        svec3.vy = ((LPEFFECTBLACKSMOKE2)lpEffect->byBuffer)->svect1.vy;
-        svec3.vz = ((LPEFFECTBLACKSMOKE2)lpEffect->byBuffer)->svect1.vz;
-
-        if((lpfnEffect = GM_GetCharaID(DEMOID_BLACKSMOKE2)) != NULL)
+        svec3.vx = data->data.variant_0x2C.field_14;
+        svec3.vy = data->data.variant_0x2C.field_16;
+        svec3.vz = data->data.variant_0x2C.field_18;
+        funcptr = GM_GetCharaID(DEMOID_BLACKSMOKE2);
+        if (funcptr != NULL)
         {
-            lpfnEffect(&svectMove, &svec3,
-                ((LPEFFECTBLACKSMOKE2)lpEffect->byBuffer)->field_1A,
-                ((LPEFFECTBLACKSMOKE2)lpEffect->byBuffer)->field_1C);
+            funcptr(&svec1, &svec3, data->data.variant_0x2C.field_1A, data->data.variant_0x2C.field_1C);
         }
         break;
 
     case EFFECT_BLASTLINE:
-        svec3.vx = ((LPEFFECTBLASTLINE)lpEffect->byBuffer)->svect1.vx;
-        svec3.vy = ((LPEFFECTBLASTLINE)lpEffect->byBuffer)->svect1.vy;
-        svec3.vz = ((LPEFFECTBLASTLINE)lpEffect->byBuffer)->svect1.vz;
-
-        if((lpfnEffect = GM_GetCharaID(DEMOID_BLASTLINE)) != NULL)
+        svec3.vx = data->data.variant_0x2D.field_14;
+        svec3.vy = data->data.variant_0x2D.field_16;
+        svec3.vz = data->data.variant_0x2D.field_18;
+        funcptr = GM_GetCharaID(DEMOID_BLASTLINE);
+        if (funcptr != NULL)
         {
-            lpfnEffect(
-                ((LPEFFECTBLASTLINE)lpEffect->byBuffer)->field_22,
-                ((LPEFFECTBLASTLINE)lpEffect->byBuffer)->field_1C,
-                ((LPEFFECTBLASTLINE)lpEffect->byBuffer)->field_20,
-                &svectMove, &svec3);
+            funcptr(data->data.variant_0x2D.field_22, data->data.variant_0x2D.field_1C, data->data.variant_0x2D.field_20,
+                    &svec1, &svec3);
         }
         break;
 
     case EFFECT_SMOKELINE:
-        svec3.vx = ((LPEFFECTSMOKELINE)lpEffect->byBuffer)->svect1.vx;
-        svec3.vy = ((LPEFFECTSMOKELINE)lpEffect->byBuffer)->svect1.vy;
-        svec3.vz = ((LPEFFECTSMOKELINE)lpEffect->byBuffer)->svect1.vz;
-        svec4.vx = ((LPEFFECTSMOKELINE)lpEffect->byBuffer)->svect2.vx;
-        svec4.vy = ((LPEFFECTSMOKELINE)lpEffect->byBuffer)->svect2.vy;
-        svec4.vz = ((LPEFFECTSMOKELINE)lpEffect->byBuffer)->svect2.vz;
-
-        if((lpfnEffect = GM_GetCharaID(DEMOID_SMOKELINE)) != NULL)
+        svec3.vx = data->data.variant_0x2E.field_14;
+        svec3.vy = data->data.variant_0x2E.field_16;
+        svec3.vz = data->data.variant_0x2E.field_18;
+        svec4.vx = data->data.variant_0x2E.field_1A;
+        svec4.vy = data->data.variant_0x2E.field_1C;
+        svec4.vz = data->data.variant_0x2E.field_1E;
+        funcptr = GM_GetCharaID(DEMOID_SMOKELINE);
+        if (funcptr != NULL)
         {
-            lpfnEffect(
-                ((LPEFFECTSMOKELINE)lpEffect->byBuffer)->field_26,
-                ((LPEFFECTSMOKELINE)lpEffect->byBuffer)->field_20,
-                ((LPEFFECTSMOKELINE)lpEffect->byBuffer)->field_24,
-                &svectMove, &svec3, &svec4,
-                ((LPEFFECTSMOKELINE)lpEffect->byBuffer)->field_28 & 0xFF,
-                ((LPEFFECTSMOKELINE)lpEffect->byBuffer)->field_2A & 0xFF,
-                ((LPEFFECTSMOKELINE)lpEffect->byBuffer)->field_2C & 0xFF);
+            funcptr(data->data.variant_0x2E.field_26, data->data.variant_0x2E.field_20, data->data.variant_0x2E.field_24,
+                    &svec1, &svec3, &svec4, data->data.variant_0x2E.field_28 & 0xFF,
+                    data->data.variant_0x2E.field_2A & 0xFF, data->data.variant_0x2E.field_2C & 0xFF);
         }
         break;
 
     case EFFECT_SHELLSMOKE:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_SHELLSMOKE)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_SHELLSMOKE);
+        if (funcptr != NULL)
         {
-            lpfnEffect(
-                ((LPEFFECTSHELLSMOKE)lpEffect->byBuffer)->field_14,
-                &svectMove, &svectRotate);
+            funcptr(data->data.variant_0x2F.field_14, &svec1, &svec2);
         }
         break;
 
     case EFFECT_CATERPILLERSMOKE:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_CATERPILLERSMOKE)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_CATERPILLERSMOKE);
+        if (funcptr != NULL)
         {
-            lpfnEffect(&svectRotate, &svectMove);
+            funcptr(&svec2, &svec1);
         }
         break;
 
     case EFFECT_CROWEYE:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_CROWEYE)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_CROWEYE);
+        if (funcptr != NULL)
         {
-            lpfnEffect(&svectMove);
+            funcptr(&svec1);
         }
         break;
 
     case EFFECT_OCEROTTEBULLETFIRE:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_OCEROTTEBULLETFIRE)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_OCEROTTEBULLETFIRE);
+        if (funcptr != NULL)
         {
-            lpfnEffect(&mat2);
+            funcptr(&mat2);
         }
         break;
 
     case EFFECT_OCEROTTEBULLETSMOKE:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_OCEROTTEBULLETSMOKE)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_OCEROTTEBULLETSMOKE);
+        if (funcptr != NULL)
         {
-            lpfnEffect(&svectMove);
+            funcptr(&svec1);
         }
         break;
 
     case EFFECT_ENVIRONMENTLIGHT:
-        svec3.vx = ((LPEFFECTENVIRONMENTLIGHT)lpEffect->byBuffer)->svect1.vx;
-        svec3.vy = ((LPEFFECTENVIRONMENTLIGHT)lpEffect->byBuffer)->svect1.vy;
-        svec3.vz = ((LPEFFECTENVIRONMENTLIGHT)lpEffect->byBuffer)->svect1.vz;
-        svec4.vx = ((LPEFFECTENVIRONMENTLIGHT)lpEffect->byBuffer)->svect2.vx;
-        svec4.vy = ((LPEFFECTENVIRONMENTLIGHT)lpEffect->byBuffer)->svect2.vy;
-        svec4.vz = ((LPEFFECTENVIRONMENTLIGHT)lpEffect->byBuffer)->svect2.vz;
-
-        if(((LPEFFECTENVIRONMENTLIGHT)lpEffect->byBuffer)->field_30 == 0)
+        svec3.vx = data->data.variant_0x34.field_24;
+        svec3.vy = data->data.variant_0x34.field_26;
+        svec3.vz = data->data.variant_0x34.field_28;
+        svec4.vx = data->data.variant_0x34.field_2A;
+        svec4.vy = data->data.variant_0x34.field_2C;
+        svec4.vz = data->data.variant_0x34.field_2E;
+        if (data->data.variant_0x34.field_30 == 0)
         {
-            if((lpfnEffect = GM_GetCharaID(DEMOID_ENVIRONMENTLIGHT)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_ENVIRONMENTLIGHT);
+            if (funcptr != NULL)
             {
-                lpfnEffect(
-                    ((LPEFFECTENVIRONMENTLIGHT)lpEffect->byBuffer)->field_14,
-                    ((LPEFFECTENVIRONMENTLIGHT)lpEffect->byBuffer)->field_18,
-                    &svec3, &svec4,
-                    ((LPEFFECTENVIRONMENTLIGHT)lpEffect->byBuffer)->field_1C,
-                    ((LPEFFECTENVIRONMENTLIGHT)lpEffect->byBuffer)->field_20);
+                funcptr(data->data.variant_0x34.field_14, data->data.variant_0x34.field_18, &svec3, &svec4,
+                        data->data.variant_0x34.field_1C, data->data.variant_0x34.field_20);
             }
         }
         else
         {
-            memset(&gvMessage, 0x00, sizeof(gvMessage));
-            gvMessage.address = ((LPEFFECTENVIRONMENTLIGHT)lpEffect->byBuffer)->field_14;
-            gvMessage.message[0] = HASH_KILL;
-            gvMessage.message_len = 1;
-            GV_SendMessage(&gvMessage);
+            memset(&msg, 0, sizeof(msg));
+            msg.address = data->data.variant_0x34.field_14;
+            msg.message[0] = HASH_KILL;
+            msg.message_len = 1;
+
+            GV_SendMessage(&msg);
         }
         break;
 
     case EFFECT_CRASHSMOKE:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_CRASHSMOKE)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_CRASHSMOKE);
+        if (funcptr != NULL)
         {
-            lpfnEffect(&svectMove, &svectRotate,
-                ((LPEFFECTCRASHSMOKE)lpEffect->byBuffer)->field_18,
-                ((LPEFFECTCRASHSMOKE)lpEffect->byBuffer)->field_1C,
-                ((LPEFFECTCRASHSMOKE)lpEffect->byBuffer)->field_1E,
-                ((LPEFFECTCRASHSMOKE)lpEffect->byBuffer)->field_20,
-                ((LPEFFECTCRASHSMOKE)lpEffect->byBuffer)->field_22 & 0xFF,
-                ((LPEFFECTCRASHSMOKE)lpEffect->byBuffer)->field_24 & 0xFF,
-                ((LPEFFECTCRASHSMOKE)lpEffect->byBuffer)->field_26 & 0xFF);
+            funcptr(&svec1, &svec2, data->data.variant_0x35.field_18, data->data.variant_0x35.field_1C,
+                    data->data.variant_0x35.field_1E, data->data.variant_0x35.field_20,
+                    data->data.variant_0x35.field_22 & 0xFF, data->data.variant_0x35.field_24 & 0xFF,
+                    data->data.variant_0x35.field_26 & 0xFF);
         }
         break;
 
     case EFFECT_CELOFAN:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_CELOFAN)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_CELOFAN);
+        if (funcptr != NULL)
         {
-            lpfnEffect(
-                ((LPEFFECTCELOFAN)lpEffect->byBuffer)->field_14,
-                ((LPEFFECTCELOFAN)lpEffect->byBuffer)->field_18,
-                ((LPEFFECTCELOFAN)lpEffect->byBuffer)->field_1C,
-                ((LPEFFECTCELOFAN)lpEffect->byBuffer)->field_1E,
-                ((LPEFFECTCELOFAN)lpEffect->byBuffer)->field_20,
-                ((LPEFFECTCELOFAN)lpEffect->byBuffer)->field_22,
-                &((LPEFFECTCELOFAN)lpEffect->byBuffer)->field_24,
-                &((LPEFFECTCELOFAN)lpEffect->byBuffer)->field_28,
-                ((LPEFFECTCELOFAN)lpEffect->byBuffer)->field_2C,
-                ((LPEFFECTCELOFAN)lpEffect->byBuffer)->field_2E,
-                ((LPEFFECTCELOFAN)lpEffect->byBuffer)->field_30,
-                ((LPEFFECTCELOFAN)lpEffect->byBuffer)->field_32);
+            funcptr(data->data.variant_0x37.field_14, data->data.variant_0x37.field_18, data->data.variant_0x37.field_1C,
+                    data->data.variant_0x37.field_1E, data->data.variant_0x37.field_20, data->data.variant_0x37.field_22,
+                    &data->data.variant_0x37.field_24, &data->data.variant_0x37.field_28, data->data.variant_0x37.field_2C,
+                    data->data.variant_0x37.field_2E, data->data.variant_0x37.field_30, data->data.variant_0x37.field_32);
         }
         break;
 
     case EFFECT_INVERSLIGHT:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_INVERSLIGHT)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_INVERSLIGHT);
+        if (funcptr != NULL)
         {
-            ((VOIDCHARA)lpfnEffect)(&svectMove);
+            ((VoidMakeChara)funcptr)(&svec1);
         }
         break;
 
     case EFFECT_SPACK:
-        switch(((LPEFFECTSPACK)lpEffect->byBuffer)->field_14)
+        switch (data->data.variant_0x39.field_14)
         {
         case 0:
-            if((lpfnEffect = GM_GetCharaID(DEMOID_SPACK)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_SPACK);
+            if (funcptr != NULL)
             {
-                ((VOIDCHARA)lpfnEffect)(&mat2);
+                ((VoidMakeChara)funcptr)(&mat2);
             }
             break;
 
         case 1:
-            if((lpfnEffect = GM_GetCharaID(DEMOID_SPACK2)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_SPACK2);
+            if (funcptr != 0)
             {
-                lpfnEffect(&mat2, 0);
+                funcptr(&mat2, 0);
             }
             break;
 
         case 2:
-            if((lpfnEffect = GM_GetCharaID(DEMOID_SPACK2)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_SPACK2);
+            if (funcptr != 0)
             {
-                lpfnEffect(&mat2, 1);
+                funcptr(&mat2, 1);
             }
             break;
         }
         break;
 
     case EFFECT_STEAMEXPLOSION:
-        svec3.vx = ((LPEFFECTSTEAMEXPLOSION)lpEffect->byBuffer)->field_14;
-        svec3.vy = ((LPEFFECTSTEAMEXPLOSION)lpEffect->byBuffer)->field_16;
-        svec3.vz = ((LPEFFECTSTEAMEXPLOSION)lpEffect->byBuffer)->field_18;
-
-        if((lpfnEffect = GM_GetCharaID(DEMOID_STEAMEXPLOSION)) != NULL)
+        svec3.vx = data->data.variant_0x3A.field_14;
+        svec3.vy = data->data.variant_0x3A.field_16;
+        svec3.vz = data->data.variant_0x3A.field_18;
+        funcptr = GM_GetCharaID(DEMOID_STEAMEXPLOSION);
+        if (funcptr != NULL)
         {
-            lpfnEffect(&svectMove, &svec3);
+            funcptr(&svec1, &svec3);
         }
         break;
-
     case EFFECT_INVERSLIGHT2:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_INVERSLIGHT2)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_INVERSLIGHT2);
+        if (funcptr != NULL)
         {
-            lpfnEffect(&svectMove,
-                ((LPEFFECTINVERSLIGHT2)lpEffect->byBuffer)->field_14,
-                ((LPEFFECTINVERSLIGHT2)lpEffect->byBuffer)->field_18,
-                ((LPEFFECTINVERSLIGHT2)lpEffect->byBuffer)->field_1C,
-                ((LPEFFECTINVERSLIGHT2)lpEffect->byBuffer)->field_20,
-                ((LPEFFECTINVERSLIGHT2)lpEffect->byBuffer)->field_22,
-                ((LPEFFECTINVERSLIGHT2)lpEffect->byBuffer)->field_24,
-                ((LPEFFECTINVERSLIGHT2)lpEffect->byBuffer)->field_26,
-                ((LPEFFECTINVERSLIGHT2)lpEffect->byBuffer)->field_28);
+            funcptr(&svec1, data->data.variant_0x3B.field_14, data->data.variant_0x3B.field_18,
+                    data->data.variant_0x3B.field_1C, data->data.variant_0x3B.field_20, data->data.variant_0x3B.field_22,
+                    data->data.variant_0x3B.field_24, data->data.variant_0x3B.field_26, data->data.variant_0x3B.field_28);
         }
         break;
-
     case EFFECT_CELOFAN2:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_CELOFAN2)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_CELOFAN2);
+        if (funcptr != NULL)
         {
-            lpfnEffect(
-                ((LPEFFECTCELOFAN2)lpEffect->byBuffer)->field_14,
-                ((LPEFFECTCELOFAN2)lpEffect->byBuffer)->field_18,
-                ((LPEFFECTCELOFAN2)lpEffect->byBuffer)->field_1C,
-                ((LPEFFECTCELOFAN2)lpEffect->byBuffer)->field_1E,
-                ((LPEFFECTCELOFAN2)lpEffect->byBuffer)->field_20,
-                ((LPEFFECTCELOFAN2)lpEffect->byBuffer)->field_22,
-                ((LPEFFECTCELOFAN2)lpEffect->byBuffer)->field_24,
-                &((LPEFFECTCELOFAN2)lpEffect->byBuffer)->field_26,
-                &((LPEFFECTCELOFAN2)lpEffect->byBuffer)->field_2A,
-                ((LPEFFECTCELOFAN2)lpEffect->byBuffer)->field_2E,
-                ((LPEFFECTCELOFAN2)lpEffect->byBuffer)->field_30,
-                ((LPEFFECTCELOFAN2)lpEffect->byBuffer)->field_32,
-                ((LPEFFECTCELOFAN2)lpEffect->byBuffer)->field_34);
+            funcptr(data->data.variant_0x3C.field_14, data->data.variant_0x3C.field_18, data->data.variant_0x3C.field_1C,
+                    data->data.variant_0x3C.field_1E, data->data.variant_0x3C.field_20, data->data.variant_0x3C.field_22,
+                    data->data.variant_0x3C.field_24, &data->data.variant_0x3C.field_26, &data->data.variant_0x3C.field_2A,
+                    data->data.variant_0x3C.field_2E, data->data.variant_0x3C.field_30, data->data.variant_0x3C.field_32,
+                    data->data.variant_0x3C.field_34);
         }
         break;
 
     case EFFECT_NINJALASER:
-        for(i = 0, lpModel = lpAct->lpModel, lpScene = lpAct->lpDemo->lpScene;
-            i < lpAct->lpDemo->nSceneCount; i++, lpScene++, lpModel++)
+        pModel = lpAct->models;
+        pDmoModel = lpAct->header->models;
+
+        for (i = 0; i < lpAct->header->n_models; i++, pDmoModel++, pModel++)
         {
-            if(lpScene->nID == ((LPEFFECTNINJALASER)lpEffect->byBuffer)->field_18)
+            if (pDmoModel->type == data->data.variant_0x3D.field_18)
+            {
                 break;
+            }
         }
 
-        if(i >= lpAct->lpDemo->nSceneCount)
-            break;
-
-        if((lpfnEffect = GM_GetCharaID(DEMOID_NINJALASER)) != NULL)
+        if (i >= lpAct->header->n_models)
         {
-            lpfnEffect(&lpModel->object.objs[6].world.m[1][1],
-                ((LPEFFECTNINJALASER)lpEffect->byBuffer)->field_14,
-                ((LPEFFECTNINJALASER)lpEffect->byBuffer)->field_16);
+            break;
+        }
+
+        funcptr = GM_GetCharaID(DEMOID_NINJALASER);
+        if (funcptr != NULL)
+        {
+            funcptr(&pModel->object.objs[6].world.m[1][1], data->data.variant_0x3D.field_14,
+                    data->data.variant_0x3D.field_16);
         }
         break;
 
     case EFFECT_GUSEFFECT:
-        lpEActL = lpAct->lpEffectNext;
+        pIter = lpAct->chain.next;
 
-        if(lpEActL != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+        if (pIter != &lpAct->chain)
         {
-            while((lpEActL->effect.nEffectID != EFFECT_GUSEFFECT) || !lpEActL->lpActor)
+            while ((pIter->chara.field_4_type != EFFECT_GUSEFFECT) || !pIter->actor1)
             {
-                lpEActL = lpEActL->lpNext;
+                pIter = pIter->next;
 
-                if(lpEActL == (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+                if (pIter == &lpAct->chain)
+                {
                     break;
+                }
             }
         }
 
-        if(((LPEFFECTGUSEFFECT)lpEffect->byBuffer)->field_14 == 0)
+        if (data->data.variant_0x3E.field_14 == 0)
         {
-            if(lpEActL != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+            if (pIter != &lpAct->chain)
             {
-                GV_DestroyOtherActor(lpEActL->lpActor);
-                lpEActL->lpActor = NULL;
+                GV_DestroyOtherActor(pIter->actor1);
+                pIter->actor1 = NULL;
             }
 
-            if((lpfnEffect = GM_GetCharaID(DEMOID_GUSEFFECT)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_GUSEFFECT);
+            if (funcptr != NULL)
             {
-                svec3.vx = ((LPEFFECTGUSEFFECT)lpEffect->byBuffer)->field_16;
-                svec3.vy = ((LPEFFECTGUSEFFECT)lpEffect->byBuffer)->field_18;
-                svec3.vz = ((LPEFFECTGUSEFFECT)lpEffect->byBuffer)->field_1A;
-                lpEAct->lpActor = lpfnEffect(&svec3,
-                    ((LPEFFECTGUSEFFECT)lpEffect->byBuffer)->field_1E,
-                    ((LPEFFECTGUSEFFECT)lpEffect->byBuffer)->field_1C + 1);
+                svec3.vx = data->data.variant_0x3E.field_16;
+                svec3.vy = data->data.variant_0x3E.field_18;
+                svec3.vz = data->data.variant_0x3E.field_1A;
+                node->actor1 =
+                    funcptr(&svec3, data->data.variant_0x3E.field_1E, data->data.variant_0x3E.field_1C + 1);
             }
         }
-        else if(((LPEFFECTGUSEFFECT)lpEffect->byBuffer)->field_14 == 1)
+        else if (data->data.variant_0x3E.field_14 == 1)
         {
-            if(lpEActL != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+            if (pIter != &lpAct->chain)
             {
-                GV_DestroyOtherActor(lpEActL->lpActor);
-                lpEActL->lpActor = NULL;
+                GV_DestroyOtherActor(pIter->actor1);
+                pIter->actor1 = NULL;
             }
         }
-        else if(((LPEFFECTGUSEFFECT)lpEffect->byBuffer)->field_14 == 2)
+        else if (data->data.variant_0x3E.field_14 == 2)
         {
-            if(lpEActL != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+            if (pIter != &lpAct->chain)
             {
-                memset(&gvMessage, 0x00, sizeof(gvMessage));
-                gvMessage.address = 0x3B8E;
-                if(((LPEFFECTGUSEFFECT)lpEffect->byBuffer)->field_20 == 0)
-                    gvMessage.message[0] = HASH_ON2;
+                memset(&msg, 0, sizeof(msg));
+                msg.address = 0x3B8E;
+                if (data->data.variant_0x3E.field_20 == 0)
+                {
+                    msg.message[0] = HASH_ON2;
+                }
                 else
-                    gvMessage.message[0] = HASH_OFF2;
-                gvMessage.message[1] = ((LPEFFECTGUSEFFECT)lpEffect->byBuffer)->field_22;
-                gvMessage.message_len = 2;
-                GV_SendMessage(&gvMessage);
+                {
+                    msg.message[0] = HASH_OFF2;
+                }
+                msg.message[1] = data->data.variant_0x3E.field_22;
+                msg.message_len = 2;
+
+                GV_SendMessage(&msg);
             }
         }
         break;
 
     case EFFECT_SUBMARINEWATER:
-        for(i = 0, lpModel = lpAct->lpModel, lpScene = lpAct->lpDemo->lpScene;
-            i < lpAct->lpDemo->nSceneCount; i++, lpScene++, lpModel++)
+        pModel = lpAct->models;
+        pDmoModel = lpAct->header->models;
+
+        for (i = 0; i < lpAct->header->n_models; i++, pDmoModel++, pModel++)
         {
-            if(lpScene->nID == ((LPEFFECTSUBMARINEWATER)lpEffect->byBuffer)->field_18)
+            if (pDmoModel->type == data->data.variant_0x3F.field_18)
             {
                 break;
             }
         }
 
-        if(i >= lpAct->lpDemo->nSceneCount)
-            break;
-
-        lpEActL = lpAct->lpEffectNext;
-        while(lpEActL != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+        if (i >= lpAct->header->n_models)
         {
-            if((lpEActL->effect.nEffectID == EFFECT_SUBMARINEWATER) &&
-                (((LPEFFECTSUBMARINEWATER)lpEActL->effect.byBuffer)->field_18 == ((LPEFFECTSUBMARINEWATER)lpEffect->byBuffer)->field_18))
-            {
-                if(lpEActL->lpActor != NULL)
-                {
-                    GV_DestroyOtherActor(lpEActL->lpActor);
-                    lpEActL->lpActor = NULL;
-                }
-            }
-            lpEActL = lpEActL->lpNext;
+            break;
         }
 
-        if(((LPEFFECTSUBMARINEWATER)lpEffect->byBuffer)->field_14 != 1)
+        pIter = lpAct->chain.next;
+        while (pIter != &lpAct->chain)
         {
-            if((lpfnEffect = GM_GetCharaID(DEMOID_SUBMARINEWATER)) != NULL)
+            if ((pIter->chara.field_4_type == EFFECT_SUBMARINEWATER) &&
+                (pIter->chara.field_18_xy == data->data.variant_0x3F.field_18))
             {
-                lpEAct->lpActor = lpfnEffect(&lpModel->object, &lpModel->control.rot);
+                if (pIter->actor1 != NULL)
+                {
+                    GV_DestroyOtherActor(pIter->actor1);
+                    pIter->actor1 = NULL;
+                }
+            }
+            pIter = pIter->next;
+        }
+
+        if (data->data.variant_0x3F.field_14 != 1)
+        {
+            funcptr = GM_GetCharaID(DEMOID_SUBMARINEWATER);
+            if (funcptr != NULL)
+            {
+                node->actor1 = funcptr(&pModel->object, &pModel->control.rot);
             }
         }
         break;
 
     case EFFECT_PADVIBRATION:
     case EFFECT_PADVIBRATION2:
-        if(((LPEFFECTPADVIBRATION)lpEffect->byBuffer)->field_14 != 0)
+        if (data->data.variant_0x36.field_14 != 0)
         {
             GM_PadVibration = 1;
         }
-        if(((LPEFFECTPADVIBRATION)lpEffect->byBuffer)->field_16 != 0)
+        if (data->data.variant_0x36.field_16 != 0)
         {
-            GM_PadVibration2 = ((LPEFFECTPADVIBRATION)lpEffect->byBuffer)->field_18;
+            GM_PadVibration2 = data->data.variant_0x36.field_18;
         }
         break;
 
     case EFFECT_GHOST:
         KillEffect(lpAct, EFFECT_GHOST);
-        if(((LPEFFECTGHOST)lpEffect->byBuffer)->field_14 == 0)
+        if (data->data.variant_0x41.field_14 == 0)
         {
-            if((lpfnEffect = GM_GetCharaID(DEMOID_GHOST)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_GHOST);
+            if (funcptr != NULL)
             {
-                lpEAct->lpActor = lpfnEffect();
+                node->actor1 = funcptr();
             }
         }
         break;
 
     case EFFECT_LIGHT:
-        DG_SetTmpLight(&svectMove,
-            ((LPEFFECTLIGHT)lpEffect->byBuffer)->nBrightness,
-            ((LPEFFECTLIGHT)lpEffect->byBuffer)->nRadius);
+        DG_SetTmpLight(&svec1, data->data.variant_0x42.field_14, data->data.variant_0x42.field_16);
         break;
 
     case EFFECT_FAMASLIGHT:
-        for(i = 0, lpModel = lpAct->lpModel, lpScene = lpAct->lpDemo->lpScene;
-            i < lpAct->lpDemo->nSceneCount; i++, lpScene++, lpModel++)
+        pModel = lpAct->models;
+        pDmoModel = lpAct->header->models;
+
+        for (i = 0; i < lpAct->header->n_models; i++, pDmoModel++, pModel++)
         {
-            if(lpScene->nID == ((LPEFFECTFAMASLIGHT)lpEffect->byBuffer)->field_14)
+            if (pDmoModel->type == data->data.variant_0x43.field_14)
+            {
                 break;
+            }
         }
 
-        if(i >= lpAct->lpDemo->nSceneCount)
-            break;
-
-        lpEActL = lpAct->lpEffectNext;
-
-        while(lpEActL != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+        if (i >= lpAct->header->n_models)
         {
-            if((lpEActL->effect.nEffectID == EFFECT_FAMASLIGHT) &&
-                (((LPEFFECTFAMASLIGHT)lpEActL->effect.byBuffer)->field_14 == ((LPEFFECTFAMASLIGHT)lpEffect->byBuffer)->field_14))
+            break;
+        }
+
+        pIter = lpAct->chain.next;
+
+        while (pIter != &lpAct->chain)
+        {
+            if ((pIter->chara.field_4_type == EFFECT_FAMASLIGHT) &&
+                (pIter->chara.field_14_type == data->data.variant_0x43.field_14))
             {
-                if(lpEActL->lpActor != NULL)
+                if (pIter->actor1 != NULL)
                 {
-                    GV_DestroyOtherActor(lpEActL->lpActor);
-                    lpEActL->lpActor = NULL;
+                    GV_DestroyOtherActor(pIter->actor1);
+                    pIter->actor1 = NULL;
                 }
             }
-            lpEActL = lpEActL->lpNext;
+            pIter = pIter->next;
         }
 
-        if(((LPEFFECTFAMASLIGHT)lpEffect->byBuffer)->field_18 != 1)
+        if (data->data.variant_0x43.field_18 != 1)
         {
-            if((lpfnEffect = GM_GetCharaID(DEMOID_FAMASLIGHT)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_FAMASLIGHT);
+            if (funcptr != NULL)
             {
-                lpEAct->lpActor = lpfnEffect(lpModel->object.objs + 1);
+                node->actor1 = funcptr(pModel->object.objs + 1);
             }
         }
         break;
 
     case EFFECT_HUMANSHADOW:
-        for(i = 0, lpModel = lpAct->lpModel, lpScene = lpAct->lpDemo->lpScene;
-            i < lpAct->lpDemo->nSceneCount; i++, lpScene++, lpModel++)
+        pModel = lpAct->models;
+        pDmoModel = lpAct->header->models;
+
+        for (i = 0; i < lpAct->header->n_models; i++, pDmoModel++, pModel++)
         {
-            if(lpScene->nID == ((LPEFFECTHUMANSHADOW)lpEffect->byBuffer)->field_18)
-                break;
-        }
-
-        if(i >= lpAct->lpDemo->nSceneCount)
-            break;
-
-        lpEActL = lpAct->lpEffectNext;
-
-        if(lpEActL != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
-        {
-            while((lpEActL->effect.nEffectID != EFFECT_HUMANSHADOW) || !lpEActL->lpActor)
+            if (pDmoModel->type == data->data.variant_0x44.field_18)
             {
-                lpEActL = lpEActL->lpNext;
-
-                if(lpEActL == (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
-                    break;
+                break;
             }
         }
 
-        if(lpEActL == (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+        if (i >= lpAct->header->n_models)
         {
-            if(((LPEFFECTHUMANSHADOW)lpEffect->byBuffer)->field_14 != 1)
+            break;
+        }
+
+        pIter = lpAct->chain.next;
+
+        if (pIter != &lpAct->chain)
+        {
+            while ((pIter->chara.field_4_type != EFFECT_HUMANSHADOW) || !pIter->actor1)
             {
-                if((lpfnEffect = GM_GetCharaID(DEMOID_HUMANSHADOW)) != NULL)
+                pIter = pIter->next;
+
+                if (pIter == &lpAct->chain)
                 {
-                    lpEAct->svect1.vx = ((LPEFFECTHUMANSHADOW)lpEffect->byBuffer)->field_1E;
-                    lpEAct->svect1.vy = ((LPEFFECTHUMANSHADOW)lpEffect->byBuffer)->field_20;
-                    lpEAct->svect1.vz = ((LPEFFECTHUMANSHADOW)lpEffect->byBuffer)->field_22;
-
-                    if(((LPEFFECTHUMANSHADOW)lpEffect->byBuffer)->field_1C == 0)
-                        lpEAct->svect1.pad = 0;
-                    else
-                        lpEAct->svect1.pad = -1;
-
-                    lpEAct->lpActor = lpfnEffect(lpModel,
-                        &lpModel->object, &lpEAct->svect1.vx, lpScene->nCacheID);
+                    break;
                 }
             }
         }
-        else if(((LPEFFECTHUMANSHADOW)lpEffect->byBuffer)->field_14 == 1)
+
+        if (pIter == &lpAct->chain)
         {
-            GV_DestroyOtherActor(lpEActL->lpActor);
-            lpEActL->lpActor = NULL;
+            if (data->data.variant_0x44.field_14 != 1)
+            {
+                funcptr = GM_GetCharaID(DEMOID_HUMANSHADOW);
+
+                if (funcptr != NULL)
+                {
+                    node->field_50 = data->data.variant_0x44.field_1E;
+                    node->field_52 = data->data.variant_0x44.field_20;
+                    node->field_54 = data->data.variant_0x44.field_22;
+
+                    if (data->data.variant_0x44.field_1C == 0)
+                    {
+                        node->field_56 = 0;
+                    }
+                    else
+                    {
+                        node->field_56 = -1;
+                    }
+
+                    node->actor1 =
+                        funcptr(pModel, &pModel->object, &node->field_50, pDmoModel->cache_id);
+                }
+            }
+        }
+        else if (data->data.variant_0x44.field_14 == 1)
+        {
+            GV_DestroyOtherActor(pIter->actor1);
+            pIter->actor1 = NULL;
         }
         else
         {
-            lpEActL->svect1.vx = ((LPEFFECTHUMANSHADOW)lpEffect->byBuffer)->field_1E;
-            lpEActL->svect1.vy = ((LPEFFECTHUMANSHADOW)lpEffect->byBuffer)->field_20;
-            lpEActL->svect1.vz = ((LPEFFECTHUMANSHADOW)lpEffect->byBuffer)->field_22;
+            pIter->field_50 = data->data.variant_0x44.field_1E;
+            pIter->field_52 = data->data.variant_0x44.field_20;
+            pIter->field_54 = data->data.variant_0x44.field_22;
         }
         break;
 
     case EFFECT_BLOODHAZARD:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_BLOODHAZARD)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_BLOODHAZARD);
+        if (funcptr != NULL)
         {
-            lpEAct->lpActor = lpfnEffect(&mat2,
-                ((LPEFFECTBLOODHAZARD)lpEffect->byBuffer)->field_14,
-                ((LPEFFECTBLOODHAZARD)lpEffect->byBuffer)->field_16,
-                ((LPEFFECTBLOODHAZARD)lpEffect->byBuffer)->field_18,
-                ((LPEFFECTBLOODHAZARD)lpEffect->byBuffer)->field_1A);
+            node->actor1 = funcptr(&mat2, data->data.variant_0x45.field_14, data->data.variant_0x45.field_16,
+                                             data->data.variant_0x45.field_18, data->data.variant_0x45.field_1A);
         }
         break;
 
     case EFFECT_BLOODDRIP:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_BLOODDRIP)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_BLOODDRIP);
+        if (funcptr != NULL)
         {
-            lpfnEffect(&svectMove,
-                ((LPEFFECTBLOODDRIP)lpEffect->byBuffer)->field_14,
-                ((LPEFFECTBLOODDRIP)lpEffect->byBuffer)->field_16);
+            funcptr(&svec1, data->data.variant_0x46.field_14, data->data.variant_0x46.field_16);
         }
         break;
 
     case EFFECT_NINJAGROUND:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_NINJAGROUND)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_NINJAGROUND);
+        if (funcptr != NULL)
         {
-            lpfnEffect(&mat2, 400, 400, 400, 10);
+            funcptr(&mat2, 400, 400, 400, 10);
         }
         break;
 
     case EFFECT_BOMBLIGHT:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_BOMBLIGHT)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_BOMBLIGHT);
+        if (funcptr != NULL)
         {
-            ((VOIDCHARA)lpfnEffect)(&svectMove);
+            ((VoidMakeChara)funcptr)(&svec1);
         }
         break;
 
     case EFFECT_MGCROOMDISPLAY:
-        lpEActL = lpAct->lpEffectNext;
-        while(lpEActL != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+        pIter = lpAct->chain.next;
+        while (pIter != &lpAct->chain)
         {
-            if(lpEActL->effect.nEffectID == EFFECT_MGCROOMDISPLAY)
+            if (pIter->chara.field_4_type == EFFECT_MGCROOMDISPLAY)
             {
-                if(lpEActL->lpActor != NULL)
+                if (pIter->actor1 != NULL)
                 {
-                    GV_DestroyOtherActor(lpEActL->lpActor);
-                    lpEActL->lpActor = NULL;
+                    GV_DestroyOtherActor(pIter->actor1);
+                    pIter->actor1 = NULL;
                 }
             }
-            lpEActL = lpEActL->lpNext;
+            pIter = pIter->next;
         }
 
-        if(((LPEFFECTMGCROOMDISPLAY)lpEffect->byBuffer)->field_14 == 0)
+        if (data->data.variant_0x49.field_14 == 0)
         {
-            if((lpfnEffect = GM_GetCharaID(DEMOID_MGCROOMDISPLAY)) != NULL)
+            funcptr = GM_GetCharaID(DEMOID_MGCROOMDISPLAY);
+            if (funcptr != NULL)
             {
-                lpEAct->lpActor = lpfnEffect();
+                node->actor1 = funcptr();
             }
         }
         break;
 
     case EFFECT_TEXT2:
-        if((lpfnEffect = GM_GetCharaID(DEMOID_TEXT2)) != NULL)
+        funcptr = GM_GetCharaID(DEMOID_TEXT2);
+
+        if (funcptr != NULL)
         {
-            lpfnEffect(
-                ((LPEFFECTTEXT2)lpEffect->byBuffer)->field_18,
-                ((LPEFFECTTEXT2)lpEffect->byBuffer)->field_1A,
-                0,
-                ((LPEFFECTTEXT2)lpEffect->byBuffer)->field_14,
-                ((LPEFFECTTEXT2)lpEffect->byBuffer)->field_1C,
-                ((LPEFFECTTEXT2)lpEffect->byBuffer)->field_20);
+            funcptr(data->data.variant_0x4A.field_18, data->data.variant_0x4A.field_1A, 0,
+                    data->data.variant_0x4A.field_14, data->data.variant_0x4A.field_1C, data->data.variant_0x4A.field_20);
         }
         break;
     }
@@ -1923,335 +1975,362 @@ static BOOL ShowEffect(
     return 1;
 }
 
-/******************************************************************************
- */
-static void KillEffect(
-    LPMGSDEMOACT lpAct,
-    int          nEffectID)
+static void KillEffect(LPMGSDEMOACT lpAct, int type)
 {
-    LPMGSDEMOEFFECTACT lpEActL;
+    ACTNODE *pSubIter; // $s0
+    ACTNODE *pCur; // $a0
+    ACTNODE *pCur_; // $s1
+    GV_ACT *pPrevious; // $a0
+    GV_ACT *pNext; // $a0
 
-    if((lpEActL = (LPMGSDEMOEFFECTACT)lpAct->lpEffectNext)
-        != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+    pSubIter = lpAct->chain.next;
+    pCur = &lpAct->chain;
+    if ( pSubIter != pCur )
     {
+        pCur_ = pCur;
         do
         {
-            if((lpEActL->effect.nEffectID == nEffectID) &&
-                (lpEActL->lpActor != NULL))
+            if ( pSubIter->chara.field_4_type == type )
             {
-                GV_DestroyOtherActor(lpEActL->lpActor);
-                if(lpEActL->lpActor2)
-                    GV_DestroyOtherActor(lpEActL->lpActor2);
-                lpEActL->lpActor = NULL;
-                lpEActL->lpActor2 = NULL;
+                pPrevious = pSubIter->actor1;
+                if ( pPrevious )
+                {
+                    GV_DestroyOtherActor(pPrevious);
+                    pNext = pSubIter->actor2;
+                    if ( pNext )
+                    {
+                        GV_DestroyOtherActor(pNext);
+                    }
+                    pSubIter->actor1 = 0;
+                    pSubIter->actor2 = 0;
+                }
+            }
+            pSubIter = pSubIter->next;
+        }
+        while ( pSubIter != pCur_ );
+    }
+}
+
+static BOOL ShowEffectExecute(LPMGSDEMOACT lpAct, DMO_DAT *data, ACTNODE *node)
+{
+    DMO_ADJ *adjust;
+    int idx;
+    HZD_VEC vec2;
+    SVECTOR vecPos;
+    if (node->chara.field_4_type == EFFECT_SHADOW)
+    {
+        adjust = data->adjust;
+        {
+            for (idx = 0; idx < data->n_adjusts; idx++)
+            {
+                if (adjust->type == node->chara.field_14_type)
+                {
+                    break;
+                }
+                ++adjust;
+            }
+
+            if (idx < data->n_adjusts)
+            {
+                vecPos.vx = adjust->pos_x;
+                vecPos.vy = adjust->pos_y;
+                vecPos.vz = adjust->pos_z;
+                idx = HZD_LevelHazardCheck(lpAct->control.map->hzd, &vecPos, HZD_CHK_F_FLOOR);
+                HZD_GetLevelHeight((int *)&vec2);
+                node->field_48 = adjust->rot_y;
+                if ((idx & 1) != 0)
+                {
+                    node->field_4C = vec2.x + 50;
+                }
+                else if ((idx & 2) != 0)
+                {
+                    node->field_4C = vec2.y + 50;
+                }
+                else
+                {
+                    node->field_4C = adjust->pos_y + 50;
+                }
+
             }
         }
-        while((lpEActL = (LPMGSDEMOEFFECTACT)lpEActL->lpNext)
-            != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious);
-    }
-}
-
-/******************************************************************************
- */
-static BOOL ShowEffectExecute(
-    LPMGSDEMOACT       lpAct,
-    LPMGSDEMOFRAME     lpDFrame,
-    LPMGSDEMOEFFECTACT lpEAct)
-{
-    int                  i;
-    int                  lFloor[2];
-    SVECTOR              svect1;
-    LPMGSDEMOSCENEMOTION lpSMotion;
-
-    switch(lpEAct->effect.nEffectID)
-    {
-    case EFFECT_SHADOW:
-        for(i = 0, lpSMotion = lpDFrame->lpSMotion;
-            (i < lpDFrame->nSMotionCount) && (lpSMotion->nSceneID
-            != ((LPEFFECTSHADOW)lpEAct->effect.byBuffer)->nSceneID);
-            i++, lpSMotion++);
-        if(i >= lpDFrame->nSMotionCount)
-            break;
-
-        svect1.vx = lpSMotion->svectMove.vx;
-        svect1.vy = lpSMotion->svectMove.vy;
-        svect1.vz = lpSMotion->svectMove.vz;
-        i = HZD_LevelHazardCheck(
-            lpAct->modelEffect.control.map->hzd, &svect1, HZD_CHK_F_FLOOR);
-        HZD_GetLevelHeight(lFloor);
-
-        lpEAct->nParam1 = lpSMotion->svectRotate.vy;
-             if((i & 1) != 0) lpEAct->nParam2 = (short)lFloor[0] + 50;
-        else if((i & 2) != 0) lpEAct->nParam2 = (short)lFloor[1] + 50;
-        else lpEAct->nParam2 = lpSMotion->svectMove.vy + 50;
-        break;
     }
     return 1;
 }
 
-/******************************************************************************
- */
-static BOOL ShowEffectStop(
-    LPMGSDEMOACT   lpAct,
-    LPMGSDEMOFRAME lpDFrame)
+static BOOL ShowEffectStop(LPMGSDEMOACT lpAct, DMO_DAT *data)
 {
-    int                i;
-    LPMGSDEMOEFFECT    lpEffect;
-    LPMGSDEMOEFFECTACT lpEAct;
-
-    for(i = 0, lpEffect = lpDFrame->lpEffect;
-        i < lpDFrame->nEffectCount; i++, lpEffect++)
+    DMO_CHA *pIter;
+    int i;
+    ACTNODE *pNext;
+    ACTNODE *new_var;
+    ACTNODE *new_var2;
+    ACTNODE *root;
+    pIter = data->chara;
+    for (i = 0; i < data->n_charas; ++pIter)
     {
-        if(lpEffect->nEffectID == EFFECT_METALGEARLASER)
+        ++i;
+        if (pIter->field_4_type == EFFECT_METALGEARLASER)
+        {
             return 1;
-    }
-
-    if ((lpEAct = (LPMGSDEMOEFFECTACT)lpAct->lpEffectNext)
-        != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
-    {
-        do
-        {
-            if(lpEAct->effect.nEffectID == EFFECT_METALGEARLASER)
-                break;
         }
-        while((lpEAct = (LPMGSDEMOEFFECTACT)lpEAct->lpNext)
-            != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious);
     }
 
-    if(lpEAct != (LPMGSDEMOEFFECTACT)&lpAct->lpEffectPrevious)
+    pNext = lpAct->chain.next;
+    new_var = &lpAct->chain;
+    if (pNext != new_var)
     {
-        GV_DestroyOtherActor(lpEAct->lpActor);
-        lpEAct->lpActor = NULL;
+        if (pNext->chara.field_4_type != EFFECT_METALGEARLASER)
+        {
+            new_var2 = new_var;
+            root = &lpAct->chain;
+            while (1)
+            {
+                pNext = pNext->next;
+                if (pNext == new_var2)
+                {
+                    break;
+                }
+                if (pNext->chara.field_4_type == EFFECT_METALGEARLASER)
+                {
+                    root = &lpAct->chain;
+                    break;
+                }
+            }
 
-        DeleteChain(&lpAct->lpEffectPrevious, &lpEAct->lpPrevious);
-        GV_Free(lpEAct);
+        }
     }
-
+    if (pNext != (&lpAct->chain))
+    {
+        GV_DestroyOtherActor(pNext->actor1);
+        root = &lpAct->chain;
+        pNext->actor1 = 0;
+        DeleteChain(root, pNext);
+        GV_Free(pNext);
+    }
     return 1;
 }
 
-/******************************************************************************
- */
-static BOOL ShowScene(
-    LPMGSDEMOACT         lpAct,
-    LPMGSDEMOSCENEMOTION lpSMotion)
+static BOOL ShowScene(LPMGSDEMOACT lpAct, DMO_ADJ *adjust)
 {
-    int            i;
-    SVECTOREX*     lpsvectRotate;
-    LPMGSDEMOMODEL lpModel;
-    LPMGSDEMOSCENE lpScene;
+    DMO_MDL    *model_file;
+    DEMO_MODEL *model;
+    int         i;
+    short      *rots;
 
-    OFFSET_TO_PTR(lpSMotion, &lpSMotion->lpsvectRotate);
+    OFFSET_TO_PTR(adjust, &adjust->rots);
 
-    for(i = 0, lpScene = lpAct->lpDemo->lpScene, lpModel = lpAct->lpModel;
-        (i < lpAct->lpDemo->nSceneCount)
-        && (lpScene->nID != lpSMotion->nSceneID); i++, lpScene++, lpModel++);
-
-    if(i >= lpAct->lpDemo->nSceneCount)
-        return 0;
-
-    if(lpSMotion->bPreview == FALSE)
+    model_file = lpAct->header->models;
+    model = lpAct->models;
+    for (i = 0; i < lpAct->header->n_models; i++, model_file++, model++)
     {
-        DG_InvisibleObjs(lpModel->object.objs);
-
-        if((lpScene->nStrCode == GV_StrCode("m1e1"))
-            || (lpScene->nStrCode == IDMODEL_M1E1DEMO))
+        if (model_file->type == adjust->type)
         {
-            DG_InvisibleObjs(((LPMODELM1E1)lpModel->lpData)->object[0][0].objs);
-            DG_InvisibleObjs(((LPMODELM1E1)lpModel->lpData)->object[0][1].objs);
-            DG_InvisibleObjs(((LPMODELM1E1)lpModel->lpData)->object[0][2].objs);
-            DG_InvisibleObjs(((LPMODELM1E1)lpModel->lpData)->object[1][0].objs);
-            DG_InvisibleObjs(((LPMODELM1E1)lpModel->lpData)->object[1][1].objs);
-            DG_InvisibleObjs(((LPMODELM1E1)lpModel->lpData)->object[1][2].objs);
+            break;
+        }
+    }
+
+    if (i >= lpAct->header->n_models)
+    {
+        return 0;
+    }
+
+    if (!adjust->visible)
+    {
+        DG_InvisibleObjs(model->object.objs);
+
+        if (model_file->filename == GV_StrCode("m1e1") || model_file->filename == GV_StrCode("m1e1demo"))
+        {
+            DG_InvisibleObjs(model->extra->object[0][0].objs);
+            DG_InvisibleObjs(model->extra->object[0][1].objs);
+            DG_InvisibleObjs(model->extra->object[0][2].objs);
+            DG_InvisibleObjs(model->extra->object[1][0].objs);
+            DG_InvisibleObjs(model->extra->object[1][1].objs);
+            DG_InvisibleObjs(model->extra->object[1][2].objs);
         }
     }
     else
     {
-        DG_VisibleObjs(lpModel->object.objs);
+        DG_VisibleObjs(model->object.objs);
 
-        if((lpScene->nStrCode == GV_StrCode("m1e1"))
-            || (lpScene->nStrCode == IDMODEL_M1E1DEMO))
+        if (model_file->filename == GV_StrCode("m1e1") || model_file->filename == GV_StrCode("m1e1demo"))
         {
-            DG_VisibleObjs(((LPMODELM1E1)lpModel->lpData)->object[0][((LPMODELM1E1)lpModel->lpData)->nIndex[0]].objs);
-            DG_VisibleObjs(((LPMODELM1E1)lpModel->lpData)->object[1][((LPMODELM1E1)lpModel->lpData)->nIndex[1]].objs);
+            DG_VisibleObjs(model->extra->object[0][model->extra->field_558_idx[0]].objs);
+            DG_VisibleObjs(model->extra->object[1][model->extra->field_558_idx[1]].objs);
         }
 
-        lpModel->control.mov.vx = lpSMotion->svectMove.vx;
-        lpModel->control.mov.vy = lpSMotion->svectMove.vy;
-        lpModel->control.mov.vz = lpSMotion->svectMove.vz;
-        lpModel->control.rot.vx = lpSMotion->svectRotate.vx;
-        lpModel->control.rot.vy = lpSMotion->svectRotate.vy;
-        lpModel->control.rot.vz = lpSMotion->svectRotate.vz;
+        model->control.mov.vx = adjust->pos_x;
+        model->control.mov.vy = adjust->pos_y;
+        model->control.mov.vz = adjust->pos_z;
+        model->control.rot.vx = adjust->rot_x;
+        model->control.rot.vy = adjust->rot_y;
+        model->control.rot.vz = adjust->rot_z;
 
-        if((lpScene->dwStyle & MGS_SCENETOSTAGE) != 0)
+        if (model_file->flag & 0x1)
         {
-            GM_ActControl(&lpModel->control);
-            GM_ActObject2(&lpModel->object);
+            GM_ActControl(&model->control);
+            GM_ActObject2(&model->object);
         }
         else
         {
-            lpsvectRotate = lpSMotion->lpsvectRotate;
-            for(i = 0; i < lpSMotion->nRotateCount; i++, lpsvectRotate++)
+            rots = adjust->rots;
+            for (i = 0; i < adjust->n_rots; i++, rots += 3)
             {
-                lpModel->object.rots[i].vx = lpsvectRotate->vx;
-                lpModel->object.rots[i].vy = lpsvectRotate->vy;
-                lpModel->object.rots[i].vz = lpsvectRotate->vz;
+                model->object.rots[i].vx = rots[0];
+                model->object.rots[i].vy = rots[1];
+                model->object.rots[i].vz = rots[2];
             }
 
-            if((lpScene->nStrCode == GV_StrCode("m1e1"))
-                || (lpScene->nStrCode == IDMODEL_M1E1DEMO))
+            if (model_file->filename == GV_StrCode("m1e1") || model_file->filename == GV_StrCode("m1e1demo"))
             {
-                ActM1E1(lpAct, lpSMotion, lpScene, lpModel);
+                demothrd_m1e1_8007D404(lpAct, adjust, model_file, model);
             }
-            else if((lpScene->nStrCode == GV_StrCode("hind"))
-                || (lpScene->nStrCode == IDMODEL_MI24HINDDEMO))
+            else if (model_file->filename == GV_StrCode("hind") || model_file->filename == GV_StrCode("hinddemo"))
             {
-                ActMi24Hind(lpAct, lpSMotion, lpScene, lpModel);
+                demothrd_hind_8007D9C8(lpAct, adjust, model_file, model);
             }
 
-            GM_ActMotion(&lpModel->object);
-            GM_ActControl(&lpModel->control);
-            GM_ActObject(&lpModel->object);
-            DG_GetLightMatrix(&lpModel->control.mov, lpModel->light);
+            GM_ActMotion(&model->object);
+            GM_ActControl(&model->control);
+            GM_ActObject(&model->object);
+            DG_GetLightMatrix(&model->control.mov, model->light);
         }
     }
 
     return 1;
 }
 
-/******************************************************************************
- */
-static inline int magic_calc(SVECTOR* svect1, LPMGSDEMOMODEL lpModel)
+static inline int magic_calc(SVECTOR* vecTmp, DEMO_MODEL *model)
 {
-    int distance1 = SquareRoot0(((svect1->vx * svect1->vx) + (svect1->vy * svect1->vy)) + (svect1->vz * svect1->vz));
+    int distance1 = SquareRoot0(((vecTmp->vx * vecTmp->vx) + (vecTmp->vy * vecTmp->vy)) + (vecTmp->vz * vecTmp->vz));
 
-    int rTan1 = ratan2(svect1->vx, svect1->vz);
+    int rTan1 = ratan2(vecTmp->vx, vecTmp->vz);
     int tmp4 = rTan1;
-    tmp4 -= lpModel->control.rot.vy + lpModel->object.rots[0].vy;
+    tmp4 -= model->control.rot.vy + model->object.rots[0].vy;
     tmp4 = abs(tmp4);
     return (distance1 * (1024 - tmp4)) / 1024;
 }
 
-/******************************************************************************
- */
-static void ActM1E1(
-    LPMGSDEMOACT         lpAct,
-    LPMGSDEMOSCENEMOTION lpSMotion,
-    LPMGSDEMOSCENE       lpScene,
-    LPMGSDEMOMODEL       lpModel)
+static void demothrd_m1e1_8007D404(LPMGSDEMOACT lpAct, DMO_ADJ *adjust, DMO_MDL *model_file, DEMO_MODEL *model)
 {
-    int         i;
-    LPMODELM1E1 lpM1E1;
-    int         tmp1;
-    SVECTOR     svect1;
-    SVECTOR     svect2;
-    SVECTOR     svectSmoke[10];
+    DEMO_M1E1 *data;
+    int tmp1;
+    int i;
+    SVECTOR vec;
+    SVECTOR vecTmp;
+    SVECTOR smokeVecs[10];
 
-    lpM1E1 = (LPMODELM1E1)lpModel->lpData;
-
-    for(i = 0; i < 3; i++)
+    data = model->extra;
+    for (i = 0; i < 3; i++)
     {
-        GM_ActMotion(&lpM1E1->object[0][i]);
-        GM_ActMotion(&lpM1E1->object[1][i]);
+        GM_ActMotion(&data->object[0][i]);
+        GM_ActMotion(&data->object[1][i]);
     }
 
-    DG_SetPos2(&lpModel->control.mov, &lpModel->control.rot);
-    DG_RotatePos(lpModel->object.rots);
+    DG_SetPos2(&model->control.mov, &model->control.rot);
+    DG_RotatePos(model->object.rots);
 
-    M1E1GetCaterpillerVertex(
-        &((LPMODELM1E1)lpModel->lpData)->object[0][0],
-        &((LPMODELM1E1)lpModel->lpData)->object[1][0], svectSmoke, TRUE);
-
-    for(i = 0; i < 10; i++)
+    M1E1GetCaterpillerVertex(&model->extra->object[0][0], &model->extra->object[1][0], smokeVecs, 1);
+    for (i = 0; i < 10; i++)
     {
-        svectSmoke[i].vy = svectSmoke[i].vy + 300;
+        smokeVecs[i].vy = smokeVecs[i].vy + 300;
     }
 
-    DG_PutVector(svectSmoke, svectSmoke, 10);
+    DG_PutVector(smokeVecs, smokeVecs, 10);
 
-    memset(&svect1, 0x00, sizeof(SVECTOR));
-    svect1.vx = lpM1E1->object[1][0].objs->objs[0].model->lx + ((lpM1E1->object[1][0].objs->objs[0].model->ux - lpM1E1->object[1][0].objs->objs[0].model->lx) / 2);
-    DG_PutVector(&svect1, &svect1, 1);
+    memset(&vec, 0, sizeof(SVECTOR));
+    vec.vx = data->object[1][0].objs->objs[0].model->min.vx + ((data->object[1][0].objs->objs[0].model->max.vx - data->object[1][0].objs->objs[0].model->min.vx) / 2);
+    DG_PutVector(&vec, &vec, 1);
 
-    svect2.vx = svect1.vx - lpM1E1->field_564[0].vx;
-    svect2.vy = svect1.vy - lpM1E1->field_564[0].vy;
-    svect2.vz = svect1.vz - lpM1E1->field_564[0].vz;
+    vecTmp.vx = vec.vx - data->field_564[0].vx;
+    vecTmp.vy = vec.vy - data->field_564[0].vy;
+    vecTmp.vz = vec.vz - data->field_564[0].vz;
 
-    tmp1 = magic_calc(&svect2, lpModel);
+    tmp1 = magic_calc(&vecTmp, model);
 
-    if(abs(tmp1) >= lpM1E1->field_560)
+    if (abs(tmp1) >= data->field_560)
     {
-        AN_CaterpillerSmoke(&svectSmoke[rand() % 5]);
-        DG_InvisibleObjs(lpM1E1->object[0][lpM1E1->nIndex[0]].objs);
-        if(tmp1 > 0)
-            lpM1E1->nIndex[0]++;
+        AN_CaterpillerSmoke(&smokeVecs[rand() % 5]);
+        DG_InvisibleObjs(data->object[0][data->field_558_idx[0]].objs);
+        if (tmp1 > 0)
+        {
+            data->field_558_idx[0]++;
+        }
         else
-            lpM1E1->nIndex[0]--;
-
-        if(lpM1E1->nIndex[0] < 0)
-            lpM1E1->nIndex[0] = 2;
-
-        if(lpM1E1->nIndex[0] >= 3)
-            lpM1E1->nIndex[0] = 0;
-
-        DG_VisibleObjs(lpM1E1->object[0][lpM1E1->nIndex[0]].objs);
-        lpM1E1->field_564[0] = svect1;
+        {
+            data->field_558_idx[0]--;
+        }
+        if (data->field_558_idx[0] < 0)
+        {
+            data->field_558_idx[0] = 2;
+        }
+        if (data->field_558_idx[0] >= 3)
+        {
+            data->field_558_idx[0] = 0;
+        }
+        DG_VisibleObjs(data->object[0][data->field_558_idx[0]].objs);
+        data->field_564[0] = vec;
     }
 
-    memset(&svect1, 0x00, sizeof(SVECTOR));
-    svect1.vx = lpM1E1->object[1][0].objs->objs[0].model->lx + ((lpM1E1->object[1][0].objs->objs[0].model->ux - lpM1E1->object[1][0].objs->objs[0].model->lx) / 2);
-    DG_SetPos2(&lpModel->control.mov, &lpModel->control.rot);
 
-    DG_PutVector(&svect1, &svect1, 1);
-    svect2.vx = svect1.vx - lpM1E1->field_564[1].vx;
-    svect2.vy = svect1.vy - lpM1E1->field_564[1].vy;
-    svect2.vz = svect1.vz - lpM1E1->field_564[1].vz;
+    memset(&vec, 0, sizeof(SVECTOR));
+    vec.vx = data->object[1][0].objs->objs[0].model->min.vx + ((data->object[1][0].objs->objs[0].model->max.vx - data->object[1][0].objs->objs[0].model->min.vx) / 2);
+    DG_SetPos2(&model->control.mov, &model->control.rot);
 
-    tmp1 = magic_calc(&svect2, lpModel);
+    DG_PutVector(&vec, &vec, 1);
+    vecTmp.vx = vec.vx - data->field_564[1].vx;
+    vecTmp.vy = vec.vy - data->field_564[1].vy;
+    vecTmp.vz = vec.vz - data->field_564[1].vz;
 
-    if(abs(tmp1) >= lpM1E1->field_560)
+    tmp1 = magic_calc(&vecTmp, model);
+
+    if (abs(tmp1) >= data->field_560)
     {
-        AN_CaterpillerSmoke(&svectSmoke[(rand() % 5) + 5]);
-        DG_InvisibleObjs(lpM1E1->object[1][lpM1E1->nIndex[1]].objs);
-        if(tmp1 > 0)
-            lpM1E1->nIndex[1]++;
+        AN_CaterpillerSmoke(&smokeVecs[(rand() % 5) + 5]);
+        DG_InvisibleObjs(data->object[1][data->field_558_idx[1]].objs);
+        if (tmp1 > 0)
+        {
+            data->field_558_idx[1]++;
+        }
         else
-            lpM1E1->nIndex[1]--;
-
-        if(lpM1E1->nIndex[1] < 0)
-            lpM1E1->nIndex[1] = 2;
-
-        if(lpM1E1->nIndex[1] >= 3)
-            lpM1E1->nIndex[1] = 0;
-
-        DG_VisibleObjs(lpM1E1->object[1][lpM1E1->nIndex[1]].objs);
-        lpM1E1->field_564[1] = svect1;
+        {
+            data->field_558_idx[1]--;
+        }
+        if (data->field_558_idx[1] < 0)
+        {
+            data->field_558_idx[1] = 2;
+        }
+        if (data->field_558_idx[1] >= 3)
+        {
+            data->field_558_idx[1] = 0;
+        }
+        DG_VisibleObjs(data->object[1][data->field_558_idx[1]].objs);
+        data->field_564[1] = vec;
     }
-    DG_SetPos2(&lpModel->control.mov, &lpModel->control.rot);
-    DG_RotatePos(lpModel->object.rots);
-    for(i = 0; i < 3; i++)
+    DG_SetPos2(&model->control.mov, &model->control.rot);
+    DG_RotatePos(model->object.rots);
+    for (i = 0; i < 3; i++)
     {
-        GM_ActObject(&lpM1E1->object[0][i]);
-        GM_ActObject(&lpM1E1->object[1][i]);
+        GM_ActObject(&data->object[0][i]);
+        GM_ActObject(&data->object[1][i]);
     }
 }
 
-/******************************************************************************
- */
-static void ActMi24Hind(
-    LPMGSDEMOACT         lpAct,
-    LPMGSDEMOSCENEMOTION lpSMotion,
-    LPMGSDEMOSCENE       lpScene,
-    LPMGSDEMOMODEL       lpModel)
+static void demothrd_hind_8007D9C8(LPMGSDEMOACT lpAct, DMO_ADJ *adjust, DMO_MDL *model_file, DEMO_MODEL *model)
 {
-    LPMODELMI24HIND lpHind = (LPMODELMI24HIND)lpModel->lpData;
+    DEMO_HIND *pTmp = (DEMO_HIND *)model->extra; // TODO: Would be cleaner as a union
 
-    if((lpHind->field_8 -= lpHind->field_0) < 0)
-        lpHind->field_8 += 4096;
+    pTmp->field_8 = pTmp->field_8 - pTmp->field_0;
+    if ( pTmp->field_8 < 0 )
+    {
+        pTmp->field_8 = pTmp->field_8 + 4096;
+    }
 
-    if((lpHind->field_C -= lpHind->field_4) < 0)
-        lpHind->field_C += 4096;
+    pTmp->field_C = pTmp->field_C - pTmp->field_4;
+    if ( pTmp->field_C < 0 )
+    {
+        pTmp->field_C = pTmp->field_C + 4096;
+    }
 
-    lpModel->object.rots[1].vy = lpHind->field_8;
-    lpModel->object.rots[2].vx = lpHind->field_C;
+    model->object.rots[1].vy = pTmp->field_8;
+    model->object.rots[2].vx = pTmp->field_C;
 }

@@ -1,14 +1,12 @@
 #include "libdg.h"
 
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-
 typedef struct _SCRATCHPAD_UNK {
     u_int **buf;
     u_long *ot;
     int     len;
 } SCRATCHPAD_UNK;
+
+extern unsigned int *ptr_800B1400[256];
 
 static inline SCRATCHPAD_UNK * get_scratch(void)
 {
@@ -52,7 +50,7 @@ void DG_SortChanl( DG_CHANL *chanl, int idx )
 
     SCRATCHPAD_UNK *pad = get_scratch();
 
-    pad->buf = (unsigned int **)DG_DivideBuffer;
+    pad->buf = ptr_800B1400;
     pad->ot = chanl->ot[idx] + 1;
 
     buf = get_buf();

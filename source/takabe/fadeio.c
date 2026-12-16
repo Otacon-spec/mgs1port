@@ -1,30 +1,30 @@
 #include "fadeio.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
+#include "common.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "libgv/libgv.h"
+#include "game/game.h"
 #include "takabe/thing.h"
 #include "strcode.h"
 
 /*---------------------------------------------------------------------------*/
 
-#define CHARA_NAME      0x62FE      // GV_StrCode("フェードインシーン")
+#define EXEC_LEVEL      GV_ACTOR_PREV2
 
 #define MODE_FADEOUT    (0 << 0)    // 0x0000
 #define MODE_FADEIN     (1 << 0)    // 0x0001
 #define MODE_BLACK      (0 << 1)    // 0x0000
 #define MODE_WHITE      (1 << 1)    // 0x0002
 
-typedef struct _FADE_PRIMS {
+typedef struct _FADE_PRIMS
+{
     DR_TPAGE tpage[2];
     TILE     tile[2];
 } FADE_PRIMS;
 
-typedef struct _Work {
+typedef struct _Work
+{
     GV_ACT       actor;
     int          name;
     FADE_PRIMS  *prims;
@@ -37,10 +37,7 @@ typedef struct _Work {
 
 /*---------------------------------------------------------------------------*/
 
-static u_short mes_list[] = {
-    HASH_KILL,      // GV_StrCode("kill")
-    0x71F1          // GV_StrCode("フェードイン移行")
-};
+unsigned short fadeio_mes_list[] = { HASH_KILL, 0x71F1 };
 
 static void Act(Work *work)
 {
@@ -50,7 +47,7 @@ static void Act(Work *work)
 
     if (GV_PauseLevel == 0)
     {
-        status = THING_Msg_CheckMessage(work->name, 2, mes_list);
+        status = THING_Msg_CheckMessage(work->name, 2, fadeio_mes_list);
         if (status == 0)
         {
             GV_DestroyActor(&work->actor);
@@ -170,7 +167,7 @@ void *NewFadeInOut(int mode, int shade)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "fadeio.c");
@@ -180,7 +177,7 @@ void *NewFadeInOut(int mode, int shade)
             return NULL;
         }
 
-        work->name = CHARA_NAME;
+        work->name = 0x62FE;
     }
     return (void *)work;
 }
@@ -189,7 +186,7 @@ void *NewFadeInOutSet(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "fadeio.c");

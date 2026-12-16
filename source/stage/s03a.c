@@ -13,13 +13,13 @@ CHARA _StageCharacterEntries[] = {
     CHARA_TEXTURE,      /* chara テクスチャ */
     CHARA_MOSAIC,       /* chara モザイク */
     CHARA_CAMERAGUN,    /* chara カメラ付随ガン */
-    CHARA_FADEIO,       /* chara フェードイン・アウト */
+    CHARA_FADEIO,       /* chara 白黒フェド */
     CHARA_GASEFFECT,    /* chara ガス効果 */
     CHARA_HIYOKO,       /* chara ヒヨコ星 */
     CHARA_RADARPOINT,   /* chara レーダーポイント */
     CHARA_PADCONTROL,   /* chara パッドコントロール */
     CHARA_INTRUDECAM,   /* chara イントルードカメラ */
-    CHARA_CAT_IN,       /* chara カットインカメラ */
+    CHARA_CAT_IN,
     CHARA_MOTIONSE,
 
     DEMO_FADEIN,

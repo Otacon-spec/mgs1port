@@ -1,13 +1,10 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include <libcd.h>
-#include "game.h"
+#include "game/game.h"
+#include "libfs/libfs.h"
+#include "libgcl/libgcl.h"
+#include "mts/mts.h"
 
-#include "mts.h"        // for mts_wait_vbl
-#include "libfs.h"      // for FS_ResetCdFilePosition
+#include <libcd.h>
+#include <stdio.h>
 
 // FIXME: it's the same struct (but different data) as in change.c (in change overlay)
 typedef struct _Unknown2

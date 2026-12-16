@@ -1,13 +1,13 @@
 #include <stdio.h>
-#include "mgstype.h"
-#include "game.h"
+#include "common.h"
+#include "game/game.h"
 #include "menu/menuman.h"
-#include "mts.h"
-#include "taskid.h"
+#include "mts/mts.h"
+#include "mts/taskid.h"
 
 #define OFFSET_TO_PTR2(ptr, offset) ((int)(offset) = (int)(ptr) + (int)(offset))
 
-menu_0x14 SECTION(".bss") stru_800BDA48[ 2 ];
+extern menu_0x14 stru_800BDA48[2];
 
 int sub_80046C90(menu_chara_struct_sub *pSub, int idx, face_full_anim *pFullAnim, int pFrameNum)
 {

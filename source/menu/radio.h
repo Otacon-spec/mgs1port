@@ -23,34 +23,38 @@ typedef struct RadioCoordsStru_8009E6FC
 
 typedef struct MENU_CURPOS
 {
-    char mes[ 32 ];
-    int  num;
+    char mes[8];
+    int  field_8;
+    int  field_C;
+    int  field_10;
+    int  field_14;
+    int  field_18;
+    int  field_1C;
+    int  field_20;
 } MENU_CURPOS;
 
 typedef struct SELECT_INFO
 {
-    short       xofs;
-    short       yofs;
-    short       current;
+    short       field_0_xpos;
+    short       field_2_ypos;
+    short       current_index;
     short       top;
     char        max_num;
-    short       move_dir;
-    short       move_dir_delay;
-
-    // TODO: investigate, some number value
+    char        field_9;
+    short       current_dir;
+    // Used to slow down the speed of entry selection while holding pad up/down.
+    // See also struct Work in file select.c
+    short       scroll_delay;
     short       field_E;
-
-    short       width;
-    short       height;
-    short       enable;
+    short       field_10;
+    short       field_12;
+    short       field_14;
     short       open_count;
-
-    // TODO: investigate, probably upper_n
     short       field_18;
-
-    KCB        *kcb;
+    short       field_1A;
+    KCB        *field_1C_kcb;
     const char *message;
-    MENU_CURPOS menu[ 0 ];
+    MENU_CURPOS menu[0];
 } SELECT_INFO;
 
 struct RadioFileModeUnk1;
@@ -126,6 +130,19 @@ typedef struct RadioFileModeStru_800ABB7C
     int               field_258;
     int               field_25c;
 } RadioFileModeStru_800ABB7C;
+
+typedef struct RadioCodecStru_800ABB98
+{
+    short       field_0_idx;
+    short       field_2;
+    short       field_4_count;
+    short       field_6; // Last pressed button in menu_radio_codec_helper_helper2_8004DF68
+    short       field_8;
+    short       field_a;
+    KCB        *field_c_kcb;
+    RadioMemory field_10_array[RADIO_MEMORY_COUNT];
+
+} RadioCodecStru_800ABB98;
 
 typedef struct _RadioUnknown
 {

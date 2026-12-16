@@ -1,13 +1,17 @@
 #include "demokage.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 typedef struct _Work
 {
@@ -220,7 +224,7 @@ void *NewDemoKage(OBJECT *parent, SVECTOR arg1, int *arg2, int *arg3, char r, ch
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work == NULL)
     {
         return NULL;

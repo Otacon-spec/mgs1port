@@ -1,14 +1,19 @@
 #include "met_logo.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
+#include "sound/g_sound.h"
 #include "strcode.h"
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_MANAGER
 
 #define NUM_LINES       108 // ((countof(mgs_logo_data)-1)/4)
 
@@ -496,7 +501,7 @@ void *NewMetalGearLogo( int *exit )
 {
     Work *work;
 
-    work = GV_NewActor( GV_ACTOR_MANAGER, sizeof(Work) );
+    work = GV_NewActor( EXEC_LEVEL, sizeof(Work) );
     if ( work != NULL )
     {
         GV_SetNamedActor( &( work->actor ), Act, Die, "met_logo.c" );
@@ -510,8 +515,8 @@ void *NewMetalGearLogo( int *exit )
 
         DG_FrameRate = 3;
 
-        GM_SetSound( SE_JOUCHUU_OFF, SD_ASYNC );
-        GM_SetSound( SNG_FOUTS_S, SD_ASYNC );
+        GM_SetSound( 0xff0000fe, SD_ASYNC );
+        GM_SetSound( 0x01ffff0b, SD_ASYNC );
         GM_SeSet2( 0, 63, SE_GAMEOVER );
 
         GetResources( work );

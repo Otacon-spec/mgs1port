@@ -1,10 +1,5 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
+#include "game/game.h"
+#include "libgcl/libgcl.h"
 #include "takabe/thing.h"
 
 typedef struct _Work
@@ -22,6 +17,8 @@ typedef struct _Work
     SVECTOR bounds[8];
     int     proc_id;
 } Work;
+
+#define EXEC_LEVEL  GV_ACTOR_USER
 
 #define BODY_MODEL  GV_StrCode("isu")
 #define BODY_FLAG   ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_SHADE | DG_FLAG_GBOUND )
@@ -251,29 +248,29 @@ static int GetResources(Work *work, int name, int where)
     {
         if (i & 1)
         {
-            work->bounds[i].vx = def->ux;
+            work->bounds[i].vx = def->max.vx;
         }
         else
         {
-            work->bounds[i].vx = def->lx;
+            work->bounds[i].vx = def->min.vx;
         }
 
         if (i & 2)
         {
-            work->bounds[i].vy = def->uy;
+            work->bounds[i].vy = def->max.vy;
         }
         else
         {
-            work->bounds[i].vy = def->ly;
+            work->bounds[i].vy = def->min.vy;
         }
 
         if (i & 4)
         {
-            work->bounds[i].vz = def->uz;
+            work->bounds[i].vz = def->max.vz;
         }
         else
         {
-            work->bounds[i].vz = def->lz;
+            work->bounds[i].vz = def->min.vz;
         }
     }
 
@@ -291,7 +288,7 @@ void *NewChair(int arg0, int arg1)
 {
     Work* work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(work, Act, Die, "chair.c");

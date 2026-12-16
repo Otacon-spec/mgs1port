@@ -1,4 +1,4 @@
-#include "mgstype.h"
+#include "common.h"
 
 
 
@@ -319,3 +319,44 @@ int d18a_dword_800C3A20 = 0x0000FFFF;
 int d18a_dword_800C3A24 = 0x00000000;
 int d18a_dword_800C3A28 = 0x02EE012C;
 int d18a_dword_800C3A2C = 0x0000012C;
+
+
+
+const char d18a_aClimbarea_800DA5A8[] = "climb area  0 \n";
+const char d18a_aClimbarea_800DA5B8[] = "climb area  4 \n";
+const char d18a_aClimbarea_800DA5C8[] = "climb area  3 \n";
+const char d18a_aClimbarea_800DA5D8[] = "climb area  2 \n";
+const char d18a_aClimbarea_800DA5E8[] = "climb area  1 \n";
+const char d18a_aClimbarea_800DA5F8[] = "climb area  7 \n";
+const char d18a_aClimbarea_800DA608[] = "climb area  6 \n";
+const char d18a_aClimbarea_800DA618[] = "climb area  5 \n";
+
+int SECTION(".bss") d18a_dword_800DAEA0;
+int SECTION(".bss") d18a_dword_800DAEA4;
+int SECTION(".bss") d18a_dword_800DAEA8;
+int SECTION(".bss") d18a_dword_800DAEAC;
+int SECTION(".bss") d18a_dword_800DAEB0;
+int SECTION(".bss") d18a_dword_800DAEB4;
+int SECTION(".bss") d18a_dword_800DAEB8;
+int SECTION(".bss") d18a_dword_800DAEBC;
+int SECTION(".bss") d18a_dword_800DAEC0;
+int SECTION(".bss") d18a_dword_800DAEC4;
+int SECTION(".bss") d18a_dword_800DAEC8;
+int SECTION(".bss") d18a_dword_800DAECC;
+int SECTION(".bss") d18a_dword_800DAED0;
+int SECTION(".bss") d18a_dword_800DAED4;
+int SECTION(".bss") d18a_dword_800DAED8;
+int SECTION(".bss") d18a_dword_800DAEDC;
+int SECTION(".bss") d18a_dword_800DAEE0;
+int SECTION(".bss") d18a_dword_800DAEE4;
+int SECTION(".bss") d18a_dword_800DAEE8;
+int SECTION(".bss") d18a_dword_800DAEEC;
+int SECTION(".bss") d18a_dword_800DAEF0;
+int SECTION(".bss") d18a_dword_800DAEF4;
+int SECTION(".bss") d18a_dword_800DAEF8;
+int SECTION(".bss") d18a_dword_800DAEFC;
+int SECTION(".bss") d18a_dword_800DAF00;
+int SECTION(".bss") d18a_dword_800DAF04;
+int SECTION(".bss") d18a_dword_800DAF08;
+int SECTION(".bss") d18a_dword_800DAF0C;
+int SECTION(".bss") d18a_dword_800DAF10;

@@ -3,15 +3,15 @@
 
 CHARA _StageCharacterEntries[] = {
     CHARA_MOTIONSE,
-    CHARA_CAT_IN,       /* chara カットインカメラ */
+    CHARA_CAT_IN,
     CHARA_WALLSPARK,    /* chara 壁スパーク */
     CHARA_SNEBREATH,    /* chara スネーク息 */
     CHARA_ASIOTOKUN,    /* chara 足音君 */
     CHARA_TEXTURE,      /* chara テクスチャ */
     CHARA_SNOW,         /* chara 雪 */
     CHARA_CINEMA,       /* chara シネマスクリーン */
-    CHARA_FADEIO,       /* chara フェードイン・アウト */
-    CHARA_MI24HIND,
+    CHARA_FADEIO,       /* chara 白黒フェド */
+    CHARA_1787_HIND,
     CHARA_SPHERE,       /* chara 天球 */
     CHARA_WALL,         /* chara 障害物 */
     CHARA_DYNWALL,      /* chara 透明壁 */

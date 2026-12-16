@@ -1,36 +1,40 @@
 #include "equip.h"
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
 #include "chara/snake/sna_init.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "menu/menuman.h"
 #include "memcard/memcard.h"
 #include "thing/sight.h"
+#include "sound/g_sound.h"
 #include "strcode.h"
 
-typedef signed char TMat8x8B[8][8];     //  8 x  8 byte matrix
-typedef signed char TMat16x16B[16][16]; // 16 x 16 byte matrix
-typedef int         TMat8x8I[8][8];     //  8 x  8 integer matrix
+extern GM_CameraSystemWork           GM_Camera;
+extern int                 dword_8009F604;
+extern TMat8x8B            gJpegcamMatrix2_800BDCD8;
+extern GM_SnakeCameraWork     GM_SnakeCamera;
+extern char               *dword_800BDCC8;
+extern int                 dword_800BDCCC;
+extern int                 dword_800BDCD0;
+extern GM_SnakeCameraWork     GM_SnakeCamera;
 
-static char *SECTION(".bss")    dword_800BDCC8;
-static int SECTION(".bss")      dword_800BDCCC;
-static int SECTION(".bss")      dword_800BDCD0;
-char SECTION(".bss")            gap_800BDCD4[ 4 ]; // TODO
-static TMat8x8B SECTION(".bss") gJpegcamMatrix2_800BDCD8;
-
-extern int   dword_8009F604;
 extern short dword_800ABBD4;
 extern short dword_800ABBDC;
 
 extern char memoryCardFileName[]; // = "BISLPM-99999        ";
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_MANAGER
 
 #define CAMERA_SIGHT    0xeee9  // GV_StrCode("camera")
 #define CAMERA_SIGHT2   0xb3cd  // GV_StrCode("camera_2")
@@ -66,7 +70,7 @@ typedef struct _Work
 
 /*---------------------------------------------------------------------------*/
 
-static void jpegcam_unk1_80063704(char *buf, MEMCARD *pMemcard, int arg2, int arg3);
+static void jpegcam_unk1_80063704(char *buf, MEM_CARD *pMemcard, int arg2, int arg3);
 static void jpegcam_unk2_80063888(char *param_1, int param_2);
 static void jpegcam_unk3_800638B4(int *arg0);
 
@@ -119,7 +123,7 @@ STATIC SVECTOR dword_8009F3AC[2] = {
  * photo save functions
  */
 
-static void jpegcam_unk1_80063704(char *buf, MEMCARD *pMemcard, int arg2, int arg3)
+static void jpegcam_unk1_80063704(char *buf, MEM_CARD *pMemcard, int arg2, int arg3)
 {
     char photo_id[8];
     unsigned int blocks_avail;
@@ -563,7 +567,7 @@ static int JpegcamGetZoomLimit(Work *work)
     int     retval;
     int     cond;
 
-    if (GM_GameStatus & STATE_DEMO)
+    if (GM_GameStatus < 0)
     {
         retval = 3200;
     }
@@ -868,7 +872,7 @@ static void JpegcamTakePhoto(Work *work)
     {
         GV_PauseLevel &= ~GV_PAUSE_MENU;
         GV_PauseLevel |= GV_PAUSE_STOP;
-        DG_StopMainChanlSystem();
+        DG_FreeObjectQueue();
         GV_SetPacketTempMemory();
         DG_UnDrawFrameCount = 1;
     }
@@ -911,7 +915,7 @@ static void JpegcamTakePhoto(Work *work)
         GV_PauseLevel &= ~GV_PAUSE_STOP;
         DG_RestartMainChanlSystem();
         work->state = 0;
-        work->field_90_pSight = NewSight(CAMERA_SIGHT2, CAMERA_SIGHT, &GM_Item, IT_Camera, NULL);
+        work->field_90_pSight = NewSight(CAMERA_SIGHT2, CAMERA_SIGHT, &GM_CurrentItemId, IT_Camera, NULL);
     }
 }
 
@@ -1002,8 +1006,8 @@ static void Act(Work *work)
 
         if (dword_8009F604 != CAMERA_SIGHT)
         {
-            NewSight(CAMERA_SIGHT, CAMERA_SIGHT, &GM_Item, IT_Camera, NULL);
-            work->field_90_pSight = NewSight(CAMERA_SIGHT2, CAMERA_SIGHT, &GM_Item, IT_Camera, NULL);
+            NewSight(CAMERA_SIGHT, CAMERA_SIGHT, &GM_CurrentItemId, IT_Camera, NULL);
+            work->field_90_pSight = NewSight(CAMERA_SIGHT2, CAMERA_SIGHT, &GM_CurrentItemId, IT_Camera, NULL);
             GM_SeSet2(0, 63, SE_ITEM_OPENWINDOW);
         }
 
@@ -1036,9 +1040,9 @@ static void Act(Work *work)
 static void Die(Work *work)
 {
     GM_Camera.zoom = 320;
-    GM_SnakeCamera.subject_rotate = work->field_54_vec;
+    GM_SnakeCamera.rotate2 = work->field_54_vec;
 
-    GM_GameStatus &= ~STATE_CAMERA_ACTIVE;
+    GM_GameStatus &= ~STATE_JPEGCAM;
     GM_GameStatus &= ~STATE_TAKING_PHOTO;
 
     if (work->field_94_bMakeVisible != 0)
@@ -1059,7 +1063,7 @@ static int GetResources(Work *work, CONTROL *control, OBJECT *parent)
     work->map = control->map;
     work->field_70 = 0;
     work->field_98 = 0;
-    GM_GameStatus |= STATE_CAMERA_ACTIVE;
+    GM_GameStatus |= STATE_JPEGCAM;
     return 0;
 }
 
@@ -1071,7 +1075,7 @@ void *NewJpegcam(CONTROL *control, OBJECT *parent, int num_parent)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_MANAGER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "jpegcam.c");

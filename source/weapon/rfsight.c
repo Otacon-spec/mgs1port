@@ -1,21 +1,23 @@
 #include "weapon.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
 #include "thing/sight.h"
 #include "chara/snake/sna_init.h"
-
-static DVECTOR dvector_800BDD18[ 3 ];
+#include "linkvar.h"
 
 extern int dword_8009F604;
+extern DVECTOR dvector_800BDD18[3];
 
 /*---------------------------------------------------------------------------*/
 // PSG1 Rifle Sight
+
+#define EXEC_LEVEL      GV_ACTOR_AFTER
 
 #define RIFLE_SIGHT1    0xa796  // GV_StrCode("rifle1")
 #define RIFLE_SIGHT2    0xa797  // GV_StrCode("rifle2")
@@ -201,7 +203,7 @@ static int GetResources(Work *work)
 
 void *NewRifleSight(void)
 {
-    Work *work = GV_NewActor(GV_ACTOR_AFTER, sizeof(Work));
+    Work *work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
 
     if (work)
     {
@@ -222,7 +224,7 @@ void *NewRifleSight(void)
 
 void *NewRifleSightFast(void)
 {
-    Work *work = GV_NewActor(GV_ACTOR_AFTER, sizeof(Work));
+    Work *work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
 
     if (work)
     {

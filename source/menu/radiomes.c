@@ -4,14 +4,17 @@
 #include <stdlib.h>
 #include <libapi.h>
 
-#include "mgstype.h"
-#include "mts.h"
-#include "taskid.h"
-#include "libgv.h"
-#include "libfs.h"
-#include "libgcl.h"
+#include "common.h"
+#include "mts/mts.h"
+#include "mts/mts_pad.h"
+#include "mts/taskid.h"
+#include "libgv/libgv.h"
+#include "libfs/libfs.h"
+#include "libgcl/libgcl.h"
 #include "menuman.h"
-#include "game.h"
+#include "game/game.h"
+#include "linkvar.h"
+#include "sound/g_sound.h"
 #include "strcode.h"
 
 #define MakeVoxCode(x)  ((unsigned int)x[0] << 24) | \
@@ -270,7 +273,7 @@ void radio_add_contact_80047768(menu_chara_struct *unk, unsigned char *pScript)
 
     pScript = menu_gcl_read_word_80047098(&contact_freq, pScript);
     printf("set %d %s\n", contact_freq, pScript);
-    MENU_SetRadioMesg(contact_freq, pScript);
+    MENU_SetRadioMemory(contact_freq, pScript);
 }
 
 void radio_memsave_800477B0(menu_chara_struct *unk, unsigned char *pScript)
@@ -520,7 +523,7 @@ void sub_80047D70(MenuWork *work, int param_2, int pRadioCode)
     char pad[8]; // unused stack...
 
     startSector = pRadioCode & 0xffff;
-    if (GM_Configuration & GM_CONFIG_ENGLISH)
+    if (GM_OptionFlag & OPTION_ENGLISH)
     {
         size = ((pRadioCode >> 16) & 0xff) * 2048;
         startSector = startSector + ((unsigned int)pRadioCode / 0x1000000);

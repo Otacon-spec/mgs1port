@@ -1,9 +1,12 @@
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include "game.h"
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 typedef struct _Work
 {
@@ -36,7 +39,7 @@ void *NewSecond(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, NULL, "second.c");
@@ -46,7 +49,7 @@ void *NewSecond(int name, int where, int argc, char **argv)
     return (void *)work;
 }
 
-int NewSecondAvailable(void)
+int GM_SetSecondAvailable(void)
 {
     GM_PlayerStatus |= PLAYER_SECOND_AVAILABLE;
     return 1;

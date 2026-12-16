@@ -1,19 +1,14 @@
 #include "meryl72.h"
-
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-#include "mts.h"        // for fprintf
+#include "libhzd/libhzd.h"
+#include "mts/mts.h"
+#include "game/game.h"
 
 #define SEGMENT_ATR ( HZD_SEG_NO_PLAYER )
 
 void ML72_ExecPutChar_800CB600(Meryl72Work *);
 void s07c_meryl72_unk1_800CABA0(Meryl72Work *);
 
-void Meryl72Think(Meryl72Work *);
+void Meryl72Think_800CEA04(Meryl72Work *);
 void Meryl9Think_800D0154(Meryl72Work *);
 
 void s07c_meryl72_unk1_800CB660(Meryl72Work *work)
@@ -270,7 +265,7 @@ void Meryl72ActionMain_800CBC44(Meryl72Work *work)
 
         if (work->stage == 0)
         {
-            Meryl72Think(work);
+            Meryl72Think_800CEA04(work);
         }
         else
         {

@@ -1,13 +1,16 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "guncame.h"
 
+#include "common.h"
+#include "linkvar.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "libgv/libgv.h"
 #include "bullet/blast.h"
-#include "okajima/bullet.h"     // for NewBulletEx
-#include "takabe/spark2.h"      // for NewSpark2
+#include "game/game.h"
+#include "okajima/bullet.h"
+#include "sound/g_sound.h"
+
+#include "takabe/spark2.h"      // for NewSpark2_800CA714
 
 // We came, we saw, GunCame
 typedef struct _Work
@@ -75,6 +78,8 @@ typedef struct _Work
     int      field_418;
 } Work;
 
+#define EXEC_LEVEL  GV_ACTOR_PREV
+
 #define SEGMENT_ATR ( 0 )
 
 int s03e_dword_800C32B4 = 0x00000000;
@@ -97,9 +102,9 @@ extern int     dword_8009F480;
 extern SVECTOR svector_8009F478;
 extern int     s03e_dword_800C32BC;
 
-void AN_HeadMark(MATRIX *world, int index);
+void AN_Unknown_800CA1EC(MATRIX *world, int index);
 void AN_Unknown_800D6BCC(SVECTOR *pos, SVECTOR *rot);
-void AN_CameraSmoke(SVECTOR *pos);
+void AN_Unknown_800D6EB0(SVECTOR *pos);
 
 // Identical to d03a_red_alrt_800C437C
 int GunCame_800C6F60(unsigned short name, int nhashes, unsigned short *hashes)
@@ -241,9 +246,9 @@ int GunCame_800C7224(Work *work)
     index = 0;
     success = 0;
 
-    if ((GM_Item != IT_Stealth) || (work->field_3A4 != 0))
+    if ((GM_CurrentItemId != IT_Stealth) || (work->field_3A4 != 0))
     {
-        if (GM_Item == IT_Stealth)
+        if (GM_CurrentItemId == IT_Stealth)
         {
             index = 1;
         }
@@ -321,23 +326,23 @@ void GunCame_800C73D0(Work *work)
     }
     else
     {
-        switch(GM_GameLevel)
+        switch(GM_DifficultyFlag)
         {
-        case GM_LEVEL_VERYEASY:
-        case GM_LEVEL_EASY:
+        case DIFFICULTY_VERY_EASY:
+        case DIFFICULTY_EASY:
         default:
             NewBulletEx(BULLET_RECOILSPARK, &pos, 0, 1, 0, 30, 80, work->field_364, 2000);
             break;
 
-        case GM_LEVEL_NORMAL:
+        case DIFFICULTY_NORMAL:
             NewBulletEx(BULLET_RECOILSPARK, &pos, 0, 1, 0, 30, 120, work->field_364, 2000);
             break;
 
-        case GM_LEVEL_HARD:
+        case DIFFICULTY_HARD:
             NewBulletEx(BULLET_RECOILSPARK, &pos, 0, 1, 0, 30, 120, work->field_364, 2000);;
             break;
 
-        case GM_LEVEL_EXTREME:
+        case DIFFICULTY_EXTREME:
             NewBulletEx(BULLET_RECOILSPARK, &pos, 0, 1, 0, 30, 160, work->field_364, 2000);
             break;
         }
@@ -499,7 +504,7 @@ void GunCame_800C7994(Work *work)
 
     if ((((GV_Time + work->field_414) & 3) == 0) && GunCame_800C7224(work))
     {
-        AN_HeadMark(&work->field_9C.objs->objs[0].world, 0);
+        AN_Unknown_800CA1EC(&work->field_9C.objs->objs[0].world, 0);
 
         if (s03e_dword_800CC6BC <= 0)
         {
@@ -870,7 +875,7 @@ void GunCame_Act_800C80F4(Work *work)
             GM_ActControl(control);
         }
 
-        if (GM_Item == IT_ThermG)
+        if (GM_CurrentItemId == IT_ThermG)
         {
             work->field_3D8 = 1;
 
@@ -953,7 +958,7 @@ void GunCame_Act_800C80F4(Work *work)
             DG_SetPos2(&control->mov, &rot);
             ReadRotMatrix(&world);
 
-            NewSpark2(&world);
+            NewSpark2_800CA714(&world);
         }
 
         DG_InvisibleObjs(work->field_9C.objs);
@@ -980,7 +985,7 @@ void GunCame_Act_800C80F4(Work *work)
                 work->field_38C[i].vy += work->field_37C[i].vy;
                 work->field_38C[i].vz += work->field_37C[i].vz;
 
-                AN_CameraSmoke(&work->field_38C[i]);
+                AN_Unknown_800D6EB0(&work->field_38C[i]);
             }
         }
     }
@@ -1350,7 +1355,7 @@ void *NewGunCamera(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, GunCame_Act_800C80F4, GunCame_Die_800C911C, "guncame.c");

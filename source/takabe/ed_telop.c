@@ -1,108 +1,118 @@
-#include <stdio.h>
-#include <stdlib.h>
+#include "ed_telop.h"
+
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 #include "menu/menuman.h"
 #include "takabe/thing.h"
 
-typedef struct _Work {
+typedef struct _Work
+{
     GV_ACT actor;
-    int    name;
-    int    state;
-    int    line_count;
-    int    time;
-    int    fade_time;
-    int    display_time;
-    int    text;
-    int   *data;
-    void  *line;
+    int    f20;
+    int    f24;
+    int    f28;
+    int    f2C;
+    int    f30;
+    int    f34;
+    int    f38;
+    int   *f3C;
+    void  *f40;
     int    proc;
 } Work;
 
-typedef struct _EdTelopPrims {
+typedef struct _EdTelopPrims
+{
     DR_TPAGE tpage[2];
     SPRT     sprt[2];
 } EdTelopPrims;
 
-static RECT line_rect = {0, 256, 320, 1};
-static RECT screen_rect = {0, 256, 320, 160};
+RECT           ed_telop_rect_800C3230 = {0, 256, 320, 1};
+RECT           ed_telop_rect_800C3238 = {0, 256, 320, 160};
+unsigned short ed_telop_hashes_800C3240[] = {0x29B9};
 
-static u_short mes_list[] = {0x29B9};
+static EdTelopPrims ed_telop_prims_800C9BC8[2];
+static u_long       ed_telop_800C9C38[160];
 
-static EdTelopPrims telop_prims[2];
-static u_long line_data[160];
+char * roll_ending2_800C5E54(void *, char *, int);
+void   roll_ending2_800C5EAC(short *, void *, void *, int);
 
-char *uncompress_rle( void *, char *, int );
-void uncompress_indexed( short *, void *, void *, int );
+#define EXEC_LEVEL GV_ACTOR_USER
 
-int NewJimakuDisplay( void )
+int EdTelop_800C4F18(void)
 {
     char *str;
-    int time;
 
-    if ( GCL_GetOption( 's' ) == NULL ) return 1;
-    str = GCL_GetString( GCL_NextStr() );
-
-    if ( GCL_GetOption( 't' ) )
+    if (!GCL_GetOption('s'))
     {
-        time = GCL_GetNextInt();
-        MENU_JimakuWrite( str, time );
+        return 1;
+    }
+
+    str = GCL_GetString(GCL_NextStr());
+    if (GCL_GetOption('t'))
+    {
+        MENU_JimakuWrite(str, GCL_GetNextInt());
     }
 
     return 1;
 }
 
-static void ClearLineBuffer( void )
+void EdTelop_800C4F80(void)
 {
-    u_long *data;
-    int i;
+    u_long *ptr;
+    int     i;
 
-    data = line_data;
-    for ( i = 160; i > 0; i -= 4 )
+    ptr = ed_telop_800C9C38;
+    for (i = 160; i > 0; i -= 4)
     {
-        data[ 3 ] = 0;
-        data[ 2 ] = 0;
-        data[ 1 ] = 0;
-        data[ 0 ] = 0;
-        data += 4;
+        ptr[3] = 0;
+        ptr[2] = 0;
+        ptr[1] = 0;
+        ptr[0] = 0;
+        ptr += 4;
     }
 }
 
-static void *ReadLine( short *data, int arg1 )
+void * EdTelop_800C4FB8(short *arg0, int arg1)
 {
-    RECT rect;
+    RECT  rect;
     char *ptr;
-    int x, y, off, i;
+    int   x, y;
+    int   off;
     void *scratch;
+    int   i;
 
-    ClearImage( &screen_rect, 0, 0, 0 );
+    ClearImage(&ed_telop_rect_800C3238, 0, 0, 0);
 
-    ptr = (char *)(data + 20);
+    ptr = (char *)(arg0 + 20);
 
-    ClearLineBuffer();
+    EdTelop_800C4F80();
 
-    x = data[0];
-    y = data[1];
+    x = arg0[0];
+    y = arg0[1];
 
-    rect = line_rect;
+    rect = ed_telop_rect_800C3230;
 
     off = (320 - x) / 2;
     rect.y += (160 - y) / 2;
 
     scratch = (void *)SCRPAD_ADDR;
 
-    for (i = data[1]; i > 0; i--)
+    for (i = arg0[1]; i > 0; i--)
     {
         if (!(*ptr & 0x40))
         {
-            ptr = uncompress_rle(scratch, ptr, data[0] / 2);
-            uncompress_indexed((short *)line_data + off, scratch, data + 2, data[0]);
+            ptr = roll_ending2_800C5E54(scratch, ptr, arg0[0] / 2);
+            roll_ending2_800C5EAC((short *)ed_telop_800C9C38 + off, scratch, arg0 + 2, arg0[0]);
 
             DrawSync(0);
-            LoadImage2(&rect, line_data);
+            LoadImage2(&rect, ed_telop_800C9C38);
         }
         else
         {
@@ -112,165 +122,172 @@ static void *ReadLine( short *data, int arg1 )
         rect.y++;
     }
 
-    return (char *)data + 40 + *(int *)(data + 18);
+    return (char *)arg0 + 40 + *(int *)(arg0 + 18);
 }
 
-static void InitPrims( SPRT *sprt, DR_TPAGE *tpage, u_long *ot, int color )
+void EdTelop_800C512C(SPRT *sprt, DR_TPAGE *tpage, u_long *ot, int color)
 {
-    setSprt( sprt );
-    setRGB0( sprt, color, color, color );
-    setXY0( sprt, 0, 24 );
-    setUV0( sprt, 0, 0 );
-    setWH( sprt, 256, 160 );
-    addPrim( ot, sprt );
-    addPrim( ot, tpage );
+    setSprt(sprt);
+    setRGB0(sprt, color, color, color);
+    setXY0(sprt, 0, 24);
+    setUV0(sprt, 0, 0);
+    setWH(sprt, 256, 160);
+    addPrim(ot, sprt);
+    addPrim(ot, tpage);
 
     tpage++;
     sprt++;
 
-    setSprt( sprt );
-    setRGB0( sprt, color, color, color );
-    setXY0( sprt, 256, 24 );
-    setUV0( sprt, 0, 0 );
-    setWH( sprt, 64, 160 );
-    addPrim( ot, sprt );
-    addPrim( ot, tpage );
+    setSprt(sprt);
+    setRGB0(sprt, color, color, color);
+    setXY0(sprt, 256, 24);
+    setUV0(sprt, 0, 0);
+    setWH(sprt, 64, 160);
+    addPrim(ot, sprt);
+    addPrim(ot, tpage);
 }
 
-static void Act( Work *work )
+void EdTelopAct_800C525C(Work *work)
 {
     EdTelopPrims *prims;
-    DR_TPAGE *tpage;
-    SPRT *sprt;
-    u_long *ot;
-    int end;
+    DR_TPAGE     *tpage;
+    SPRT         *sprt;
+    u_long       *ot;
+    int           val;
 
-    prims = &telop_prims[ GV_Clock ];
+    prims = &ed_telop_prims_800C9BC8[GV_Clock];
     ot = DG_ChanlOTag(1);
     sprt = prims->sprt;
     tpage = prims->tpage;
 
-    end = 0;
-
-    switch ( work->state )
+    val = 0;
+    switch (work->f24)
     {
-    case 0: /* setup */
-        work->line = ReadLine( work->line, 0 );
-        work->state = 1;
-        work->time = work->fade_time;
+    case 0:
+        work->f40 = EdTelop_800C4FB8(work->f40, 0);
+        work->f24 = 1;
+        work->f2C = work->f30;
         break;
-    case 1: /* fade_time in */
-        InitPrims( sprt, tpage, ot, 192 - ( --work->time * 192 ) / work->fade_time );
 
-        if ( work->time <= 0 )
+    case 1:
+        EdTelop_800C512C(sprt, tpage, ot, 192 - (--work->f2C * 192) / work->f30);
+
+        if (work->f2C <= 0)
         {
-            work->state = 2;
-            work->time = work->display_time;
+            work->f24 = 2;
+            work->f2C = work->f34;
         }
         break;
+
     case 2:
-        work->time--;
-        InitPrims( sprt, tpage, ot, 192 );
+        work->f2C--;
+        EdTelop_800C512C(sprt, tpage, ot, 192);
 
-        if ( work->time <= 0 && work->display_time != -1 )
+        if (work->f2C <= 0 && work->f34 != -1)
         {
-            end = 1;
+            val = 1;
         }
 
-        switch ( THING_Msg_CheckMessage( work->name, 1, mes_list ) )
+        switch (THING_Msg_CheckMessage(work->f20, 1, ed_telop_hashes_800C3240))
         {
         case 0:
-            end = 1;
+            val = 1;
             break;
+
         case 1:
             break;
         }
 
-        if ( end != 0 )
+        if (val != 0)
         {
-            work->state = 3;
-            work->time = work->fade_time;
+            work->f24 = 3;
+            work->f2C = work->f30;
         }
         break;
-    case 3: /* fade_time out */
-        InitPrims( sprt, tpage, ot, ( --work->time * 192 ) / work->fade_time );
 
-        if ( work->time <= 0 )
+    case 3:
+        EdTelop_800C512C(sprt, tpage, ot, (--work->f2C * 192) / work->f30);
+
+        if (work->f2C <= 0)
         {
-            if ( ++work->line_count >= *work->data )
+            if (++work->f28 >= *work->f3C)
             {
-                work->state = -1;
+                work->f24 = -1;
             }
             else
             {
-                work->state = 4;
-                work->time = 15;
+                work->f24 = 4;
+                work->f2C = 15;
             }
         }
         break;
-    case 4: /* delay */
-        if ( --work->time <= 0 )
+
+    case 4:
+        if (--work->f2C <= 0)
         {
-            work->state = 0;
+            work->f24 = 0;
         }
         break;
-    case -1: /* end */
-        ClearImage( &screen_rect, 0, 0, 0 );
-        GV_DestroyActor( &work->actor );
+
+    case -1:
+        ClearImage(&ed_telop_rect_800C3238, 0, 0, 0);
+        GV_DestroyActor(&work->actor);
         break;
+
     }
 }
 
-static void Die( Work *work )
+void EdTelopDie_800C54D4(Work* work)
 {
-    if ( work->proc != 0 )
+    if (work->proc != 0)
     {
-        GCL_ExecProc( work->proc, NULL );
+        GCL_ExecProc(work->proc, NULL);
     }
 }
 
-static void GetResources( Work *work )
+void EdTelopGetResources_800C5504(Work *work)
 {
     char *data;
-    int tp0, tp1, i;
+    int   tp0, tp1;
+    int   i;
 
-    ClearImage( &screen_rect, 0, 0, 0 );
+    ClearImage(&ed_telop_rect_800C3238, 0, 0, 0);
 
-    GM_GameStatus |= ( STATE_PADRELEASE | STATE_PAUSE_ONLY );
+    GM_GameStatus |= STATE_PADRELEASE | STATE_PAUSE_ONLY;
     DG_UnDrawFrameCount = 1;
 
-    data = GV_GetCache( GV_CacheID( work->text, 'r' ) );
-    work->data = (int *)data;
-    work->line = data + 4;
+    data = GV_GetCache(GV_CacheID(work->f38, 'r'));
+    work->f3C = (int *)data;
+    work->f40 = data + 4;
 
-    work->line_count = 0;
+    work->f28 = 0;
 
-    tp0 = getTPage( 2, 0, line_rect.x, line_rect.y );
-    tp1 = getTPage( 2, 0, line_rect.x + 256, line_rect.y );
+    tp0 = getTPage(2, 0, ed_telop_rect_800C3230.x, ed_telop_rect_800C3230.y);
+    tp1 = getTPage(2, 0, ed_telop_rect_800C3230.x + 256, ed_telop_rect_800C3230.y);
 
-    for ( i = 0; i < 2; i++ )
+    for (i = 0; i < 2; i++)
     {
-        setDrawTPage( &telop_prims[ i ].tpage[ 0 ], 0, 0, tp0 );
-        setDrawTPage( &telop_prims[ i ].tpage[ 1 ], 0, 0, tp1 );
+        setDrawTPage(&ed_telop_prims_800C9BC8[i].tpage[0], 0, 0, tp0);
+        setDrawTPage(&ed_telop_prims_800C9BC8[i].tpage[1], 0, 0, tp1);
     }
 }
 
-void *NewEndingTelop( int name, int where )
+void *NewEndingTelop(int arg0)
 {
     Work *work;
 
-    work = GV_NewActor( GV_ACTOR_USER, sizeof(Work) );
-    if ( work != NULL )
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
+    if (work != NULL)
     {
-        GV_SetNamedActor( &work->actor, Act, Die, "ed_telop.c" );
+        GV_SetNamedActor(&work->actor, EdTelopAct_800C525C, EdTelopDie_800C54D4, "ed_telop.c");
 
-        work->name = name;
-        work->proc = THING_Gcl_GetInt( 'p' );
-        work->fade_time = THING_Gcl_GetIntDefault( 'f', 30 );
-        work->display_time = THING_Gcl_GetIntDefault( 'd', 150 );
-        work->text = THING_Gcl_GetInt( 't' );
+        work->f20 = arg0;
+        work->proc = THING_Gcl_GetInt('p');
+        work->f30 = THING_Gcl_GetIntDefault('f', 30);
+        work->f34 = THING_Gcl_GetIntDefault('d', 150);
+        work->f38 = THING_Gcl_GetInt('t');
 
-        GetResources( work );
+        EdTelopGetResources_800C5504(work);
     }
 
     return (void *)work;

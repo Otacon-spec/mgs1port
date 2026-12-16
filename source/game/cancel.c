@@ -1,10 +1,16 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include "game.h"
-#include "mts.h"        // for mts_read_pad
+#include "cancel.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "mts/mts.h"
+#include "mts/mts_pad.h"
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_PREV2
 
 typedef struct _Work
 {
@@ -99,7 +105,7 @@ void *NewDemoCancel(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "cancel.c");

@@ -1,11 +1,6 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
 #include "bullet/blast.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 
 typedef struct _JEEP_SYSTEM
 {
@@ -45,6 +40,7 @@ typedef struct _Work
     int     field_1FC;
 } Work;
 
+#define EXEC_LEVEL  GV_ACTOR_USER
 #define BODY_MODEL  GV_StrCode("19b_o4a")
 #define BODY_MODEL2 GV_StrCode("19b_o4b")
 #define BODY_FLAG   ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_SHADE | DG_FLAG_GBOUND | DG_FLAG_ONEPIECE )
@@ -150,7 +146,7 @@ static void Act(Work *work)
 
 static void Die(Work *work)
 {
-    GM_ResetHomingTarget(work->hom);
+    GM_FreeHomingTarget(work->hom);
     GM_FreeControl(&work->control);
     GM_FreeObject(&work->body);
     GM_FreeTarget(work->target);
@@ -206,7 +202,7 @@ static int GetResources(Work *work, int name, int where)
 
     InitTarget(work);
 
-    work->hom = GM_SetHomingTarget(&body->objs->world, &work->control);
+    work->hom = GM_AllocHomingTarget(&body->objs->world, &work->control);
     if (work->hom)
     {
         work->hom->flag = 1;
@@ -215,7 +211,7 @@ static int GetResources(Work *work, int name, int where)
     work->field_1F0 = 0;
     work->field_1EC = 0;
     work->field_1F4 = FALSE;
-    work->height = -body->objs->def->models[0].ly / 2;
+    work->height = -body->objs->def->model[0].min.vy / 2;
     control->mov.vy += work->height;
     return 0;
 }
@@ -224,7 +220,7 @@ void *NewJeepDrum(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(work, Act, Die, "jdrum.c");

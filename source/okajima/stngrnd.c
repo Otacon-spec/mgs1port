@@ -1,19 +1,23 @@
 #include "stngrnd.h"
 #include "stgfd_io.h"   // for NewStnFade
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
 #include "anime/animconv/anime.h"
+#include "game/game.h"
+#include "sound/g_sound.h"
 #include "strcode.h"
 
-static SVECTOR stru_800BDF90;
+extern SVECTOR stru_800BDF90;
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 typedef struct _Work
 {
@@ -204,7 +208,7 @@ void *NewStanBlast(MATRIX *world)
         return NULL;
     }
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if ( work )
     {
         GV_SetNamedActor(&work->actor, Act, Die, "stngrnd.c");
@@ -227,28 +231,28 @@ void *NewStanBlast(MATRIX *world)
 
 /*---------------------------------------------------------------------------*/
 
-static const char anm_stn_g_sonic_form_script[] = {
-    0x00,0x1F,0x01,0x00, 0x05,0x01,0x00,0x0C, 0x00,0x04,0x0A,0x01, 0xF4,0x01,0xF4,0x02,
-    0x00,0x01,0x0D,0x0C, 0x00,0x07,0x0A,0x01, 0xF4,0x01,0xF4,0x08, 0xF0,0xF0,0xF0,0x02,
-    0x00,0x01,0x0D,0x0F
+STATIC const int stun_g_sonic_anim_data[] = {
+    0x00011F00, 0x0C000105, 0x010A0400,
+    0x02F401F4, 0x0C0D0100, 0x010A0700,
+    0x08F401F4, 0x02F0F0F0, 0x0F0D0100
 };
 
-static ANIMATION anm_stn_g_sonic_form = {
-    PCX_SONIC,                      // tex
-    1,                              // texdev_x
-    1,                              // texdev_y
+STATIC ANIMATION stun_g_sonic_anim = {
+    PCX_SONIC,                      // texture_hash
+    1,                              //
+    1,                              //
     1,                              // n_anime
-    1,                              // unit_num
-    500,                            // raise
-    3,                              // amb
-    800,                            // size_w
-    800,                            // size_h
-    128,                            // v
+    1,                              // n_verts
+    500,                            //
+    3,                              //
+    800,                            // xw
+    800,                            // yh
+    128,                            // rgb
     NULL,                           // pre_script
-    (void *)anm_stn_g_sonic_form_script // script
+    (void *)stun_g_sonic_anim_data  // ptr
 };
 
-void AN_Stn_G_Sonic( SVECTOR *pos )
+void AN_Stn_G_Sonic(SVECTOR *pos)
 {
     ANIMATION *anm;
     PRESCRIPT pre;
@@ -258,36 +262,34 @@ void AN_Stn_G_Sonic( SVECTOR *pos )
     pre.s_anim = 0;
     pre.scr_num = 0;
 
-    anm = &anm_stn_g_sonic_form;
+    anm = &stun_g_sonic_anim;
     anm->pre_script = &pre;
 
     NewAnime( NULL, 0, anm );
 }
 
-/*---------------------------------------------------------------------------*/
-
-static const char anm_stun_g_center_form_script[] = {
-    0x00,0x1F,0x01,0x00, 0x05,0x01,0x00,0x0C, 0x00,0x05,0x0A,0x02, 0x58,0x02,0x58,0x02,
-    0x00,0x01,0x0D,0x0C, 0x00,0x09,0x0A,0x00, 0x1E,0x00,0x1E,0x08, 0xEE,0xEE,0xEE,0x02,
-    0x00,0x01,0x0D,0x0F
+STATIC const int stun_g_center_anim_data[] = {
+    0x00011F00, 0x0C000105, 0x020A0500,
+    0x02580258, 0x0C0D0100, 0x000A0900,
+    0x081E001E, 0x02EEEEEE, 0x0F0D0100
 };
 
-static ANIMATION anm_stun_g_center_form = {
+STATIC ANIMATION stun_g_center_anim = {
     PCX_LENSE_FLARE1,               // texture_hash
     1,                              //
     1,                              //
     1,                              // n_anime
-    1,                              // unit_num
+    1,                              // n_verts
     500,                            //
     3,                              //
     600,                            // xw
     600,                            // yh
     180,                            // rgb
     NULL,                           // pre_script
-    (void *)anm_stun_g_center_form_script // ptr
+    (void *)stun_g_center_anim_data // ptr
 };
 
-void AN_Stn_G_Center( SVECTOR *pos )
+void AN_Stn_G_Center(SVECTOR *pos)
 {
     ANIMATION *anm;
     PRESCRIPT pre;
@@ -297,7 +299,7 @@ void AN_Stn_G_Center( SVECTOR *pos )
     pre.s_anim = 0;
     pre.scr_num = 0;
 
-    anm = &anm_stun_g_center_form;
+    anm = &stun_g_center_anim;
     anm->pre_script = &pre;
 
     NewAnime( NULL, 0, anm );

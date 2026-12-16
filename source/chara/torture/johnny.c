@@ -1,18 +1,20 @@
 #include "johnny.h"
 #include "jfamas.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "libhzd/libhzd.h"
+#include "game/game.h"
 #include "game/navi.h"
+#include "linkvar.h"
 #include "game/vibrate.h"
-
-#include "strcode.h"
 #include "chara/snake/sna_init.h"
-#include "chara/snake/shadow.h" // for NewHumanShadow
+#include "sound/g_sound.h"
+#include "strcode.h"
+
+#include "chara/snake/shadow.h" // for NewShadow
 #include "enemy/glight.h"       // for NewGunLight
 #include "okajima/blood.h"      // for NewBlood
 #include "okajima/hiyoko.h"     // for NewHiyoko
@@ -87,6 +89,8 @@ typedef struct _Work
     int            unkBE4;
 } Work;
 
+#define EXEC_LEVEL  GV_ACTOR_USER
+
 #define SEGMENT_ATR (0)
 
 #define TARGET_FLAG ( TARGET_POWER | TARGET_CAPTURE | TARGET_PUSH | TARGET_TOUCH | TARGET_SEEK )
@@ -103,13 +107,21 @@ SVECTOR s03c_dword_800C32E4 = {0, 0, 3500, 0};
 SVECTOR s03c_dword_800C32EC = {0, 0, 300};
 SVECTOR target_size = {300, 750, 300};
 
+extern GM_SnakeCameraWork  GM_SnakeCamera;
+extern GM_CameraSystemWork        GM_Camera;
+
 extern int s03c_dword_800C33D8;
 
 void NavigateSetTargetPlayer(NAVIGATE *pAutoMove);
 
-void  AN_PunchFog(SVECTOR *svec);
+void  AN_Fog(SVECTOR *svec);
 void  AN_Sleep( SVECTOR *svec );
-void *AN_HeadMark(MATRIX *mat, int mark);
+void  s03b_boxall_800C9328(void);
+void  s03b_boxall_800C9404(void);
+void  s03b_boxall_800C93F0(int, int);
+int   s03b_boxall_800C93AC(int arg0);
+int   s03b_boxall_800C95EC(void);
+void *AN_Unknown_800CA1EC(MATRIX *mat, int mark);
 
 static void Johnny_800C6FC0(Work *work, int arg1);
 static void Johnny_800C7A64(Work *work, int action);
@@ -343,9 +355,9 @@ static void Johnny_800C45AC(Work* work)
     {
         if (work->unkB1C & 0x40)
         {
-            GM_VoxInit();
+            s03b_boxall_800C9328();
             GM_SeSet2(0, 63, SE_EXCLAMATION);
-            GM_VoxQueueDelay(work->vox_ids[6], 4);
+            s03b_boxall_800C93F0(work->vox_ids[6], 4);
             work->unkB0C = 6;
             work->unkB10 = 0;
         }
@@ -839,9 +851,9 @@ static void Johnny_800C5168(Work *work)
                 work->unkB3C = 0;
 
                 GM_SeSet(&work->control.mov, SE_PUNCH_HIT);
-                GM_SeSet(&work->control.mov, SE_V_ENE_PUNCHED);
+                GM_SeSet(&work->control.mov, VO_ENEMY_PUNCHED);
 
-                AN_PunchFog(&work->control.mov);
+                AN_Fog(&work->control.mov);
 
                 if (target->faint <= 0)
                 {
@@ -859,9 +871,9 @@ static void Johnny_800C5168(Work *work)
                 work->unkB3C = 0;
 
                 GM_SeSet(&work->control.mov, SE_KICK_HIT);
-                GM_SeSet(&work->control.mov, SE_V_ENE_THROWN);
+                GM_SeSet(&work->control.mov, VO_ENEMY_THROWN);
 
-                AN_PunchFog(&work->control.mov);
+                AN_Fog(&work->control.mov);
 
                 if (target->faint <= 0)
                 {
@@ -880,8 +892,8 @@ static void Johnny_800C5168(Work *work)
 
                 work->unkB1C |= 0x400;
 
-                AN_PunchFog(&work->control.mov);
-                GM_SeSet(&work->control.mov, SE_V_ENE_PUNCHED);
+                AN_Fog(&work->control.mov);
+                GM_SeSet(&work->control.mov, VO_ENEMY_PUNCHED);
             }
             else
             {
@@ -895,8 +907,8 @@ static void Johnny_800C5168(Work *work)
                 work->unkB30.vx *= 4;
                 work->unkB30.vz *= 4;
 
-                AN_PunchFog(&work->control.mov);
-                GM_SeSet(&work->control.mov, SE_V_ENE_THROWN);
+                AN_Fog(&work->control.mov);
+                GM_SeSet(&work->control.mov, VO_ENEMY_THROWN);
             }
         }
         else
@@ -909,7 +921,7 @@ static void Johnny_800C5168(Work *work)
         work->unkB1C &= ~0x800;
         UnsetTargetClass( work->target, TARGET_DOWN );
 
-        GM_VoxInit();
+        s03b_boxall_800C9328();
     }
     else if (target->damaged & 0x2)
     {
@@ -926,13 +938,13 @@ static void Johnny_800C5168(Work *work)
             ClearAdjust(work);
 
             Johnny_800C5124(target);
-            GM_VoxInit();
+            s03b_boxall_800C9328();
         }
         else if (!(work->unkB1C & 0x800))
         {
             target->class |= TARGET_DOWN;
 
-            GM_SeSet(&work->control.mov, SE_V_ENE_GRABBED);
+            GM_SeSet(&work->control.mov, VO_ENEMY_GRABBED);
 
             work->unkBE4 = 0;
             work->unkB38 = Johnny_800C8B14;
@@ -943,7 +955,7 @@ static void Johnny_800C5168(Work *work)
             GM_ConfigMotionAdjust(&work->body, NULL);
             ClearAdjust(work);
 
-            GM_VoxInit();
+            s03b_boxall_800C9328();
         }
     }
 }
@@ -973,8 +985,8 @@ static void Johnny_800C5520(Work *work, int action)
     {
         index = (work->unkB1C & 0x4000) ? 10 : 0;
 
-        GM_VoxInit();
-        GM_VoxQueueDelay(work->vox_ids[index], 4);
+        s03b_boxall_800C9328();
+        s03b_boxall_800C93F0(work->vox_ids[index], 4);
 
         work->unkBE0 = work->vox_ids[index];
 
@@ -1052,7 +1064,7 @@ static void Johnny_800C57D0(Work *work, int arg1)
     }
     if (arg1 == 24)
     {
-        GM_SeSet2(0, 0x3F, SE_V_ENE_YAWN);
+        GM_SeSet2(0, 0x3F, VO_ENEMY_YAWN);
     }
 
     if (work->body.is_end != 0)
@@ -1076,8 +1088,8 @@ static void Johnny_800C588C(Work *work, int arg1)
 
         SetAction(work, 0);
 
-        GM_VoxInit();
-        GM_VoxQueueDelay(work->vox_ids[12], 4);
+        s03b_boxall_800C9328();
+        s03b_boxall_800C93F0(work->vox_ids[12], 4);
     }
     if (arg1 > 16)
     {
@@ -1100,7 +1112,7 @@ static void Johnny_800C594C(Work *work)
     if (GM_StreamStatus() == -1 && GM_NoisePower != 0)
     {
         index = (GV_Time & 0x1) ? 14 : 16;
-        GM_VoxQueue(work->vox_ids[index]);
+        s03b_boxall_800C93AC(work->vox_ids[index]);
     }
 }
 
@@ -1159,7 +1171,7 @@ static void Johnny_800C5A7C(Work *work, int action)
     case 0:
         if (!(action & 0x3F))
         {
-            GM_SeSet2(0, 63, SE_V_ENE_SNORE);
+            GM_SeSet2(0, 63, VO_ENEMY_SNORE);
         }
 
         if (action == 348)
@@ -1175,11 +1187,11 @@ static void Johnny_800C5A7C(Work *work, int action)
             work->unkB1C |= 0x10000;
 
             SetAction(work, 0);
-            AN_HeadMark(&work->body.objs->objs[6].world, 0);
+            AN_Unknown_800CA1EC(&work->body.objs->objs[6].world, 0);
 
             if (!(work->unkB1C & 0x2000000))
             {
-                GM_VoxQueue(work->vox_ids[3]);
+                s03b_boxall_800C93AC(work->vox_ids[3]);
                 work->unkB4C = 2;
                 work->unkB1C |= 0x2000000;
             }
@@ -1209,7 +1221,7 @@ static void Johnny_800C5A7C(Work *work, int action)
         if ((action >= 512) && (GM_StreamStatus() == -1))
         {
             work->unkB4C = 3;
-            GM_VoxQueue(work->vox_ids[4]);
+            s03b_boxall_800C93AC(work->vox_ids[4]);
             SetAction(work, 11);
         }
         break;
@@ -1330,8 +1342,8 @@ static void Johnny_800C6054(Work *work, int action)
 
         index = !(work->unkB1C & 0x800000) ? 1 : 2;
         work->unkB1C |= 0x800000;
-        GM_VoxInit();
-        GM_VoxQueueDelay(work->vox_ids[index], 4);
+        s03b_boxall_800C9328();
+        s03b_boxall_800C93F0(work->vox_ids[index], 4);
         GM_SeSet2(0, 0x3F, 0xB4);
     }
     if (work->unkB4C == 0)
@@ -1414,7 +1426,7 @@ static void Johnny_800C631C(Work *work, int action)
     {
         work->control.turn.vy = 0;
         SetAction(work, 10);
-        GM_VoxQueue(work->vox_ids[5]);
+        s03b_boxall_800C93AC(work->vox_ids[5]);
     }
     if (work->body.is_end != 0)
     {
@@ -1510,7 +1522,7 @@ static void Johnny_800C65F8(Work *work, int arg1)
     {
         SetAction(work, 6);
         work->control.turn.vy = (work->unkAD0->pad & 0x1F) * 512;
-        AN_HeadMark(&work->body.objs->objs[6].world, 3);
+        AN_Unknown_800CA1EC(&work->body.objs->objs[6].world, 3);
     }
     if (Johnny_800C470C(work) != 0)
     {
@@ -1556,7 +1568,7 @@ static void Johnny_800C66A4(Work *work, int action)
         else if (work->body.is_end != 0)
         {
             work->control.mov = *work->unkAD0;
-            AN_HeadMark(&work->body.objs->objs[6].world, 3);
+            AN_Unknown_800CA1EC(&work->body.objs->objs[6].world, 3);
         }
     }
 }
@@ -1974,11 +1986,11 @@ static void Johnny_800C7428(Work *work, int action)
     if (action == 0)
     {
         work->unkB1C &= ~0x80000000;
-        GM_VoxInit();
-        GM_VoxQueueDelay(work->vox_ids[13], 4);
+        s03b_boxall_800C9328();
+        s03b_boxall_800C93F0(work->vox_ids[13], 4);
         GM_SeSet2(0, 0x3F, SE_EXCLAMATION);
         NewPadVibration(johnny_vibration1_800C32C0, 2);
-        AN_HeadMark(&work->body.objs->objs[6].world, 0);
+        AN_Unknown_800CA1EC(&work->body.objs->objs[6].world, 0);
         SetAction(work, 5);
         work->unkB1C &= ~0x40000000;
     }
@@ -2016,7 +2028,7 @@ static void Johnny_800C753C(Work *work, int action)
     if (action == 0)
     {
         work->unkB1C |= 0x80000000;
-        GM_VoxInit();
+        s03b_boxall_800C9328();
 
         SetAction(work, 2);
 
@@ -2077,11 +2089,11 @@ static void Johnny_800C753C(Work *work, int action)
         }
         else
         {
-            AN_HeadMark(&work->body.objs->objs[6].world, 0);
+            AN_Unknown_800CA1EC(&work->body.objs->objs[6].world, 0);
             GM_SeSet2(0, 63, SE_EXCLAMATION);
 
-            GM_VoxInit();
-            GM_VoxQueueDelay(work->vox_ids[8], 4);
+            s03b_boxall_800C9328();
+            s03b_boxall_800C93F0(work->vox_ids[8], 4);
 
             NewPadVibration(johnny_vibration1_800C32C0, 2);
 
@@ -2131,7 +2143,7 @@ static void Johnny_800C7804(Work *work, int arg1)
         work->unkB1C &= ~0x80000000;
         SetAction(work, 0);
 
-        AN_HeadMark(&work->body.objs->objs[6].world, 3);
+        AN_Unknown_800CA1EC(&work->body.objs->objs[6].world, 3);
 
         work->unkB60 = GM_PlayerPosition;
         work->unkB60.pad = GM_PlayerControl->turn.vy;
@@ -2180,7 +2192,7 @@ static void Johnny_800C794C(Work *work, int arg1)
         {
             work->unkB50 = 0;
             work->unkB44 = &Johnny_800C6FC0;
-            AN_HeadMark(&work->body.objs->objs[6].world, 0);
+            AN_Unknown_800CA1EC(&work->body.objs->objs[6].world, 0);
             GM_SeSet2(0, 0x3F, SE_EXCLAMATION);
             NewPadVibration(johnny_vibration1_800C32C0, 2);
             GCL_ExecProc(work->proc_id[4], NULL);
@@ -2210,7 +2222,7 @@ static void Johnny_800C7A64(Work *work, int action)
     {
         work->unkB1C |= 0x80000000;
 
-        GM_VoxInit();
+        s03b_boxall_800C9328();
         OpenCinemaScreen(1, 30000);
 
         GM_GameStatus |= STATE_PADRELEASE | STATE_PAUSE_ONLY;
@@ -2266,14 +2278,14 @@ static void Johnny_800C7BF8(Work *work, int action)
         work->unkB1C |= 0x80000000;
         work->target->class = TARGET_AVAIL;
 
-        GM_VoxInit();
+        s03b_boxall_800C9328();
         SetAction(work, 31);
         GM_SeSet2(0, 63, 180);
     }
 
     if (action == 4)
     {
-        GM_VoxQueue(work->vox_ids[2]);
+        s03b_boxall_800C93AC(work->vox_ids[2]);
     }
 
     switch (work->unkB4C)
@@ -2309,15 +2321,15 @@ static void Johnny_800C7BF8(Work *work, int action)
         GM_SnakeCamera.position = GM_PlayerPosition;
         GM_SnakeCamera.position.vy += 500;
 
-        GM_SnakeCamera.subject_rotate.vz = 0;
-        GM_SnakeCamera.subject_rotate.vx = 0;
+        GM_SnakeCamera.rotate2.vz = 0;
+        GM_SnakeCamera.rotate2.vx = 0;
 
         campos.vx = 5500;
         campos.vz = 750;
         campos.vy = 0;
 
         GV_SubVec3(&campos, &GM_PlayerPosition, &diff);
-        GM_SnakeCamera.subject_rotate.vy = GV_VecDir2(&diff);
+        GM_SnakeCamera.rotate2.vy = GV_VecDir2(&diff);
 
         if (work->unkB4C == 2)
         {
@@ -2355,7 +2367,7 @@ static void Johnny_800C7BF8(Work *work, int action)
     case 5:
         if ((GM_StreamStatus() == -1) && Johnny_800C43D0(0xAE93) && (GM_PlayerStatus & PLAYER_CHECK_WALL))
         {
-            GM_VoxQueueDelay(work->vox_ids[17], 4);
+            s03b_boxall_800C93F0(work->vox_ids[17], 4);
         }
         break;
     }
@@ -2379,7 +2391,7 @@ static void Johnny_800C7F78(Work *work, int action)
         GM_ConfigMotionAdjust(&work->body, NULL);
         ClearAdjust(work);
 
-        AN_HeadMark(&work->body.objs->objs[6].world, 0);
+        AN_Unknown_800CA1EC(&work->body.objs->objs[6].world, 0);
         GM_SeSet2(0, 63, SE_EXCLAMATION);
 
         NewPadVibration(johnny_vibration1_800C32C0, 2);
@@ -2416,9 +2428,9 @@ static void Johnny_800C7F78(Work *work, int action)
 
     GV_SubVec3(&GM_PlayerPosition, &GM_SnakeCamera.position, &diff);
 
-    GM_SnakeCamera.subject_rotate.vx = 320;
-    GM_SnakeCamera.subject_rotate.vz = 0;
-    GM_SnakeCamera.subject_rotate.vy = GV_VecDir2(&diff);
+    GM_SnakeCamera.rotate2.vx = 320;
+    GM_SnakeCamera.rotate2.vz = 0;
+    GM_SnakeCamera.rotate2.vy = GV_VecDir2(&diff);
 
     if (work->unkB1C & 0x4000000)
     {
@@ -2457,13 +2469,13 @@ static void Johnny_800C7F78(Work *work, int action)
     {
         if ((work->unkB48 == Johnny_800C6C10) && (action == 0))
         {
-            GM_VoxInit();
-            GM_VoxQueueDelay(work->vox_ids[13], 4);
+            s03b_boxall_800C9328();
+            s03b_boxall_800C93F0(work->vox_ids[13], 4);
         }
 
-        if ((action == 65) || GM_VoxEnd())
+        if ((action == 65) || s03b_boxall_800C95EC())
         {
-            GM_VoxInit();
+            s03b_boxall_800C9328();
 
             GM_Camera.first_person = 0;
             GM_GameStatus &= ~( STATE_PADRELEASE | STATE_PAUSE_ONLY );
@@ -2484,8 +2496,8 @@ static void Johnny_800C7F78(Work *work, int action)
     {
         if (action == 0)
         {
-            GM_VoxInit();
-            GM_VoxQueueDelay(work->vox_ids[8], 4);
+            s03b_boxall_800C9328();
+            s03b_boxall_800C93F0(work->vox_ids[8], 4);
             GCL_ExecProc(work->proc_id[4], NULL);
         }
 
@@ -2511,8 +2523,8 @@ static void Johnny_800C7F78(Work *work, int action)
     {
         if (action == 0)
         {
-            GM_VoxInit();
-            GM_VoxQueueDelay(work->vox_ids[7], 4);
+            s03b_boxall_800C9328();
+            s03b_boxall_800C93F0(work->vox_ids[7], 4);
         }
 
         if (action == 32)
@@ -2580,7 +2592,7 @@ static void Johnny_800C8400(Work *work, int action)
         {
             GM_SeSet2(0, 0x3F, SE_EXCLAMATION);
             NewPadVibration(johnny_vibration1_800C32C0, 2);
-            AN_HeadMark(&work->body.objs->objs[6].world, 0);
+            AN_Unknown_800CA1EC(&work->body.objs->objs[6].world, 0);
         }
     }
 }
@@ -2638,7 +2650,7 @@ static void Johnny_800C8654(Work *work, int action)
     }
     if (action == 20)
     {
-        GM_SeSet(&work->control.mov, SE_V_ENE_PUNCHED);
+        GM_SeSet(&work->control.mov, VO_ENEMY_PUNCHED);
         GM_SeSet(&work->control.mov, SE_HIT_FLOOR);
     }
     if (work->body.is_end != 0)
@@ -2749,7 +2761,7 @@ static void Johnny_800C88C8(Work *work, int action)
         {
             GM_SeSet2(0, 63, SE_EXCLAMATION);
             NewPadVibration(johnny_vibration1_800C32C0, 2);
-            AN_HeadMark(&work->body.objs->objs[6].world, 0);
+            AN_Unknown_800CA1EC(&work->body.objs->objs[6].world, 0);
         }
 
         work->control.radar_atr |= RADAR_SIGHT;
@@ -2833,7 +2845,7 @@ static void Johnny_800C8B14(Work *work, int action)
     {
         work->target->captured = 0;
         work->target->faint = 0;
-        GM_SeSet(&work->control.mov, SE_V_ENE_THROWN);
+        GM_SeSet(&work->control.mov, VO_ENEMY_THROWN);
         work->unkB38 = Johnny_800C8C34;
         work->unkB4E = 0;
         work->unkB4C = 0;
@@ -2866,7 +2878,7 @@ static void Johnny_800C8CD4(Work *work, int action)
 {
     if (action == 0)
     {
-        GM_SeSet(&work->control.mov, SE_V_ENE_GRABBED);
+        GM_SeSet(&work->control.mov, VO_ENEMY_GRABBED);
         SetAction(work, 28);
         work->unkBE4 = 0;
     }
@@ -2887,11 +2899,11 @@ static void Johnny_800C8D58(Work *work, int action)
     if (action == 0)
     {
         work->control.radar_atr &= ~RADAR_SIGHT;
-        GM_SeSet(&work->control.mov, SE_V_ENE_THROWN);
-        GM_SeSet(&work->control.mov, SE_V_ENE_SNAPPED);
+        GM_SeSet(&work->control.mov, VO_ENEMY_THROWN);
+        GM_SeSet(&work->control.mov, VO_ENEMY_SNAPPED);
         SetAction(work, 29);
         work->target->vital -= 255;
-        GM_EnemyKillCount++;
+        GM_TotalEnemiesKilled++;
     }
     if (action > 48 && action < 60)
     {
@@ -2955,7 +2967,7 @@ static void Johnny_800C8E84(Work *work, int action)
             work->target->captured = 0;
             work->target->faint = 0;
 
-            GM_SeSet(&control->mov, SE_V_ENE_THROWN);
+            GM_SeSet(&control->mov, VO_ENEMY_THROWN);
 
             work->unkB38 = Johnny_800C8C34;
             work->unkB4E = 0;
@@ -3091,7 +3103,7 @@ static void Johnny_800C92E0(Work *work, int arg1)
         if (arg1 == 48)
         {
             SetAction(work, 1);
-            GM_VoxQueue(work->vox_ids[9]);
+            s03b_boxall_800C93AC(work->vox_ids[9]);
             GM_ConfigMotionAdjust(&work->body, work->adjust);
         }
         switch (work->unkB4C)
@@ -3407,11 +3419,11 @@ static void Johnny_800C9CA8(Work *work, int field_B10)
         s03c_dword_800C32C8 = 3;
         work->control.radar_atr |= RADAR_UNK4;
         work->unkB1C &= ~0x80000000;
-        GM_VoxInit();
-        GM_VoxQueueDelay(work->vox_ids[13], 4);
+        s03b_boxall_800C9328();
+        s03b_boxall_800C93F0(work->vox_ids[13], 4);
         NewPadVibration(johnny_vibration1_800C32C0, 2);
         GM_SeSet2(0, 0x3F, SE_EXCLAMATION);
-        AN_HeadMark(&work->body.objs->objs[6].world, 0);
+        AN_Unknown_800CA1EC(&work->body.objs->objs[6].world, 0);
         work->unkB38 = Johnny_800C6D84;
         work->unkB4E = 0;
         work->unkB4C = 0;
@@ -3435,7 +3447,7 @@ static void Johnny_800C9D64(Work *work)
     Johnny_800C4DCC(work);
     Johnny_800C4E5C(work);
     Johnny_800C50D0(work);
-    GM_VoxTick();
+    s03b_boxall_800C9404();
     if (work->body.objs->adjust)
     {
         sna_act_helper2_helper2_80033054(GV_StrCode("ジョニー"), &work->adjust[6]); // ジョニー = Joni = Johnny
@@ -3527,7 +3539,7 @@ static void Die(Work *work)
     GV_ACT *weapon;
     GV_ACT *gunlight;
 
-    GM_ResetHomingTarget(work->homing);
+    GM_FreeHomingTarget(work->homing);
     shadow = work->shadow;
     if (shadow != NULL)
     {
@@ -3546,7 +3558,7 @@ static void Die(Work *work)
     GM_FreeTarget(work->target);
     GM_FreeControl(&work->control);
     GM_FreeObject(&work->body);
-    GM_VoxInit();
+    s03b_boxall_800C9328();
 }
 
 static int InitTarget(Work *work)
@@ -3561,7 +3573,7 @@ static int InitTarget(Work *work)
 
     GM_SetTarget(target, ( TARGET_AVAIL | TARGET_FLAG ), ENEMY_SIDE, &target_size);
     GM_SetPowerTarget(target, POWER_DECREASE, -1, 192, 10, &DG_ZeroVector);
-    work->homing = GM_SetHomingTarget(&work->body.objs->objs[6].world, &work->control);
+    work->homing = GM_AllocHomingTarget(&work->body.objs->objs[6].world, &work->control);
     work->homing->flag = TRUE;
     return 0;
 }
@@ -3718,7 +3730,7 @@ static void InitExtra(Work *work)
     work->unkB54 = 0;
     work->unkB74 = 0;
     work->unkB1C |= 0x20000000;
-    work->player_status = GM_PlayerStatus & ~STATE_RADAR_ON_REQ;
+    work->player_status = GM_PlayerStatus & ~STATE_SHOW_RADAR;
     work->unkB30 = DG_ZeroVector;
     NagivateInit(&work->nav, work->control.map->hzd, &work->control.mov);
 }
@@ -3810,10 +3822,10 @@ static int GetResources(Work *work, int name, int where)
             indices.vy = 6;
             indices.vz = 12;
             indices.pad = 15;
-            work->shadow = NewHumanShadow(control, object, indices);
+            work->shadow = NewShadow(control, object, indices);
             if (work->shadow != NULL)
             {
-                GM_VoxInit();
+                s03b_boxall_800C9328();
                 return 0;
             }
         }
@@ -3825,7 +3837,7 @@ void *NewJohnny(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work == NULL)
     {
         return NULL;

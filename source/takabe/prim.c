@@ -1,22 +1,23 @@
 #include "prim.h"
 
-#include <stdio.h>
-#include <stdlib.h>
+#include <stddef.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
 
-#include "mgstype.h"
-#include "libdg.h"
-#include "game.h"       // for GM_MakePrim
+#include "common.h"
+#include "libdg/libdg.h"
+#include "game/game.h"          // for GM_MakePrim
+
+extern DG_CHANL DG_Chanls[3];
 
 /*---------------------------------------------------------------------------*/
 
-static void *MakeIndividualRect3DPrimHandler(DG_PRIM *prim, POLY_FT4 *packs, int n_packs)
+static POLY_FT4 *MakeIndividualRect3DPrimHandler(DG_PRIM *prim, POLY_FT4 *packs, int n_packs)
 {
     SVECTOR *verts;
     SVECTOR *in;
-    int      screen;
+    int      clip_dist;
     int      zdiv;
     int      range;
     int      x, y;
@@ -25,7 +26,7 @@ static void *MakeIndividualRect3DPrimHandler(DG_PRIM *prim, POLY_FT4 *packs, int
     verts = prim->pos;
     in = (SVECTOR *)getScratchAddr(0);
 
-    screen = DG_Chanls[1].screen;
+    clip_dist = DG_Chanls[1].clip_distance;
 
     while (--n_packs >= 0)
     {
@@ -33,7 +34,7 @@ static void *MakeIndividualRect3DPrimHandler(DG_PRIM *prim, POLY_FT4 *packs, int
 
         if (zdiv != 0)
         {
-            range = (verts->pad * screen) / zdiv;
+            range = (verts->pad * clip_dist) / zdiv;
 
             SSTOREL(zdiv, &packs->tag);
 
@@ -113,7 +114,7 @@ DG_PRIM *Takabe_MakeIndividualRect3DPrim(int n_prims, SVECTOR *pos)
 {
     DG_PRIM *prim = GM_MakePrim(DG_PRIM_FREEPACKS | DG_PRIM_POLY_FT4, n_prims, pos, NULL);
 
-    prim->callback = MakeIndividualRect3DPrimHandler;
+    prim->handler = &MakeIndividualRect3DPrimHandler;
     prim->n_prims = n_prims;
 
     return prim;

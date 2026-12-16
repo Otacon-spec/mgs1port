@@ -1,15 +1,21 @@
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 #include "game/vibrate.h"       // for NewPadVibration
-#include "chara/snake/shadow.h" // for NewHumanShadow
+#include "chara/snake/shadow.h" // for NewShadow
 #include "takabe/cineutil.h"    // for OpenCinemaScreen, etc.
 
+extern GM_SnakeCameraWork GM_SnakeCamera;
+
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL      GV_ACTOR_USER
 
 #define NUM_JOINT       16
 #define MOTION_DATA     GV_StrCode("sne_11d2")
@@ -56,7 +62,7 @@ static void Act(Work *work)
     DG_GetLightMatrix(&work->control.mov, work->light);
 
     GM_SnakeCamera.position = work->control.mov;
-    GM_SnakeCamera.subject_rotate = work->control.rot;
+    GM_SnakeCamera.rotate2 = work->control.rot;
     GM_SnakeCamera.track = 4000;
 
     work->control.height = work->body.height;
@@ -316,7 +322,7 @@ static int GetResources(Work *work, int name, int where)
     indices.vy = 6;
     indices.vz = 12;
     indices.pad = 15;
-    work->shadow = NewHumanShadow(control, body, indices);
+    work->shadow = NewShadow(control, body, indices);
 
     work->state = 0;
 
@@ -330,7 +336,7 @@ void *NewLanding(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(work, Act, Die, "landing.c");

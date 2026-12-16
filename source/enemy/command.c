@@ -1,17 +1,23 @@
+#include "command.h"
 #include "enemy.h"
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
-#include "mts.h"        // for fprintf
+#include "common.h"
+#include "mts/mts.h" // for fprintf
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 #include "game/vibrate.h"
+#include "linkvar.h"
+#include "sound/g_sound.h"
 #include "strcode.h"
 
-int SECTION(".bss") bikkuri_time;
+int SECTION(".bss") s00a_dword_800E0CA0;
 int SECTION(".bss") s00a_dword_800E0CA4;
 int SECTION(".bss") s00a_dword_800E0CA8;
 int SECTION(".bss") s00a_dword_800E0CAC;
@@ -19,10 +25,10 @@ int SECTION(".bss") s00a_dword_800E0CAC;
 GM_CameraSystemWork SECTION(".bss") s00a_dword_800E0CB0;
 
 int SECTION(".bss") s00a_dword_800E0D2C;
-int SECTION(".bss") bikkuri_flag;
+int SECTION(".bss") s00a_dword_800E0D30;
 int SECTION(".bss") s00a_dword_800E0D34;
 
-SVECTOR SECTION(".bss") bikkuri_pos;
+SVECTOR SECTION(".bss") s00a_dword_800E0D38;
 
 int SECTION(".bss") COM_PlayerOnZone;
 
@@ -61,6 +67,10 @@ int SECTION(".bss") s00a_dword_800E0F6C;
 
 int SECTION(".bss") COM_PlayerMapOne[8];
 
+extern int       GM_event_camera_flag;
+extern CONTROL  *GM_WhereList[94];
+extern GM_CameraSystemWork GM_Camera;
+
 SVECTOR ENEMY_TARGET_SIZE   = { 300, 1000, 300 };
 SVECTOR ENEMY_TARGET_FORCE  = { 0, 0, 0 };
 SVECTOR ENEMY_ATTACK_SIZE   = { 800, 500, 800 };
@@ -82,6 +92,11 @@ int s00a_dword_800C35E4[] = {
     0x00001644,
     0x000016A8
 };
+
+const char aCresetposd_800E07FC[] = " c_reset_pos = %d \n";
+const char aKottida_800E0810[] = "kottida !!\n";
+
+#define EXEC_LEVEL GV_ACTOR_PREV
 
 int s00a_command_800CEA2C( WatcherWork *work )
 {
@@ -143,7 +158,7 @@ void s00a_command_800CEB54(void)
     EnemyCommand.com_map = GM_PlayerMap;
 }
 
-int GetMapJointZone( int map_id, int val )
+int s00a_command_800CEBCC( int map_id, int val )
 {
     int i;
     A4_STRUCT *unk = &EnemyCommand.field_0xA4;
@@ -164,13 +179,17 @@ end:
     return -1;
 }
 
-void COM_CallBikkuriSe( SVECTOR *pos, int flag )
+void s00a_command_800CEC40( SVECTOR *mov , int flag )
 {
-    bikkuri_flag |= ( flag | 0x1 );
-    bikkuri_pos.vx = pos->vx;
-    bikkuri_pos.vy = pos->vy;
-    bikkuri_pos.vz = pos->vz;
-    if ( bikkuri_time == 0 ) bikkuri_time = 32;
+    s00a_dword_800E0D38.vx = mov->vx;
+    s00a_dword_800E0D30 |= 1 | flag;
+    s00a_dword_800E0D38.vy = mov->vy;
+    s00a_dword_800E0D38.vz = mov->vz;
+
+    if ( s00a_dword_800E0CA0 == 0 )
+    {
+        s00a_dword_800E0CA0 = 32;
+    }
 }
 
 void s00a_command_800CEC90( void )
@@ -188,16 +207,16 @@ void s00a_command_800CEC90( void )
 
 void s00a_command_800CECF4(void)
 {
-    if ( bikkuri_time == 32 )
+    if ( s00a_dword_800E0CA0 == 32 )
     {
          GM_SeSet2( 0, 0x3F, SE_EXCLAMATION );
     }
 
-    bikkuri_time--;
+    s00a_dword_800E0CA0--;
 
-    if ( bikkuri_time < 0 )
+    if ( s00a_dword_800E0CA0 < 0 )
     {
-        bikkuri_time = 0;
+        s00a_dword_800E0CA0 = 0;
     }
 }
 
@@ -291,7 +310,7 @@ void s00a_command_800CEE98(void)
     }
 
     EnemyCommand.c_reset_pos = reset_pos;
-    fprintf( 1, " c_reset_pos = %d \n", reset_pos );
+    fprintf( 1, aCresetposd_800E07FC, reset_pos );
 }
 
 int s00a_command_800CEFE4( int val )
@@ -303,32 +322,32 @@ void s00a_command_800CF024( int *val )
 {
     if ( COM_GameStatus & 1 )
     {
-        *val = SE_V_ENE_FOUND03; // 敵兵「（無線）いたぞ！」
+        *val = VO_ENEMY_LETSGO;
     }
     else
     {
-        *val = SE_V_ENE_FOUND01; // 敵兵「誰だ！」
+        *val = VO_ENEMY_WHOSTHAT;
     }
 }
 
 void s00a_command_800CF050( int *val )
 {
-    *val = SE_V_ENE_NOISE; // 敵兵「何の音だ？」
+    *val = VO_ENEMY_THATNOISE;
 }
 
 void s00a_command_800CF05C( int *val )
 {
-    *val = SE_V_ENE_JUSTABOX; // 敵兵「ただの箱か」
+    *val = VO_ENEMY_JUSTABOX;
 }
 
 void s00a_command_800CF068( int *val )
 {
-    *val = SE_V_ENE_FOOTPRINTS; // 敵兵「この足跡は？」
+    *val = VO_ENEMY_FOOTPRINTS;
 }
 
 void s00a_command_800CF074( int *val )
 {
-    *val = SE_V_ENE_NOTHING; // 敵兵「気のせいか」
+    *val = VO_ENEMY_NOTHINGHERE;
 }
 
 void s00a_command_800CF080( int* val )
@@ -336,18 +355,18 @@ void s00a_command_800CF080( int* val )
     switch( s00a_command_800CEFE4( 3 ) )
     {
     case 0:
-        *val = SE_V_ENE_FOUND03; // 敵兵「（無線）いたぞ！」
+        *val = VO_ENEMY_LETSGO;
         break;
     case 1:
     case 2:
-        *val = SE_V_ENE_FOUND02; // 敵兵「（無線）こっちだ！」
+        *val = VO_ENEMY_THISWAY;
         break;
     }
 }
 
 void s00a_command_800CF0CC( int *val )
 {
-    *val = SE_V_ENE_RETURN; // 敵兵「（無線）配置に戻るぞ！」
+    *val = VO_ENEMY_RETURN;
 }
 
 void s00a_command_800CF0D8( int* val )
@@ -355,8 +374,8 @@ void s00a_command_800CF0D8( int* val )
     switch ( s00a_command_800CEFE4( 2 ) )
     {
     case 0:
-        fprintf( 1, "kottida !!\n" );
-        *val = SE_V_ENE_FOUND02; // 敵兵「（無線）こっちだ！」
+        fprintf( 1, aKottida_800E0810 );
+        *val = VO_ENEMY_THISWAY;
         return;
     case 1:
         *val = 0;
@@ -401,7 +420,7 @@ void s00a_command_800CF200(void)
 {
     if ( EnemyCommand.field_0x170 < 6000 && ( mts_get_tick_count() - EnemyCommand.field_0x174 ) > 40 )
     {
-       if ( EnemyCommand.field_0x17A && GM_Weapon != WP_Rifle )
+       if ( EnemyCommand.field_0x17A && GM_CurrentWeaponId != WP_Rifle )
        {
            GM_SeSetMode( &GM_PlayerPosition, SE_HEARTBEAT, GM_SEMODE_REAL );
        }
@@ -517,6 +536,16 @@ void s00a_command_800CF420( ENEMY_COMMAND* command )
     }
 }
 
+const char s00a_aResetmaxdnumd_800E083C[] = "reset max=%d num=%d \n";
+const char aGmenemywatchcountd_800E0854[] = " GM_EnemyWatchCount = [%d] \n";
+const char aNowzonedrzoned_800E0874[] = " now zone = %d r_zone=%d\n";
+const char aNotrestrctedaread_800E0890[] = " ? ? ? Not Restrcted Area [%d] !!!!\n";
+const char aErrerrerrnotlinkroutedtod_800E08B8[] = " Err Err Err Not Link Route [%d] to [%d] !!!!\n";
+const char aCommanderrnozoneidingclzdidd_800E08E8[] = "command:!!!Err No Zone ID In Gcl z%d id%d!!!!!!!!\n";
+const char aCommandcwhereissnake_800E091C[] = "command.c:  Where Is Snake ????\n";
+const char aCom_noisemode_disD_800E0940[] = " COM_NOISEMODE_DIS =%d \n";
+const char aEeeDDDTD_800E095C[] = "eee %d %d %d t %d \n";
+
 void s00a_command_800CF504( WATCHER *struct_c8 , int i )
 {
     int x = struct_c8->field_08;
@@ -560,7 +589,7 @@ void s00a_command_800CF504( WATCHER *struct_c8 , int i )
                     s00a_command_800CEE98();
                     struct_c8->field_04 = x;
                     struct_c8->field_08 = 0;
-                    printf( "reset max=%d num=%d \n", EnemyCommand.reset_enemy_max, EnemyCommand.reset_enemy_num );
+                    printf( (char *)s00a_aResetmaxdnumd_800E083C, EnemyCommand.reset_enemy_max, EnemyCommand.reset_enemy_num );
                 }
             return;
         }
@@ -620,7 +649,7 @@ void s00a_command_800CF704( ENEMY_COMMAND *command )
                 if ( !( COM_GameStatus & 2 ) )
                 {
                     GM_EnemyWatchCount ++;
-                    printf( " GM_EnemyWatchCount = [%d] \n", GM_EnemyWatchCount );
+                    printf( (char *)aGmenemywatchcountd_800E0854, GM_EnemyWatchCount );
                 }
                 EnemyCommand.field_0x182 = 0;
             }
@@ -771,7 +800,7 @@ void s00a_command_800CFA94( CommanderWork* work )
 
     if ( EnemyCommand.field_0x98 == 0 )
     {
-        bikkuri_flag |= 2;
+        s00a_dword_800E0D30 |= 2;
         if ( EnemyCommand.field_0x17C >= 0 )
         {
             GCL_ExecProc( EnemyCommand.field_0x17C, NULL );
@@ -816,13 +845,13 @@ int s00a_command_800CFC4C( WatcherWork* work, int r_zone )
     pos.vy = zone->y;
     pos.vz = zone->z;
 
-    r_zone_shift = HZD_Address( r_zone, r_zone );
+    r_zone_shift = HZD_ZoneAddress( r_zone );
 
     for (;;)
     {
-        printf( " now zone = %d r_zone=%d\n", addr, r_zone );
+        printf( (char *)aNowzonedrzoned_800E0874, addr, r_zone );
 
-        l_zone_shift = HZD_Address( addr, addr );
+        l_zone_shift = HZD_ZoneAddress( addr );
 
         route_addr = HZD_Navigate( hzd,  l_zone_shift, r_zone_shift, &pos );
 
@@ -830,11 +859,11 @@ int s00a_command_800CFC4C( WatcherWork* work, int r_zone )
         {
             if ( addr == r_zone )
             {
-                printf( " ? ? ? Not Restrcted Area [%d] !!!!\n", addr );
+                printf( (char *)aNotrestrctedaread_800E0890, addr );
                 return addr;
             }
 
-            printf( " Err Err Err Not Link Route [%d] to [%d] !!!!\n", addr, r_zone );
+            printf( (char *)aErrerrerrnotlinkroutedtod_800E08B8, addr, r_zone );
             return addr;
         }
 
@@ -881,7 +910,7 @@ void s00a_command_800CFDC8( WatcherWork* work, int addr, int idx )
     }
     else
     {
-        printf( "command:!!!Err No Zone ID In Gcl z%d id%d!!!!!!!!\n", addr, zone->padding );
+        printf( (char *)aCommanderrnozoneidingclzdidd_800E08E8, addr, zone->padding );
     }
 }
 
@@ -952,7 +981,7 @@ void s00a_command_800CFEA8( void )
             }
             else
             {
-                printf( "command.c:  Where Is Snake ????\n" );
+                printf( (char *)aCommandcwhereissnake_800E091C );
             }
         }
 
@@ -1114,8 +1143,8 @@ static void GetResources( CommanderWork *work, int name, int where )
     COM_PlayerPosition = DG_ZeroVector;
     COM_PlayerMap = where;
     COM_VibTime = 0;
-    bikkuri_time = 0;
-    bikkuri_flag = 0;
+    s00a_dword_800E0CA0 = 0;
+    s00a_dword_800E0D30 = 0;
     s00a_dword_800E0D2C = 0;
 
     for ( i = 0 ; i < 8 ; i++ )
@@ -1178,7 +1207,7 @@ static void GetResources( CommanderWork *work, int name, int where )
         COM_NOISEMODE_DIS = GCL_StrToInt( ops );
     }
 
-    printf( " COM_NOISEMODE_DIS =%d \n" , COM_NOISEMODE_DIS );
+    printf( ( void* )&aCom_noisemode_disD_800E0940 , COM_NOISEMODE_DIS );
     EnemyCommand.field_0x88.pad = 0;
 
     ops = GCL_GetOption( 't' );
@@ -1201,7 +1230,7 @@ static void GetResources( CommanderWork *work, int name, int where )
             COM_ALERT_DECREMENT = 4;
     }
 
-    printf( "eee %d %d %d t %d \n", EnemyCommand.field_0x88.vx, EnemyCommand.field_0x88.vy, EnemyCommand.field_0x88.vz, COM_ALERT_DECREMENT  );
+    printf( ( void* )&aEeeDDDTD_800E095C, EnemyCommand.field_0x88.vx, EnemyCommand.field_0x88.vy, EnemyCommand.field_0x88.vz, COM_ALERT_DECREMENT  );
 
     EnemyCommand.field_0x1C  = 0x1E;
     EnemyCommand.c_reset_pos = 0;
@@ -1287,7 +1316,7 @@ void *NewCommander(int name, int where, int argc, char **argv)
 {
     CommanderWork *work ;
 
-    work = GV_NewActor( GV_ACTOR_PREV, sizeof( CommanderWork ) ) ;
+    work = GV_NewActor( EXEC_LEVEL, sizeof( CommanderWork ) ) ;
     if ( work != NULL ) {
         GV_SetNamedActor( &( work->actor ), Act, Die, "command.c" );
         GetResources( work, name, where );

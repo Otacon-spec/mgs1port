@@ -1,11 +1,12 @@
 #define __LIBHZD_EVENT_C__
 #include "libhzd.h"
 
-#include "mgstype.h"
-#include "libgv.h"
-#include "libgcl.h"
-#include "game.h"
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 #include "game/delay.h"
+#include "linkvar.h"
 #include "strcode.h"
 
 STATIC int dword_8009D548[] = {0, 0x20, 0x40, 8, 0x800, 0x10000, 0x20000, 0x1000, 4, 1};
@@ -117,9 +118,9 @@ void HZD_SetEvent( HZD_EVT *event, int name )
         *tmp++ = 0;
     }
 
-    event->coord.vz = 0;
-    event->coord.vy = 0;
-    event->coord.vx = 0;
+    event->mov.vz = 0;
+    event->mov.vy = 0;
+    event->mov.vx = 0;
 }
 
 void HZD_ExecBind( HZD_BND *bnd, HZD_EVT *ev, int event, int type )
@@ -131,9 +132,9 @@ void HZD_ExecBind( HZD_BND *bnd, HZD_EVT *ev, int event, int type )
     *p++ = ev->object;
     *p++ = ev->name;
     *p++ = event;
-    *p++ = ev->coord.vx;
-    *p++ = ev->coord.vy;
-    *p++ = ev->coord.vz;
+    *p++ = ev->mov.vx;
+    *p++ = ev->mov.vy;
+    *p++ = ev->mov.vz;
     *p++ = type;
 
     args.argc = 7;
@@ -240,7 +241,7 @@ static inline int HZD_helper2_80029D50(HZD_BND *pBind, HZD_EVT *event)
 
     if (pBind->field_B_param_e & 0x1)
     {
-        diff = (-pBind->field_C_param_d + event->coord.pad) & 0xFFF;
+        diff = (-pBind->field_C_param_d + event->mov.pad) & 0xFFF;
 
         if (diff > 2048)
         {
@@ -264,7 +265,7 @@ static inline int HZD_helper2_80029D50(HZD_BND *pBind, HZD_EVT *event)
         }
         else if (GM_PlayerStatus != 0)
         {
-            if ((GM_FirstPerson != 0) && !(GM_PlayerStatus & PLAYER_INTRUDE))
+            if ((GM_UnkFlagBE != 0) && !(GM_PlayerStatus & 0x2))
             {
                 mask = 0xFFF4C011;
             }

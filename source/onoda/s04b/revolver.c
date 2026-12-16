@@ -1,14 +1,16 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
+#include "game/homing.h"
+#include "linkvar.h"
+#include "game/camera.h"
+extern CAMERA GM_CameraList[8];
+#include "common.h"
 #include "strcode.h"
 #include "anime/animconv/anime.h"
 #include "chara/snake/sna_init.h"
 #include "chara/snake/shadow.h"
+#include "game/game.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "libgv/libgv.h"
 #include "menu/menuman.h"
 #include "okajima/blood.h"
 #include "takabe/revbullt.h"
@@ -184,8 +186,8 @@ int     SECTION(".bss") revolver_used_bul;
 
 /*---------------------------------------------------------------------------*/
 
-void AN_RevolverFlash(MATRIX *);
-void *AN_HeadMark(MATRIX *mat, int mark);
+void NewAnime_8005E574(MATRIX *);
+void *AN_Unknown_800CA1EC(MATRIX *mat, int mark);
 
 void Voicesys_800CE2D0(void);
 void Voicesys_800CE300(void);
@@ -1130,8 +1132,8 @@ void s04c_revolver_800D0A94(Work* work, STATE *state)
         ReadRotMatrix(&world);
         NewRevolverBullet(&world, work->route.count);
         GM_SeSetPan(&work->control.mov, 178, 63);
-        AN_RevolverFlash(&world);
-        AN_RevolverSmoke(&work->control.mov);
+        NewAnime_8005E574(&world);
+        NewAnime_8005E6A4(&work->control.mov);
         work->field_87C = 1;
         state->time = 2;
         break;
@@ -1214,7 +1216,7 @@ void s04c_revolver_800D0DE0(Work *work, STATE *state)
     }
     else if ((GV_VecLen3(&diff) < work->field_968) && !s04c_revolver_800D0418(work))
     {
-        AN_HeadMark(&work->body.objs->objs[6].world, 0);
+        AN_Unknown_800CA1EC(&work->body.objs->objs[6].world, 0);
         s04c_revolver_800CF4A0(work);
     }
 
@@ -1554,7 +1556,7 @@ void s04c_revolver_800D168C(Work* work)
             pos.vy = mat.t[1];
             pos.vz = mat.t[2];
 
-            AN_RevolverSmoke(&pos);
+            NewAnime_8005E6A4(&pos);
             work->field_87C++;
         }
         else
@@ -1648,7 +1650,7 @@ static void Act(Work *work)
 
     if ((work->body.action2 == 3) && (work->field_888 != 0))
     {
-        diff = (GM_GameLevel >= 0) ? GM_GameLevel : 0;
+        diff = (GM_DifficultyFlag >= 0) ? GM_DifficultyFlag : 0;
         work->control.step.vx = (work->control.step.vx * (diff * 40 + 256)) / 256;
         work->control.step.vz = (work->control.step.vz * (diff * 40 + 256)) / 256;
     }
@@ -1800,7 +1802,7 @@ static int GetResources(Work *work, int name, int where)
     work->field_958 = s04c_revolver_800CF418;
     work->field_95C = s04c_revolver_800CF418;
 
-    hom = work->hom = GM_SetHomingTarget(&work->body.objs->objs[0].world, control);
+    hom = work->hom = GM_AllocHomingTarget(&work->body.objs->objs[0].world, control);
     hom->flag = 1;
 
     if (InitTarget(work) < 0)
@@ -1813,7 +1815,7 @@ static int GetResources(Work *work, int name, int where)
     indices.vz = 13;
     indices.pad = 16;
 
-    work->shadow = NewHumanShadow(control, body, indices);
+    work->shadow = NewShadow(control, body, indices);
     if (!work->shadow)
     {
         return -1;

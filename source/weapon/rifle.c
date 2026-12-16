@@ -1,32 +1,43 @@
 #include "weapon.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
-#include "okajima/bullet.h"
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
+#include "linkvar.h"
+#include "sound/g_sound.h"
+
+extern GM_CameraSystemWork GM_Camera;
+extern GM_SnakeCameraWork  GM_SnakeCamera;
+
+extern void *NewBullet(MATRIX *pMtx, int a2, int a3, int noiseLen);
 
 /*---------------------------------------------------------------------------*/
 // PSG1 Rifle
 
-#define BODY_DATA       GV_StrCode( "rifle" )
-#define BODY_FLAG       ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_SHADE \
-                        | DG_FLAG_GBOUND | DG_FLAG_ONEPIECE )
+#define EXEC_LEVEL      GV_ACTOR_AFTER
+
+#define RIFLE_MODEL     GV_StrCode("rifle")
 
 #define SEGMENT_ATR     ( HZD_SEG_NO_PLAYER )
 
+#define BODY_FLAG       ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_SHADE \
+                        | DG_FLAG_GBOUND | DG_FLAG_ONEPIECE )
+
 #define MAGAZINE_SIZE   5
 
-typedef struct _Work {
+typedef struct _Work
+{
     GV_ACT         actor;
-    OBJECT_NO_ROTS body;
+    OBJECT_NO_ROTS object;
     CONTROL       *root_ctrl;
     OBJECT        *root_obj;
     int            unit;
-    u_long        *flag;
+    u_long        *flags;
     int            side;
     int            time;
     void          *sight;
@@ -34,182 +45,224 @@ typedef struct _Work {
 
 /*---------------------------------------------------------------------------*/
 
-static SVECTOR ScopePos[ 2 ] = { { 0, 0, 0 }, { 0, 0, 3000 } };
-static SVECTOR BulletPos = { 5, 300, 80 };
+STATIC SVECTOR dword_8009F41C[2] = {
+    { 0, 0,    0, 0 },
+    { 0, 0, 3000, 0 }
+};
 
-static int GetZoomLimit( void )
+static int GetZoomLimit(void)
 {
-    MATRIX world;
-    SVECTOR pos[ 2 ];
     MATRIX *eye;
-    int hit, length;
+    MATRIX mtx;
+    SVECTOR vec[2];
+    int var_s2;
+    int length;
 
-    if ( ( GM_GameStatus & STATE_DEMO ) || GM_PlayerControl == NULL )
+    if ((GM_GameStatus < 0) || !GM_PlayerControl)
     {
-        eye = &DG_Chanl( 0 )->eye;
+        eye = &DG_Chanl(0)->eye;
     }
     else
     {
-        eye = &world;
-        world = GM_PlayerBody->objs->world;
-        DG_COPY_VEC( (VECTOR *)world.t, &GM_SnakeCamera.position );
+        eye = &mtx;
+        mtx = GM_PlayerBody->objs->world;
+        mtx.t[0] = GM_SnakeCamera.position.vx;
+        mtx.t[1] = GM_SnakeCamera.position.vy;
+        mtx.t[2] = GM_SnakeCamera.position.vz;
     }
 
-    DG_SetPos( eye );
-    DG_PutVector( ScopePos, pos, 2 );
+    DG_SetPos(eye);
+    DG_PutVector(dword_8009F41C, vec, 2);
 
-    hit = 0;
-    if ( HZD_OnlineHazardCheck( GM_PlayerControl->map->hzd, &pos[ 0 ], &pos[ 1 ], HZD_CHK_ALL, SEGMENT_ATR ) )
+    var_s2 = 0;
+
+    if (HZD_OnlineHazardCheck(GM_PlayerControl->map->hzd, &vec[0], &vec[1], HZD_CHK_ALL, SEGMENT_ATR))
     {
-        HZD_GetOnlinePoint( &pos[ 1 ] );
-        hit = 1;
+        HZD_GetOnlinePoint(&vec[1]);
+        var_s2 = 1;
     }
 
     length = 3000;
-    if ( hit )
+
+    if (var_s2)
     {
-        GV_SubVec3( &pos[ 1 ], &pos[ 0 ], &pos[ 0 ] );
-        length = GV_VecLen3( &pos[ 0 ] );
+        GV_SubVec3(&vec[1], &vec[0], &vec[0]);
+        length = GV_VecLen3(&vec[0]);
     }
 
-    if ( length < 1000 ) length = 320;
+    if (length < 1000)
+    {
+        length = 320;
+    }
+
     return length;
 }
 
 /*---------------------------------------------------------------------------*/
 
-static void Act( Work *work )
+STATIC SVECTOR svector_800AB8D4 = { 5, 300, 80, 0 };
+
+static void Act(Work *work)
 {
-    MATRIX world, pos;
-    SVECTOR rot;
-    u_long flag;
-    int time, limit, bullets;
+    MATRIX mtx, mtx2;
+    SVECTOR vec;
 
-    GM_SetCurrentMap( work->root_ctrl->map->index );
-    DG_GroupObjsEx( work->body.objs );
+    int temp_s1;
+    u_long flags;
+    int temp_v0;
+    int temp_v0_2;
+    short zoomLevel;
 
-    if ( !( work->root_obj->objs->flag & DG_FLAG_INVISIBLE ) )
+    GM_CurrentMap = work->root_ctrl->map->index;
+    DG_GroupObjsEx(work->object.objs);
+
+    if (!(work->root_obj->objs->flag & DG_FLAG_INVISIBLE))
     {
-        DG_VisibleObjs( work->body.objs );
+        DG_VisibleObjs(work->object.objs);
         GM_Camera.zoom = 320;
         return;
     }
 
-    DG_InvisibleObjs( work->body.objs );
+    DG_InvisibleObjs(work->object.objs);
 
-    flag = *work->flag;
+    flags = *work->flags;
 
-    if ( GM_Camera.first_person == 1 &&
-         work->sight == NULL &&
-         ( flag & 1 ) &&
-         ( work->root_obj->objs->flag & DG_FLAG_INVISIBLE ) )
+    if ((GM_Camera.first_person == 1) &&
+        !work->sight &&
+        (flags & 1) &&
+        (work->root_obj->objs->flag & DG_FLAG_INVISIBLE))
     {
-        work->sight = (void *)NewRifleSight( 1 );
-        sd_set_cli( SNG_SYUKAN_ON, SD_ASYNC );
+        work->sight = (void *)NewRifleSight(1);
+        sd_set_cli(0x01ffff20, SD_ASYNC);
     }
 
-    if ( flag & 1 )
+    if (flags & 1)
     {
-        time = work->time;
+        temp_v0 = work->time;
         work->time++;
 
-        if ( time >= 9 )
+        if (temp_v0 >= 9)
         {
-            limit = GetZoomLimit();
-            if ( GM_Camera.zoom < limit )
+            temp_v0_2 = GetZoomLimit();
+            zoomLevel = GM_Camera.zoom;
+
+            if (zoomLevel < temp_v0_2)
             {
                 GM_Camera.zoom += GM_Camera.zoom / 3;
-                if ( GM_Camera.zoom > limit ) GM_Camera.zoom = limit;
+
+                if (temp_v0_2 < GM_Camera.zoom)
+                {
+                    GM_Camera.zoom = temp_v0_2;
+                }
             }
             else
             {
-                GM_Camera.zoom = GV_NearExp4( GM_Camera.zoom, limit );
+                GM_Camera.zoom = GV_NearExp4(zoomLevel, temp_v0_2);
             }
         }
     }
 
-    bullets = GM_Magazine;
+    temp_s1 = GM_Magazine;
 
-    if ( bullets == 0 && ( flag & 2 ) )
+    if (!temp_s1 && (flags & 2))
     {
-        GM_SeSet( &work->root_ctrl->mov, SE_KARASHT );
-        GM_SetNoise( 5, 2, &work->root_ctrl->mov );
+        GM_SeSet(&work->root_ctrl->mov, SE_KARASHT);
+        GM_SetNoise(5, 2, &work->root_ctrl->mov);
     }
-    else if ( bullets > 0 && ( flag & 2 ) )
+    else if ((temp_s1 > 0) && (flags & 2))
     {
-        rot.vx = work->root_ctrl->rot.vx - 1024;
-        rot.vy = work->root_ctrl->rot.vy;
-        rot.vz = 0;
+        vec.vx = work->root_ctrl->rot.vx - 0x400;
+        vec.vy = work->root_ctrl->rot.vy;
+        vec.vz = 0;
 
-        RotMatrixYXZ( &rot, &world );
+        RotMatrixYXZ(&vec, &mtx);
 
-        DG_SetPos( &work->root_obj->objs->objs[ work->unit ].world );
-        DG_MovePos( &BulletPos );
+        DG_SetPos(&work->root_obj->objs->objs[work->unit].world);
+        DG_MovePos(&svector_800AB8D4);
 
-        ReadRotMatrix( &pos );
-        DG_COPY_VEC( (VECTOR *)world.t, (VECTOR *)pos.t );
+        ReadRotMatrix(&mtx2);
 
-        NewBullet( &world, work->side, 0, 2 );
-        GM_SeSet2( 0, 63, SE_PSG1_SHOT );
-        GM_SetNoise( 100, 2, &work->root_ctrl->mov );
+        mtx.t[0] = mtx2.t[0];
+        mtx.t[1] = mtx2.t[1];
+        mtx.t[2] = mtx2.t[2];
 
-        bullets--;
-        GM_Magazine = bullets;
-        GM_Weapons[ WP_Rifle ]--;
+        NewBullet(&mtx, work->side, 0, 2);
+
+        GM_SeSet2(0, 63, SE_PSG1_SHOT);
+        GM_SetNoise(100, 2, &work->root_ctrl->mov);
+
+        GM_Magazine = --temp_s1;
+        GM_Weapons[WP_Rifle]--;
     }
 }
 
-static void Die( Work *work )
+static void Die(Work *work)
 {
-    GM_FreeObject( (OBJECT *)&work->body );
-    if ( GM_Weapon != WP_Rifle ) GM_Camera.zoom = 320;
-    sd_set_cli( SNG_SYUKAN_OFF, SD_ASYNC );
-    if ( work->sight != NULL ) GV_DestroyOtherActor( work->sight );
+    GM_FreeObject((OBJECT *)&work->object);
+
+    if (GM_CurrentWeaponId != WP_Rifle)
+    {
+        GM_Camera.zoom = 320;
+    }
+
+    sd_set_cli(0x01ffff21, SD_ASYNC);
+
+    if ((GV_ACT *)work->sight)
+    {
+        GV_DestroyOtherActor((GV_ACT *)work->sight);
+    }
 }
 
-static int GetResources( Work *work, OBJECT *root_obj, int unit )
+static int GetResources(Work *work, OBJECT *root_obj, int unit)
 {
-    OBJECT_NO_ROTS *body;
+    OBJECT_NO_ROTS *obj = &work->object;
 
-    body = &work->body;
-    GM_InitObjectNoRots( body, BODY_DATA, BODY_FLAG, 0 );
-    if ( body->objs == NULL ) return -1;
-    GM_ConfigObjectRoot( (OBJECT *)body, root_obj, unit );
+    GM_InitObjectNoRots(obj, RIFLE_MODEL, BODY_FLAG, 0);
 
-    work->sight = NULL;
+    if (!obj->objs)
+        return -1;
+
+    GM_ConfigObjectRoot((OBJECT *)obj, root_obj, unit);
+    work->sight = 0;
+
     return 0;
 }
 
 /*---------------------------------------------------------------------------*/
 
-void *NewRifle( CONTROL *root_ctrl, OBJECT *root_obj, int unit, u_long *flag, int side )
+void *NewRifle(CONTROL *root_ctrl, OBJECT *root_obj, int unit, u_long *flags, int side)
 {
     Work *work;
-    int max, ammo;
+    int mag_size, ammo;
 
-    work = GV_NewActor( GV_ACTOR_AFTER, sizeof(Work) );
-    if ( work != NULL )
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
+    if (work)
     {
-        GV_SetNamedActor( work, Act, Die, "rifle.c" );
-        if ( GetResources( work, root_obj, unit ) < 0 )
+        GV_SetNamedActor(&work->actor, &Act, &Die, "rifle.c");
+
+        if (GetResources(work, root_obj, unit) < 0)
         {
-            GV_DestroyActor( work );
+            GV_DestroyActor(&work->actor);
             return NULL;
         }
 
         work->root_ctrl = root_ctrl;
         work->root_obj = root_obj;
         work->unit = unit;
-        work->flag = flag;
+        work->flags = flags;
         work->side = side;
         work->time = 0;
     }
 
-    max = GM_Magazine ? ( MAGAZINE_SIZE + 1 ) : MAGAZINE_SIZE;
-    ammo = GM_Weapons[ WP_Rifle ];
-    if ( max > 0 && ammo > max ) ammo = max;
+    mag_size = GM_Magazine ? (MAGAZINE_SIZE + 1) : MAGAZINE_SIZE;
+    ammo = GM_Weapons[WP_Rifle];
 
-    GM_MagazineMax = max;
+    if (mag_size > 0 && mag_size < ammo)
+    {
+        ammo = mag_size;
+    }
+
+    GM_MagazineMax = mag_size;
     GM_Magazine = ammo;
 
     return (void *)work;

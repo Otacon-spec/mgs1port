@@ -1,64 +1,31 @@
 #include "jimctrl.h"
 
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-
-#include "libfs.h"
-#include "game.h"
+#include "common.h"
+#include "libfs/libfs.h"
+#include "linkvar.h"
 #include "menu/menuman.h"
+#include "sound/sd_cli.h"
 
-typedef struct {
-    GV_ACT actor;
-    int   field_20;
-    short field_24;
-    char  field_26;
-    char  field_27;
-    int   field_28;
-    int   field_2C;
-    int   field_30;
-    int  *field_34;
-    char *field_38; // Pointer to data used to update Codec portraits, mainly by 80038070().
-    int   field_3C;
-    int   field_40;
-    // Pointer to subtitles, mainly used by 80038070():
-    // - @ 0x80038240 (R): reads the current subtitle; if disabled, the subtitles no longer update.
-    // - @ 0x80038340 (W): updates the pointer; if disabled, all the subtitles play in one go.
-    int  *field_44_subtitles;
-    int   field_48;
-    int   field_4C;
-} Work;
+extern array_800B933C_child array_800B933C[array_800B933C_SIZE];
 
-typedef struct
-{
-    char *field_0;
-    int  *field_4;
-    short data_offset;
-    short subtitle_offset;
-    int   font_offset;
-} SubtitleHeader;
-
-Work SECTION(".bss") jimaku_work;
-char SECTION(".bss") jimaku_buffer[ 4090 ];
-PAKU SECTION(".bss") chara_work[ PAKU_MAX ];
-int SECTION(".bss") GM_JimakuCounter;
+extern JimakuCtrlWork jimctrl_work;
 
 extern int str_status;
+extern int dword_800B9358;
 
 char *dword_8009E28C = NULL;
 
-static void do_paku( int index, int value )
+static void jimctrl_act_helper_set_first_80037F2C(int index, int value)
 {
-    PAKU *chara;
-
-    chara = &chara_work[ index ];
-    if ( value == 4 )
+    array_800B933C_child *helper = &array_800B933C[index];
+    if (value == 4)
     {
-        chara->eye = 1;
+        helper->field_2 = 1;
     }
-    else if ( value < 4 )
+    else if (value < 4)
     {
-        chara->mouth = value;
+        helper->field_3 = value;
     }
 }
 
@@ -66,78 +33,74 @@ static void do_paku( int index, int value )
 unsigned int jimctrl_helper_80037F68(unsigned int header)
 {
     u_short                  field_2_preClear;
-    PAKU *pIter;
+    array_800B933C_child *pIter;
     u_char                 *pField;
     int                   i;
 
-    pIter = &chara_work[1];
+    pIter = &array_800B933C[1];
     i = 0;
-    pField = &pIter->eye;
-    for (; i < PAKU_MAX - 1; i++)
+    pField = &pIter->field_2;
+    for (; i < array_800B933C_SIZE - 1; i++)
     {
-        if (pIter->id == header)
+        if (pIter->field_0 == header)
         {
             field_2_preClear = *pField;
             *pField = 0;
             return (field_2_preClear << 8 | *++pField);
         }
-        pField += sizeof(PAKU);
+        pField += sizeof(array_800B933C_child);
         pIter++;
     }
 
     return 0;
 }
 
-static void init_id( void )
+static void jimctrl_init_helper_clear_80037FB8(void)
 {
-    int i;
-    PAKU *chara;
-
-    i = PAKU_MAX - 2;
-    chara = &chara_work[ i + 1 ];
-    for ( ; i >= 0; i-- )
+    int                   i = array_800B933C_SIZE - 2;
+    array_800B933C_child *pIter = &array_800B933C[i] + 1;
+    for (; i >= 0; i--)
     {
-        chara->id = 0;
-        chara--;
+        pIter->field_0 = 0;
+        pIter--;
     }
 }
 
-static void set_id( int index, int id )
+static void jimctrl_act_helper_clear_first_80037FE0(int index, int value)
 {
-    PAKU *chara;
-
-    chara = &chara_work[ 1 ];
-    chara[ --index ].id = id;
+    array_800B933C_child *pIter = &array_800B933C[1];
+    pIter[--index].field_0 = value;
 }
 
-static void do_motion( int a, int b )
+static void jimctrl_helper_null_80037FFC(int a, int b)
 {
     /* do nothing */
 }
 
-static void reset_paku( Work *work )
+static void jimctrl_kill_helper_clear_80038004(JimakuCtrlWork *work)
 {
-    int i;
-    PAKU *chara;
+    array_800B933C_child *pIter;
+    int                   i;
 
-    if ( work->field_44_subtitles != NULL )
+    if (work->field_44_subtitles)
     {
         MENU_JimakuClear();
     }
 
-    if ( work->field_38 != 0 )
+    if (work->field_38 != 0)
     {
-        chara = &chara_work[ 1 ];
-        for ( i = 0; i < PAKU_MAX - 1; i++ )
+        i = 0;
+        pIter = &array_800B933C[i] + 1;
+        for (; i < array_800B933C_SIZE - 1; i++)
         {
-            chara->eye = 0;
-            chara->mouth = 0;
-            chara++;
+            pIter->field_2 = 0;
+            pIter->field_3 = 0;
+            pIter++;
         }
     }
 }
 
-static inline void jimctrl_act_helper_80038070(Work *work, int str_counter)
+static inline void jimctrl_act_helper_80038070(JimakuCtrlWork *work, int str_counter)
 {
     int  *pSubtitles = work->field_44_subtitles;
     int   f48;
@@ -172,7 +135,7 @@ static inline void jimctrl_act_helper_80038070(Work *work, int str_counter)
         }
 
         dword_8009E28C = pData;
-        GM_JimakuCounter++;
+        dword_800B9358++;
         work->field_48 = pSubtitles[1] + pSubtitles[2];
     }
     else if (f48 <= str_counter)
@@ -206,7 +169,7 @@ static inline void jimctrl_act_helper_80038070(Work *work, int str_counter)
     }
 }
 
-static inline void jimctrl_act_helper2_80038070(Work *work, int str_counter)
+static inline void jimctrl_act_helper2_80038070(JimakuCtrlWork *work, int str_counter)
 {
     int value;
 
@@ -221,7 +184,7 @@ static inline void jimctrl_act_helper2_80038070(Work *work, int str_counter)
 
             if (value & 0x80)
             {
-                do_paku(work->field_3C, (value >> 4) & 0x7);
+                jimctrl_act_helper_set_first_80037F2C(work->field_3C, (value >> 4) & 0x7);
                 work->field_40 = value & 0xF;
             }
             else
@@ -230,17 +193,17 @@ static inline void jimctrl_act_helper2_80038070(Work *work, int str_counter)
                 {
                 case 0:
                     printf("KUTIPAKU END\n");
-                    do_paku(work->field_3C, 0);
+                    jimctrl_act_helper_set_first_80037F2C(work->field_3C, 0);
                     work->field_38 = NULL;
                     return;
 
                 case 1:
-                    do_paku(work->field_3C, value & 0xF);
+                    jimctrl_act_helper_set_first_80037F2C(work->field_3C, value & 0xF);
                     work->field_40 = *work->field_38++;
                     break;
 
                 case 2:
-                    set_id(value & 0xF, (work->field_38[0] << 8) | work->field_38[1]);
+                    jimctrl_act_helper_clear_first_80037FE0(value & 0xF, (work->field_38[0] << 8) | work->field_38[1]);
                     work->field_38 += 2;
                     break;
 
@@ -249,14 +212,14 @@ static inline void jimctrl_act_helper2_80038070(Work *work, int str_counter)
                     break;
 
                 case 5:
-                    do_paku(work->field_3C, value & 0xF);
+                    jimctrl_act_helper_set_first_80037F2C(work->field_3C, value & 0xF);
                     work->field_40 = (work->field_38[0] << 8) | work->field_38[1];
                     work->field_38 += 2;
                     break;
 
                 case 6:
                     work->field_40 = *work->field_38++;
-                    do_motion((work->field_38[0] << 8) | work->field_38[1], (work->field_38[2] << 8) | work->field_38[3]);
+                    jimctrl_helper_null_80037FFC((work->field_38[0] << 8) | work->field_38[1], (work->field_38[2] << 8) | work->field_38[3]);
                     break;
                 }
             }
@@ -264,7 +227,8 @@ static inline void jimctrl_act_helper2_80038070(Work *work, int str_counter)
     }
 }
 
-static void Act(Work *work)
+
+static void Act(JimakuCtrlWork *work)
 {
     int   str_counter;
     void *pStrData;
@@ -315,12 +279,12 @@ static void Act(Work *work)
         }
 
         size = FS_StreamGetSize(pStrData);
-        memcpy(jimaku_buffer, pStrData, size);
+        memcpy(jimctrl_work.field_50_buffer, pStrData, size);
         FS_StreamClear(pStrData);
 
         if (!work->field_34)
         {
-            pHeader = (SubtitleHeader *)jimaku_buffer;
+            pHeader = (SubtitleHeader *)jimctrl_work.field_50_buffer;
 
             work->field_34 = (int *)pHeader;
             work->field_38 = (char *)pHeader + pHeader->data_offset;
@@ -374,9 +338,9 @@ static void Act(Work *work)
 }
 
 
-static void Die(Work *work)
+static void Die(JimakuCtrlWork *work)
 {
-    reset_paku(work);
+    jimctrl_kill_helper_clear_80038004(work);
     dword_8009E28C = NULL;
     FS_StreamClose();
 }
@@ -385,7 +349,7 @@ void *NewJimakuControl(u_long flags)
 {
     int           *seekResult;
     u_long         toSeek = 4;
-    Work *work = &jimaku_work;
+    JimakuCtrlWork *work = &jimctrl_work;
 
     if (flags & 0x80)
     {
@@ -393,15 +357,15 @@ void *NewJimakuControl(u_long flags)
     }
     seekResult = FS_StreamGetData(toSeek);
 
-    if (GM_Configuration & GM_CONFIG_ENGLISH)
+    if (GM_OptionFlag & OPTION_ENGLISH)
     {
-        jimaku_work.field_27 = 3;
-        jimaku_work.field_26 = 6;
+        jimctrl_work.field_27 = 3;
+        jimctrl_work.field_26 = 6;
     }
     else
     {
-        jimaku_work.field_27 = 6;
-        jimaku_work.field_26 = 3;
+        jimctrl_work.field_27 = 6;
+        jimctrl_work.field_26 = 3;
     }
 
     if (seekResult != 0)
@@ -417,7 +381,7 @@ void *NewJimakuControl(u_long flags)
     {
         flags &= 0xf;
         work->field_28 = 0;
-        init_id();
+        jimctrl_init_helper_clear_80037FB8();
         GV_InitActor(GV_ACTOR_MANAGER, &work->actor, NULL);
 
         GV_SetNamedActor(&work->actor, Act, Die, "jimctrl.c");
@@ -430,9 +394,9 @@ void *NewJimakuControl(u_long flags)
         work->field_2C = 0;
         work->field_34 = 0;
         work->field_20 = 0;
-        GM_JimakuCounter = 0;
+        dword_800B9358 = 0;
 
-        return (void *)&jimaku_work;
+        return (void *)&jimctrl_work;
     }
 }
 
@@ -446,11 +410,11 @@ char* menu_radio_codec_helper_helper17_80038678(void)
 
 int jimctrl_80038688(void)
 {
-    return GM_JimakuCounter;
+    return dword_800B9358;
 }
 
 
-PAKU *jimctrl_80038698(void)
+array_800B933C_child *jimctrl_80038698(void)
 {
-    return &chara_work[1];
+    return &array_800B933C[1];
 }

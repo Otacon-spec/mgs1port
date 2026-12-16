@@ -1,33 +1,32 @@
 #include "libfs.h"
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libapi.h>
 #include <libetc.h>
 #include <libcd.h>
 
-#include "mgstype.h"
-#include "mts.h"
-#include "sd_cli.h"
+#include "common.h"
+#include "mts/mts.h"
+#include "sound/sd_cli.h"
 
-static int SECTION(".bss")   fs_stream_ref_count;
-static int SECTION(".bss")   fs_stream_read;
-static int SECTION(".bss")   fs_stream_sector;
-static void *SECTION(".bss") fs_stream_heap;
-static char *SECTION(".bss") fs_stream_heap_end;
-static int SECTION(".bss")   fs_stream_heap_size;
-static void *SECTION(".bss") fs_stream_unused;
-static char *SECTION(".bss") fs_stream_top;
-static int *SECTION(".bss")  fs_stream_write_ptr;
-static char *SECTION(".bss") fs_stream_bottom;
-static int SECTION(".bss")   fs_stream_task_state;
+extern int   fs_stream_ref_count;
+extern int   fs_stream_read;
+extern int   fs_stream_sector;
+extern void *fs_stream_heap;
+extern char *fs_stream_heap_end;
+extern int   fs_stream_heap_size;
+extern void *fs_stream_unused;
+extern char *fs_stream_top;
+extern int  *fs_stream_write_ptr;
+extern char *fs_stream_bottom;
+extern int   fs_stream_task_state;
 
-static int  fs_stream_last_time = -1;
-static int  fs_stream_next_time = 0;
-static int  fs_stream_stop = 0;
-static int  fs_stream_end = 1;
-static int *fs_stream_unread = NULL;
+STATIC int  fs_stream_last_time = -1;
+STATIC int  fs_stream_next_time = 0;
+STATIC int  fs_stream_stop = 0;
+STATIC int  fs_stream_end = 1;
+STATIC int *fs_stream_unread = NULL;
 
 static int StreamReadyCallback( CDBIOS_TASK *task )
 {
@@ -325,10 +324,10 @@ int FS_StreamGetTop( int is_demo )
     switch (is_demo)
     {
     case 0:
-        file_id = FS_FILE_VOX;
+        file_id = FS_FILEID_VOX;
         break;
     case 1:
-        file_id = FS_FILE_DEMO;
+        file_id = FS_FILEID_DEMO;
         break;
     }
 

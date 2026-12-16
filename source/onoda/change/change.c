@@ -1,14 +1,20 @@
+#include "change.h"
+
 #include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
 #include <libcd.h>
-#include "game.h"
 
-#include "mts.h"        // for mts_wait_vbl
-#include "libfs.h"      // for FS_ResetCdFilePosition
+#include "common.h"
+#include "mts/mts.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libfs/libfs.h"
+#include "libgcl/libgcl.h"
 #include "font/font.h"
+#include "game/game.h"
+#include "sound/g_sound.h"
 
 #include "met_logo.h"   // for NewMetalGearLogo
 #include "safety.h"     // for Safety_*
@@ -82,6 +88,8 @@ signed char byte_800C3260[] = {
 };
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_MANAGER
 
 static void Change_800C364C( Work *work, int index )
 {
@@ -538,8 +546,8 @@ static void change_800C3CD0( Work *work )
 
             printf( "THIS IS PS DISC!!\n" );
 
-            SafeCheck( 16, 600 );
-            SafetyReset();
+            Safety_800C45F8( 16, 600 );
+            Safety_800C4714();
 
             alloc = GV_Malloc( 8192 );
             status = FS_ResetCdFilePosition( alloc );
@@ -677,7 +685,7 @@ void *NewCdChange( int name, int where, int argc, char **argv )
 
     GM_GameStatus |= STATE_ALL_OFF;
 
-    work = GV_NewActor( GV_ACTOR_MANAGER, sizeof( Work ) );
+    work = GV_NewActor( EXEC_LEVEL, sizeof( Work ) );
     if (work != NULL)
     {
         GV_SetNamedActor( &( work->actor ), Act, Die, "change.c" );

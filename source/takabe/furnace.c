@@ -1,13 +1,15 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "furnace.h"
+#include "wt_view.h"    // for NewWaterView2
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "takabe/thing.h"
-#include "wt_view.h"    // for NewWaterView
 
+extern CONTROL *GM_WhereList[96];
+extern int      GM_N_WhereList;
 extern int      tenage_ctrls_count_800BDD70;
 extern CONTROL *tenage_ctrls_800BDD30[16];
 extern int      dword_8009F49C;
@@ -17,6 +19,8 @@ extern SVECTOR  svector_8009F494;
 void *NewMeltDie_800E0F5C(SVECTOR *arg1, int arg2);
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 typedef struct _Work
 {
@@ -78,7 +82,7 @@ static void Act(Work *work)
         GM_SeSet(&svec, 186);
         GM_SetNoise(100, 2, &svec);
 
-        GM_Vitality = 0; // :(
+        GM_SnakeCurrentHealth = 0; // :(
 
         ExecProc(work->proc_id, 0);
         GM_GameOver();
@@ -146,7 +150,7 @@ static int GetResources(Work *work, int name, int where)
 
     work->proc_id = THING_Gcl_GetInt('e');
 
-    NewWaterView(name, where, work->bound, &work->color);
+    NewWaterView2(name, where, work->bound, &work->color);
     return 0;
 }
 
@@ -156,7 +160,7 @@ void *NewFurnace(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "furnace.c");

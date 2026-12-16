@@ -1,7 +1,5 @@
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include "game.h"
+#include "game/game.h"
 
 #define VOX_QUEUE_MAX   6
 

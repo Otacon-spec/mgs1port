@@ -2,17 +2,16 @@
 #include "menuman.h"
 
 #include <stdio.h>
-#include "mgstype.h"
+#include "common.h"
 #include "radar.h"
-#include "mts.h"        // for fprintf
-#include "libgv.h"
-#include "libdg.h"
-#include "libgcl.h"
-#include "game.h"
+#include "mts/mts.h" // for fprintf
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 
-static u_char SECTION(".bss") PrimBuffer[2][8192];
-
-MenuWork SECTION(".bss") Work;
+extern MenuWork      gMenuWork_800BD360;
+extern unsigned char menu_primbuffers[2][8192];
 
 extern int MENU_PrimUse;
 
@@ -58,7 +57,7 @@ TInitKillFn gMenuKillFns_8009E2B4[] = {
 MenuPrim menu_prim = {0, 0, 0, {0, 0}};
 TextConfig gMenuTextConfig_8009E2E4 = {0, 0, 0, 0x64808080};
 
-static void Act(MenuWork *work)
+void menuman_act_800386A4(MenuWork *work)
 {
     u_long *pOtStart;
     int     idx_as_flag;
@@ -89,7 +88,7 @@ static void Act(MenuWork *work)
     addPrim(pOtStart, &work->field_4C_drawEnv[GV_Clock]);
 }
 
-static void Die(MenuWork *work)
+void menuman_kill_800387E8(MenuWork *work)
 {
     TInitKillFn *pIter;
 
@@ -103,7 +102,7 @@ static void Die(MenuWork *work)
     menu_viewer_kill(work);
 }
 
-static void InitWork(MenuWork *work)
+void menu_init_subsystems_8003884C(MenuWork *work)
 {
     TInitKillFn *pIter;
     DRAWENV      drawEnv;
@@ -114,15 +113,15 @@ static void InitWork(MenuWork *work)
 
     work->prim = &menu_prim;
 
-    menu_prim.buf[0] = PrimBuffer[0];
-    menu_prim.buf[1] = PrimBuffer[1];
+    menu_prim.buf[0] = menu_primbuffers[0];
+    menu_prim.buf[1] = menu_primbuffers[1];
 
-    DG_SetDefDrawEnv(&drawEnv, 0, 0, FRAME_WIDTH, FRAME_HEIGHT);
+    DG_InitDrawEnv(&drawEnv, 0, 0, FRAME_WIDTH, FRAME_HEIGHT);
     drawEnv.isbg = 0;
     drawEnv.tpage = 31;
     SetDrawEnv(&work->field_4C_drawEnv[0], &drawEnv);
 
-    DG_SetDefDrawEnv(&drawEnv, 320, 0, FRAME_WIDTH, FRAME_HEIGHT);
+    DG_InitDrawEnv(&drawEnv, 320, 0, FRAME_WIDTH, FRAME_HEIGHT);
     drawEnv.isbg = 0;
     drawEnv.tpage = 31;
     SetDrawEnv(&work->field_4C_drawEnv[1], &drawEnv);
@@ -141,8 +140,9 @@ static void InitWork(MenuWork *work)
 
 void menuman_init_80038954(void)
 {
-    GV_SetNamedActor(&Work.actor, Act, Die, "menuman.c");
-    InitWork(&Work);
+    GV_SetNamedActor(&gMenuWork_800BD360.actor, menuman_act_800386A4,
+                     menuman_kill_800387E8, "menuman.c");
+    menu_init_subsystems_8003884C(&gMenuWork_800BD360);
     MENU_InitRadioTable();
 }
 
@@ -152,12 +152,12 @@ void menuman_Reset(void)
     MENU_ClearRadioTable();
     MENU_SetRadarScale(4096);
     MENU_SetRadarFunc(NULL);
-    Work.radar.prev_mode = 0;
-    Work.radar.counter = 0;
-    Work.field_2B = 0;
-    Work.field_1DC_menu_item.field_12_flashingAnimationFrame = 0;
-    Work.field_1F0_menu_weapon.field_12_flashingAnimationFrame = 0;
-    menu_life_init_8003F7E0(&Work);
+    gMenuWork_800BD360.field_CC_radar_data.prev_mode = 0;
+    gMenuWork_800BD360.field_CC_radar_data.counter = 0;
+    gMenuWork_800BD360.field_2B = 0;
+    gMenuWork_800BD360.field_1DC_menu_item.field_12_flashingAnimationFrame = 0;
+    gMenuWork_800BD360.field_1F0_menu_weapon.field_12_flashingAnimationFrame = 0;
+    menu_life_init_8003F7E0(&gMenuWork_800BD360);
 }
 
 void MENU_ResetTexture(void)
@@ -167,18 +167,18 @@ void MENU_ResetTexture(void)
 
 void MENU_StartDeamon(void)
 {
-    GV_InitActor(GV_ACTOR_MANAGER, &Work.actor, NULL);
-    GV_SetNamedActor(&Work.actor, NULL, NULL, "menuman.c");
+    GV_InitActor(GV_ACTOR_MANAGER, &gMenuWork_800BD360.actor, NULL);
+    GV_SetNamedActor(&gMenuWork_800BD360.actor, NULL, NULL, "menuman.c");
 }
 
 void menu_radio_update_helper_80038A6C(void)
 {
-    Work.radar.display_flag = 1;
+    gMenuWork_800BD360.field_CC_radar_data.display_flag = 1;
 }
 
 void menu_radio_update_helper2_80038A7C(void)
 {
-    Work.radar.display_flag = 0;
+    gMenuWork_800BD360.field_CC_radar_data.display_flag = 0;
 }
 
 void MENU_ResetSystem(void)
@@ -232,7 +232,7 @@ void MENU_ResetText(void)
     config->flags = 0;
 }
 
-void add_tpage(void)
+void menu_Text_PrimUnknown_80038BB4(void)
 {
     DR_TPAGE *pPrim; // $a0
 
@@ -266,7 +266,7 @@ int MENU_Printf(const char *fmt, const char *str, int param_3, int param_4, int 
                 _menu_number_draw_string(&menu_prim, &gMenuTextConfig_8009E2E4,
                                          string_buffer);
             }
-            add_tpage();
+            menu_Text_PrimUnknown_80038BB4();
         }
     }
     return gMenuTextConfig_8009E2E4.xpos;
@@ -280,7 +280,7 @@ int menu_draw_num(int number)
         return gMenuTextConfig_8009E2E4.xpos;
     }
     _menu_number_draw(&menu_prim, &gMenuTextConfig_8009E2E4, number);
-    add_tpage();
+    menu_Text_PrimUnknown_80038BB4();
     return gMenuTextConfig_8009E2E4.xpos;
 }
 
@@ -294,7 +294,7 @@ void MENU_DrawBar(int xpos, int ypos, int rest, int now, MENU_BAR_CONF *bconf)
 {
     GM_GameStatus |= STATE_SHOW_LIFEBAR;
     draw_life_8003F464(&menu_prim, xpos, ypos, rest, now, 1024, bconf);
-    add_tpage();
+    menu_Text_PrimUnknown_80038BB4();
 }
 
 void MENU_DrawBar2(int ypos, int rest, int now, int max, MENU_BAR_CONF *bconf)

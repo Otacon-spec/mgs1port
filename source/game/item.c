@@ -1,15 +1,22 @@
 #include "item.h"
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <kernel.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
-#include "mts.h"        // for fprintf
+#include "common.h"
+#include "mts/mts.h" // for fprintf
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "linkvar.h"
+#include "sound/g_sound.h"
 #include "strcode.h"
+
+extern unsigned short GM_ItemTypes[];
 
 /*---------------------------------------------------------------------------*/
 
@@ -35,6 +42,8 @@ typedef struct _Work
     DG_PRIM       *shadow;
     SVECTOR        shadow_verts[4];
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 #define BODY_FLAG       ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_SHADE \
                         | DG_FLAG_GBOUND | DG_FLAG_ONEPIECE \
@@ -96,13 +105,13 @@ static int add_item(int id, int num)
         return 1;
     }
 
-    if (GM_ItemTypes[id + 1] & IT_TYPE_BITMASK)
+    if (GM_ItemTypes[id + 1] & ITEMTYPE_BITMASK)
     {
         SET_ITEM_BIT(id, num - 1);
         return 1;
     }
 
-    if (GM_ItemTypes[id + 1] & IT_TYPE_CONSUMABLE)
+    if (GM_ItemTypes[id + 1] & ITEMTYPE_CONSUMABLE)
     {
         max = GM_Items[id + 11];
 
@@ -135,12 +144,12 @@ void disable_equipment(void)
 
     for (i = 0; i < IT_Max; i++)
     {
-        GM_Items[i] |= IT_TYPE_DISABLED;
+        GM_Items[i] |= ITEMTYPE_DISABLED;
     }
 
     for (i = 0; i < WP_Max; i++)
     {
-        GM_Weapons[i] |= IT_TYPE_DISABLED;
+        GM_Weapons[i] |= ITEMTYPE_DISABLED;
     }
 }
 
@@ -152,7 +161,7 @@ void enable_equipment(void)
     {
         if (GM_Items[i] != -1)
         {
-            GM_Items[i] &= ~IT_TYPE_DISABLED;
+            GM_Items[i] &= ~ITEMTYPE_DISABLED;
         }
     }
 
@@ -160,7 +169,7 @@ void enable_equipment(void)
     {
         if (GM_Weapons[i] != -1)
         {
-            GM_Weapons[i] &= ~IT_TYPE_DISABLED;
+            GM_Weapons[i] &= ~ITEMTYPE_DISABLED;
         }
     }
 }
@@ -572,7 +581,7 @@ static int check_type( Work *work, int type )
     {
     case 2:
     case 3:
-        if ( (GM_GameLevel == GM_LEVEL_VERYEASY) && (id == WP_Famas) )
+        if ( (GM_DifficultyFlag == DIFFICULTY_VERY_EASY) && (id == WP_Famas) )
         {
             return 0;
         }
@@ -709,7 +718,7 @@ static int GetResources(Work *work, int name, int where)
         return 0;
     }
 
-    if ((GM_GameLevel == GM_LEVEL_EXTREME) && (type == 4) && (work->id == IT_Ration))
+    if ((GM_DifficultyFlag == DIFFICULTY_EXTREME) && (type == 4) && (work->id == IT_Ration))
     {
         return 0;
     }
@@ -784,7 +793,7 @@ void *NewItem(int name, int where, int argc, char **argv)
     Work *work;
     int       inited;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "item.c");
@@ -818,7 +827,7 @@ void *NewItem(int name, int where, int argc, char **argv)
 
 /*---------------------------------------------------------------------------*/
 
-static int GetResourcesPut(Work *work, SVECTOR *pos, SVECTOR *step, ITEM_INFO *info, int where)
+static int GetResourcesPut(Work *work, SVECTOR *pos, SVECTOR *step, Item_Info *info, int where)
 {
     int      type;
     CONTROL *control;
@@ -864,11 +873,11 @@ static int GetResourcesPut(Work *work, SVECTOR *pos, SVECTOR *step, ITEM_INFO *i
     return 0;
 }
 
-void *NewItemPut(SVECTOR *pos, SVECTOR *step, ITEM_INFO *info)
+void *NewItemPut(SVECTOR *pos, SVECTOR *step, Item_Info *info)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "item.c");

@@ -1,11 +1,14 @@
 #include "over.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
+#include "linkvar.h"
 
 extern GV_PAD           *GM_CurrentPadData;
 GV_PAD *SECTION(".sbss") GM_CurrentPadData;
@@ -13,6 +16,8 @@ GV_PAD *SECTION(".sbss") GM_CurrentPadData;
 int GM_GameOverVox = -1;
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_DAEMON
 
 #define NUM_LINES           120 // ((countof(over_logo_data)-1)/4)
 
@@ -469,9 +474,9 @@ static void Act( Work *work )
             }
 
             GV_PauseLevel |= GV_PAUSE_STOP;
-            DG_StopMainChanlSystem();
+            DG_FreeObjectQueue();
             DG_ReloadPalette();
-            DG_SetBackGroundColor(0, 0, 0);
+            DG_SetRGB(0, 0, 0);
             DG_FrameRate = 2;
             work->count = 256;
             GM_GameStatus |= STATE_ALL_OFF;
@@ -541,33 +546,31 @@ static void Act( Work *work )
 
 static void Die( Work *work )
 {
-    char *stage;
+    char *stage_name;
 
     GV_PauseLevel &= ~GV_PAUSE_STOP;
     DG_RestartMainChanlSystem();
     GM_StreamPlayStop();
     GM_GameOverTimer = 0;
-
     if ( work->option == OPTION_CONTINUE )
     {
         GM_ContinueStart();
         return;
     }
-
-    if ( ( GM_Configuration & GM_CONFIG_TUXEDO ) || ( GM_GameLevel == GM_LEVEL_VERYEASY ) )
+    if ( ( GM_OptionFlag & OPTION_TUXEDO ) ||
+        ( GM_DifficultyFlag == DIFFICULTY_VERY_EASY ) )
     {
         GV_InitResidentMemory();
         GV_InitCacheSystem();
         DG_ClearResidentTexture();
-        stage = "init";
-        GM_Configuration &= ~GM_CONFIG_TUXEDO;
+        stage_name = "init";
+        GM_OptionFlag &= ~OPTION_TUXEDO;
     }
     else
     {
-        stage = "title";
+        stage_name = "title";
     }
-
-    GM_SetArea( GV_StrCode( stage ), stage );
+    GM_SetArea( GV_StrCode( stage_name ), stage_name );
     GM_LoadRequest = 0x81;
 }
 
@@ -603,7 +606,7 @@ void *NewGameOver(int can_continue)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_DAEMON, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, &Act, &Die, "over.c");
@@ -620,9 +623,9 @@ void *NewGameOver(int can_continue)
         }
     }
 
-    GM_SetSound(SE_REVERB_OFF, SD_ASYNC);
-    GM_SetSound(SE_JOUCHUU_OFF, SD_ASYNC);
-    GM_SetSound(SNG_FOUTS_S, SD_ASYNC);
+    GM_SetSound(0xff000008, SD_ASYNC);
+    GM_SetSound(0xff0000fe, SD_ASYNC);
+    GM_SetSound(0x01ffff0b, SD_ASYNC);
 
     GM_SeSet3(0, 0x3f, SE_GAMEOVER);
 

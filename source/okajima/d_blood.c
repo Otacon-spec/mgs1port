@@ -1,12 +1,12 @@
 #include "d_blood.h"
+#include "d_bloodr.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "common.h"
+#include "linkvar.h"
 #include "strcode.h"
+#include "libgv/libgv.h"
+#include "game/game.h"
+#include "sound/g_sound.h"
 
 /*---------------------------------------------------------------------------*/
 
@@ -75,7 +75,7 @@ static void Act(Work *work)
         {
             work->state = 2;
             GM_GameStatus &= ~STATE_PADRELEASE;
-            GM_Item = IT_None;
+            GM_CurrentItemId = IT_None;
             GM_Items[IT_Ketchup] = IT_None;
         }
         break;

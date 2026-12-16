@@ -10,26 +10,28 @@
  * included
  */
 
-#include <stdio.h>
-#include <stdlib.h>
+#include "famaslit.h"
+
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
 
 /******************************************************************************
  * definitions and typedefs and structures
  */
 
-#define FAMAS_LIGHT     GV_StrCode("famas_l")
-
 typedef struct tagFAMASLIGHT
 {
-    GV_ACT   actor;
-    int      nMap;
-    DG_PRIM* lpPrim;
-    MATRIX*  lpWorld;
-} FAMASLIGHT, *PFAMASLIGHT, *LPFAMASLIGHT;
+    GV_ACT      actor;
+    int         nMap;
+    DG_PRIM     *prim;
+    MATRIX      *world;
+} FAMASLIGHT, *LPFAMASLIGHT;
 
 /******************************************************************************
  * locals
@@ -49,88 +51,89 @@ static void Die(LPFAMASLIGHT lpAct);
  * publics
  */
 
-void* NewFamasLight(
-    MATRIX* lpWorld)
+void *NewFamasLight(MATRIX *world)
 {
-    DG_TEX*      lpTex;
-    LPFAMASLIGHT lpAct;
-    DG_PRIM*     lpPrim;
+    DG_TEX          *tex;
+    LPFAMASLIGHT    lpAct;
+    DG_PRIM         *prim;
+    int             x, y, w, h;
+    int             x2, y2, w2, h2;
 
-    if((lpTex = DG_GetTexture(FAMAS_LIGHT)) == NULL)
+    tex = DG_GetTexture(GV_StrCode("famas_l"));
+    if (tex == NULL)
+    {
         return NULL;
+    }
 
-    if((lpAct = GV_NewActor(GV_ACTOR_USER, sizeof(FAMASLIGHT))) == NULL)
+    lpAct = GV_NewActor(GV_ACTOR_USER, sizeof(FAMASLIGHT));
+    if (lpAct == NULL)
+    {
         return NULL;
+    }
 
     GV_SetNamedActor(&lpAct->actor, Act, Die, "famaslit.c");
 
-    lpAct->lpWorld = lpWorld;
+    lpAct->world = world;
     lpAct->nMap = GM_CurrentMap;
 
-    lpPrim = GM_MakePrim(DG_PRIM_RECTANGLE | DG_PRIM_POLY_FT4, 1, &famaslit_svec, &famaslit_rect);
-    lpAct->lpPrim = lpPrim;
+    prim = GM_MakePrim(DG_PRIM_RECTANGLE | DG_PRIM_POLY_FT4, 1, &famaslit_svec, &famaslit_rect);
+    lpAct->prim = prim;
 
-    DG_GroupPrim(lpPrim, 0);
-    lpAct->lpPrim->raise = 400;
+    DG_GroupPrim(prim, 0);
 
-#define PACK0   (((POLY_FT4 *)lpAct->lpPrim->packs[0]) + 0)
-#define PACK1   (((POLY_FT4 *)lpAct->lpPrim->packs[0]) + 1)
+    lpAct->prim->raise = 400;
 
-    {
-        int x, y, w, h;
-        x = lpTex->off_x;
-        w = lpTex->w;
-        y = lpTex->off_y;
-        h = lpTex->h;
-        setUVWH(PACK0, x, y, w, h);
-        PACK0->tpage = lpTex->tpage;
-        PACK0->clut = lpTex->clut;
-    }
-    {
-        int x, y, w, h;
-        x = lpTex->off_x;
-        w = lpTex->w;
-        y = lpTex->off_y;
-        h = lpTex->h;
-        setUVWH(PACK1, x, y, w, h);
-        PACK1->tpage = lpTex->tpage;
-        PACK1->clut = lpTex->clut;
-    }
+#define POLY ((POLY_FT4 *)lpAct->prim->packs[0])
 
-    PACK0->tpage &= ~0x60;
-    PACK1->tpage &= ~0x60;
+    x = tex->off_x;
+    w = tex->w;
+    y = tex->off_y;
+    h = tex->h;
+    setUVWH(&POLY[0], x, y, w, h);
+    POLY[0].tpage = tex->tpage;
+    POLY[0].clut = tex->clut;
+    //DG_SetPacketTexture4(&POLY[0], tex);
 
-    PACK0->tpage |= 0x20;
-    PACK1->tpage |= 0x20;
+    x2 = tex->off_x;
+    w2 = tex->w;
+    y2 = tex->off_y;
+    h2 = tex->h;
+    setUVWH(&POLY[1], x2, y2, w2, h2);
+    POLY[1].tpage = tex->tpage;
+    POLY[1].clut = tex->clut;
+    //DG_SetPacketTexture4(&POLY[1], tex);
 
-    setPolyFT4(PACK0);
-    setPolyFT4(PACK1);
+    POLY[0].tpage &= ~0x60;
+    POLY[1].tpage &= ~0x60;
 
-    setRGB0(PACK0, 250, 250, 250);
-    setRGB0(PACK1, 200, 200, 200);
+    POLY[0].tpage |= 0x20;
+    POLY[1].tpage |= 0x20;
 
-    setSemiTrans(PACK0, 1);
-    setSemiTrans(PACK1, 1);
+    setPolyFT4(&POLY[0]);
+    setPolyFT4(&POLY[1]);
 
-#undef PACK0
-#undef PACK1
+    setRGB0(&POLY[0], 250, 250, 250);
+    setRGB0(&POLY[1], 200, 200, 200);
 
-    return (void*)lpAct;
+    setSemiTrans(&POLY[0], 1);
+    setSemiTrans(&POLY[1], 1);
+
+#undef POLY
+
+    return (void *)lpAct;
 }
 
 /******************************************************************************
  * statics
  */
 
-static void Act(
-    LPFAMASLIGHT lpAct)
+static void Act(LPFAMASLIGHT lpAct)
 {
-    lpAct->lpPrim->world = *lpAct->lpWorld;
-    DG_VisiblePrim(lpAct->lpPrim);
+    lpAct->prim->world = *lpAct->world;
+    DG_VisiblePrim(lpAct->prim);
 }
 
-static void Die(
-    LPFAMASLIGHT lpAct)
+static void Die(LPFAMASLIGHT lpAct)
 {
-    GM_FreePrim(lpAct->lpPrim);
+    GM_FreePrim(lpAct->prim);
 }

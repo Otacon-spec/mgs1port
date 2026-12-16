@@ -1,11 +1,9 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include <rand.h>
 
+#include "linkvar.h"
 #include "strcode.h"
+#include "game/game.h"
+#include "libgcl/libgcl.h"
 #include "takabe/thing.h"
 
 typedef struct _JEEP_SYSTEM
@@ -73,9 +71,6 @@ typedef struct _Work
     char           pad5[0x28];
 } Work;
 
-/* unused */
-u_short s19b_dword_800C32BC[] = {0x3201, 0x0143};
-
 static short s19b_dword_800C32C0[] =
 {
     19, 10, 22, 9, 8, 27, 3, 7, 38, 24, 23, 17, 18, 43, 22
@@ -87,11 +82,13 @@ static SVECTOR s19b_dword_800C32F0 = {200, 500, 200};
 static SVECTOR s19b_dword_800C32F8 = {0, 0, 0};
 static SVECTOR s19b_dword_800C3300 = {5, -500, 80};
 
+extern GM_CameraSystemWork GM_Camera;
+
 void s01a_800E2364(MATRIX *mtx, SVECTOR *in, VECTOR *out);
 void *NewJeepBlood(MATRIX *world, int count, MATRIX *root);
 void *NewJeepBullet2(MATRIX *world, int side, int mode, int mode2);
 void Voicesys_800CE2D0(void);
-void AN_HeadMark(MATRIX *, int);
+void AN_Unknown_800CA1EC(MATRIX *, int);
 
 /* BUG: bad declaration, should have int arg1 */
 void s19b_jblood_800C8128(MATRIX *world);
@@ -108,6 +105,8 @@ void s19b_jbullet_800C5D18(Work *work, int);
 void s19b_jbullet_800C5E40(Work *work, int);
 void s19b_jbullet_800C5F7C(Work *work);
 void s19b_jbullet_800C66BC(Work *work);
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 #define BODY_FLAG   ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_SHADE | DG_FLAG_GBOUND )
 #define WEAPON_FLAG ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_SHADE | DG_FLAG_GBOUND | DG_FLAG_ONEPIECE )
@@ -203,9 +202,9 @@ static void Act(Work *work)
         def = work->models[work->lod];
         work->body.objs->def = def;
 
-        mdl = def->models;
+        mdl = def->model;
         obj = work->body.objs->objs;
-        for (n_models = def->n_x_models; n_models > 0; n_models--)
+        for (n_models = def->n_models; n_models > 0; n_models--)
         {
             obj->n_packs = mdl->n_faces;
             obj->model = mdl;
@@ -276,7 +275,7 @@ static int GetResources(Work *work, int name, int where)
     work->target1 = GM_AllocTarget();
     work->target2 = GM_AllocTarget();
 
-    work->hom = GM_SetHomingTarget(&body->objs->world, &work->control);
+    work->hom = GM_AllocHomingTarget(&body->objs->world, &work->control);
     if (work->hom)
     {
         work->hom->flag = 1;
@@ -298,7 +297,7 @@ static void Die(Work *work)
 {
     GM_FreeTarget(work->target1);
     GM_FreeTarget(work->target2);
-    GM_ResetHomingTarget(work->hom);
+    GM_FreeHomingTarget(work->hom);
     GM_FreeObject(&work->weapon);
     GM_FreeControl(&work->control);
     GM_FreeObject(&work->body);
@@ -308,7 +307,7 @@ void *NewJeepEnemy(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work)
     {
         GV_SetNamedActor(work, Act, Die, "jeep_emy.c");
@@ -445,9 +444,9 @@ void s19b_jbullet_800C5278(Work *work)
 
     trg = work->target1;
 
-    if (GM_GameLevel > GM_LEVEL_EASY)
+    if (GM_DifficultyFlag > DIFFICULTY_EASY)
     {
-        life = 255 + GM_GameLevel * 64;
+        life = 255 + GM_DifficultyFlag * 64;
     }
     else
     {
@@ -564,7 +563,7 @@ void s19b_jbullet_800C5560(Work *work, int arg1)
     {
         work->field_930 = 4;
         GM_ConfigObjectAction(&work->body, s19b_dword_800C32C0[4], 0, 4);
-        AN_HeadMark(&work->body.objs->objs[6].world, 0);
+        AN_Unknown_800CA1EC(&work->body.objs->objs[6].world, 0);
 
         GM_SeSet2(0, 63, SE_ALERT_SIREN);
 
@@ -763,7 +762,7 @@ void s19b_jbullet_800C598C(Work *work, int arg1)
         }
 
         GM_SeSet(&work->control.mov, SE_ENEMY_DAMAGE);
-        GM_EnemyKillCount++;
+        GM_TotalEnemiesKilled++;
     }
 
     switch (work->field_934)

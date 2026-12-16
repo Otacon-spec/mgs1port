@@ -1,15 +1,20 @@
+#include "watcher.h"
 #include "enemy.h"
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
+
+#include "common.h"
+#include "mts/mts.h" // for fprintf
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "libhzd/libhzd.h"
+#include "game/game.h"
 #include "strcode.h"
 
-#include "mts.h" // for fprintf
-#include "chara/snake/shadow.h" // for NewHumanShadow2
+#include "chara/snake/shadow.h" // for NewShadow2
 #include "enemy/glight.h"       // for NewGunLight
 
 int s00a_dword_800C3328[8]  = { 2500, 3500, 4000, 5000, 5500, 5600, 5700, 5800 };
@@ -23,13 +28,21 @@ extern SVECTOR        ENEMY_ATTACK_FORCE;
 extern SVECTOR        ENEMY_TOUCH_SIZE;
 extern SVECTOR        ENEMY_TOUCH_FORCE;
 extern SVECTOR        COM_NO_POINT;
-extern int            COM_EYE_LENGTH;
+extern unsigned short COM_EYE_LENGTH;
 
-/*  ルート変更フラグチェック
-    指定フラグが立てば次のルートへ変更
-    ここではコマンダーに変更ルートをセットする
-    変更後の各敵兵はポイントアクションの時にルート変更する
-    ついでにフェイズアウト、イン等のメッセージ処理も行う。
+const char aErrerrerrsettimeover_800DFC7C[] = "Err Err Err  Set time Over\n";
+const char aErrerrerrsetdirover_800DFC98[] = "Err Err Err  Set Dir Over\n";
+const char aErrnotenoughwork_800DFCB4[] = "Err not enough work !!\n";
+const char aWatcharcactionpointerr_800DFCCC[] = "watchar.c : action point Err\n";
+const char aWatcherc_800DFCEC[] = "watcher.c";
+
+extern GM_CameraSystemWork      GM_Camera;
+
+/*  ?????��??�???��???????��????��?????
+    ???�?????????��??�??????��?��???????��????��?????
+    ????????��????��????��????��??�???��????��???????��???????????
+    �???��??????????��?��???????��?��????��????��?��?��?????????????��??�???��?????
+    ??��????��???????��?��?��?��??????????��?��???????��????��?��?��????????�???????
     */
 int RootFlagCheck_800C3EE8( WatcherWork* work )
 {
@@ -129,8 +142,8 @@ void s00a_watcher_800C4138( DG_OBJS* objs, DG_DEF* def )
     obj = objs->objs;
     for ( i = 0 ; i < 16 ; i++ )
     {
-        obj->model   = &def->models[ i ];
-        obj->n_packs =  def->models[ i ].n_faces;
+        obj->model   = &def->model[ i ];
+        obj->n_packs =  def->model[ i ].n_faces;
         obj++;
     }
 }
@@ -141,7 +154,7 @@ void s00a_watcher_800C41B4( WatcherWork *work )
     {
         if ( work->field_B7B == 1 )
         {
-            if ( GM_GameStatus & STATE_CAM_CHANGE || GM_Camera.first_person )
+            if ( GM_GameStatus & (GAME_FLAG_BIT_07 | STATE_BEHIND_CAMERA) || GM_Camera.first_person )
             {
                 if ( work->has_kmd != work->field_B7B )
                 {
@@ -242,7 +255,7 @@ void InitTarget_800C444C( WatcherWork *work )
     GM_SetPowerTarget( target, POWER_DECREASE, -1, life, faint, &ENEMY_TARGET_FORCE );
     GM_SetCaptureTarget( target, -1, faint, NULL, NULL);
 
-    GM_SetC4Target( target, &( work->body.objs->objs[1].world ) );
+    GM_TargetBody( target, &( work->body.objs->objs[1].world ) );
 
     target2 = &work->field_904;
     GM_SetTarget( target2, TARGET_POWER, PLAYER_SIDE, &ENEMY_ATTACK_SIZE );
@@ -313,11 +326,11 @@ int s00a_watcher_800C45D4( WatcherWork* work, int name, int where )
     if ( has_kmd == 1 )
     {
         work->def = body->objs->def;
-        work->kmd = GV_GetCache( GV_CacheID( KMD_LOPRYHEI, 'k' ) );
+        work->kmd = GV_GetCache( GV_CacheID( HASH_LOPRYHEI, 'k' ) );
         work->has_kmd = has_kmd;
     }
 
-    work->hom = GM_SetHomingTarget( &body->objs->objs[6].world, ctrl );
+    work->hom = GM_AllocHomingTarget( &body->objs->objs[6].world, ctrl );
     GM_InitObject( arm, KMD_FAMAS, 0x6D, 0 );
     GM_ConfigObjectLight( arm, work->light ) ;
     GM_ConfigObjectRoot( arm, body, 4 );
@@ -332,7 +345,7 @@ int s00a_watcher_800C45D4( WatcherWork* work, int name, int where )
     shadow.pad = 15;
     shadow.vx  = 0;
 
-    work->field_AF0 = (void*)NewHumanShadow2( ctrl, body, shadow,  &work->field_AF4 ) ;
+    work->field_AF0 = (void*)NewShadow2( ctrl, body, shadow,  &work->field_AF4 ) ;
     work->field_AF8 = NewGunLight( &( body->objs->objs[4].world ), &work->field_AFC ) ;
 
     ENE_SetPutChar( work, 0 );
@@ -344,7 +357,7 @@ int s00a_watcher_800C45D4( WatcherWork* work, int name, int where )
 //FreeWatcher?
 void s00a_watcher_800C4814( WatcherWork* work )
 {
-    GM_ResetHomingTarget( work->hom );
+    GM_FreeHomingTarget( work->hom );
     GM_FreeControl( &( work->control ) );
     GM_FreeObject( &( work->body ) );
     GM_FreeObject( &( work->weapon ) );
@@ -442,7 +455,7 @@ int s00a_watcher_800C4A40( WatcherWork *work )
         ret = s00a_watcher_800C49E8( opt, &work->field_BB0[1] );
         if ( ret > 4 )
         {
-            printf( "Err Err Err  Set time Over\n" ) ;
+            printf( (char *)aErrerrerrsettimeover_800DFC7C ) ;
             return -1;
         }
     }
@@ -459,7 +472,7 @@ int s00a_watcher_800C4A40( WatcherWork *work )
         ret = s00a_watcher_800C4990( opt, work->field_BD0 );
         if ( ret > 4 )
         {
-            printf( "Err Err Err  Set Dir Over\n" ) ;
+            printf( (char *)aErrerrerrsetdirover_800DFC98 ) ;
             return -1;
         }
     }
@@ -479,7 +492,7 @@ int s00a_watcher_800C4B18( WatcherWork* work )
         res = s00a_watcher_800C4938( opt, work->field_C35 );
         if ( res > 7 )
         {
-            printf( "Err Err Err  Set time Over\n" );
+            printf( (char *)aErrerrerrsettimeover_800DFC7C );
             return -1;
         }
         work->field_C34 = res;
@@ -499,7 +512,7 @@ void WatcherGetResources_800C4B7C( WatcherWork *work, int name, int where )
 
     if ( work->field_B78  << 24 < 0  )
     {
-       printf( "Err not enough work !!\n" ) ;
+       printf( (char *)aErrnotenoughwork_800DFCB4 ) ;
     }
 
     s00a_watcher_800C4A40( work ) ;
@@ -597,8 +610,8 @@ void WatcherGetResources_800C4B7C( WatcherWork *work, int name, int where )
         work->param_area = GCL_StrToInt( ( char* )opt );
     }
 
-    if ( work->param_area == 'S' ) ENE_SetPutChar( work, PUTBREATH ) ; /* 白い息はく */
-    work->scale = 4096 ;            /* スケール */
+    if ( work->param_area == 'S' ) ENE_SetPutChar( work, PUTBREATH ) ; /* ??��??????????? */
+    work->scale = 4096 ;            /* ??��?��?��?? */
 
     if ( ( opt = GCL_GetOption( 's' ) ) != NULL ) work->scale += GCL_StrToInt( ( char* )opt );
     work->field_9E2 = work->scale; //line not in leak
@@ -607,15 +620,15 @@ void WatcherGetResources_800C4B7C( WatcherWork *work, int name, int where )
     //fprintf(0,"Life=%d Faint=%d Blood=%c Area=%c \n",
     //  work->param.life, work->param.faint, work->param.blood,work->param.area);
 
-    if( ReadNodes_800C489C( work ) < 0 ) fprintf( 1, "watchar.c : action point Err\n" );
+    if( ReadNodes_800C489C( work ) < 0 ) fprintf( 1, aWatcharcactionpointerr_800DFCCC );
 
     /*
-        当たりデータを初期化する
+        �????????????��?��?????????????????
     */
     if( ( work->target =  GM_AllocTarget() ) != NULL ) InitTarget_800C444C( work ) ;
 
     /*
-        思考ルーチン用データを初期化する
+        ???????????��????��???????��?��?????????????????
     */
     work->think1 = 0 ;
     work->think2 = 0 ;
@@ -685,13 +698,15 @@ void WatcherGetResources_800C4B7C( WatcherWork *work, int name, int where )
     work->field_C14 = work->start_pos;
 }
 
+#define EXEC_LEVEL GV_ACTOR_PREV
+
 void *NewSnakeWatcher(int name, int where, int argc, char **argv)
 {
     WatcherWork *work ;
 
-    work = GV_NewActor( GV_ACTOR_PREV, sizeof( WatcherWork ) ) ;
+    work = GV_NewActor( EXEC_LEVEL, sizeof( WatcherWork ) ) ;
     if ( work != NULL ) {
-        GV_SetNamedActor( &( work->actor ), WatcherAct_800C430C, WatcherDie_800C487C, "watcher.c" );
+        GV_SetNamedActor( &( work->actor ), WatcherAct_800C430C, WatcherDie_800C487C, aWatcherc_800DFCEC );
         WatcherGetResources_800C4B7C( work, name, where );
     }
     return (void *)work;

@@ -1,9 +1,10 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "item_dot.h"
+
+#include "common.h"
+#include "libgcl/libgcl.h"
+#include "libgv/libgv.h"
+#include "game/game.h"
+#include "linkvar.h"
 
 typedef struct _Work
 {
@@ -14,6 +15,8 @@ typedef struct _Work
     int     fA4;
     int     fA8;
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_PREV
 
 int ItemDotCheckMessage_800CC4C8(unsigned short name, int n_hashes, unsigned short *hashes)
 {
@@ -71,7 +74,7 @@ void ItemDotAct_800CC560(Work *work)
         return;
     }
 
-    if (GM_Item == IT_MineDetector)
+    if (GM_CurrentItemId == IT_MineDetector)
     {
         if (work->fA4 == 0)
         {
@@ -161,7 +164,7 @@ void *NewItemDot(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, ItemDotAct_800CC560, ItemDotDie_800CC7B0, "item_dot.c");

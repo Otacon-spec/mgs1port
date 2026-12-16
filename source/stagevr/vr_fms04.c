@@ -4,7 +4,7 @@
 CHARA _StageCharacterEntries[] = {
     { 0xc6d7, (NEWCHARA *)0x800cf734 }, //  CHARA_COMMANDER,    /* chara コマンダー */
     { 0x6e9a, (NEWCHARA *)0x800c3698 }, //  CHARA_WATCHER,      /* chara 巡回兵 */
-    { 0xa12e, (NEWCHARA *)0x800d6430 }, //  CHARA_FADEIO,       /* chara フェードイン・アウト */
+    { 0xa12e, (NEWCHARA *)0x800d6430 }, //  CHARA_FADEIO,       /* chara 白黒フェド */
     { 0x4170, (NEWCHARA *)0x800c222c }, //  CHARA_SNEBREATH,    /* chara スネーク息 */
     { 0x92bc, (NEWCHARA *)0x800d1e88 }, //  CHARA_ASIOTOKUN,    /* chara 足音君 */
     { 0xed86, (NEWCHARA *)0x800d89bc }, //  CHARA_VR,           /* chara ＶＲ */
@@ -18,7 +18,7 @@ CHARA _StageCharacterEntries[] = {
     { 0xdf0f, (NEWCHARA *)0x800e0918 }, //  CHARA_VRBOX,        /* chara ＶＲＢＯＸ */
     { 0x9d00, (NEWCHARA *)0x800d46ac }, //  CHARA_DMYFLOOR,     /* chara 落し穴 */
     { 0xfed1, (NEWCHARA *)0x8005c9e8 }, //  CHARA_PADVIBRATE,   /* chara パッド振動 */
-    { 0x51c6, (NEWCHARA *)0x800d6e00 }, //  CHARA_CAT_IN,       /* chara カットインカメラ */
+    { 0x51c6, (NEWCHARA *)0x800d6e00 }, //  CHARA_CAT_IN,
     { 0x720d, (NEWCHARA *)0x800d5eac }, //  CHARA_PADDEMO2,     /* chara パッドデモ２ */
     { 0xc8ca, (NEWCHARA *)0x800e1ca8 }, //  CHARA_LOADREP,
 

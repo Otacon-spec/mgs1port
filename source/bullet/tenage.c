@@ -1,25 +1,23 @@
 #include "tenage.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
 #include "chara/snake/sna_init.h"
 #include "bullet/blast.h"
+#include "game/game.h"
 #include "okajima/chafgrnd.h"
 #include "okajima/stngrnd.h"
 #include "weapon/weapon.h"
+#include "sound/g_sound.h"
 #include "strcode.h"
 
-int SECTION(".bss")      dword_800BDD28;
-char SECTION(".bss")     gap_800BDD2C[ 4 ]; // TODO
-CONTROL *SECTION(".bss") tenage_ctrls_800BDD30[ 16 ];
-int SECTION(".bss")      tenage_ctrls_count_800BDD70;
-
-extern BLAST_DATA blast_data_8009F4B8[ 8 ];
+extern int            dword_800BDD28;
+extern BLAST_DATA     blast_data_8009F4B8[8];
+extern CONTROL       *tenage_ctrls_800BDD30[16];
+extern int            tenage_ctrls_count_800BDD70;
 
 /*---------------------------------------------------------------------------*/
 // 手投げ弾 (en: hand grenade)
@@ -65,7 +63,7 @@ static void Act(Work *work)
         GM_lpfnBombHoming(control, work->fuse_time, &work->homing_arg3);
     }
 
-    if ((work->control.mov.pad != 0) || (GM_GameStatus & STATE_DEMO))
+    if ((work->control.mov.pad != 0) || (GM_GameStatus < 0))
     {
         GV_DestroyActor(&work->actor);
         return;
@@ -178,7 +176,7 @@ static void Act(Work *work)
 
     if (control->n_touches > 0 && GM_CheckControlTouches(control, 300))
     {
-        HZD_NormalVector(control->segs[0], &vec);
+        HZD_GetNormal(control->segs[0], &vec);
         DG_ReflectVector(&vec, &work->step, &work->step);
 
         work->step.vx /= 4;

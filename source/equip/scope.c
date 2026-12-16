@@ -1,21 +1,24 @@
 #include "equip.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
 #include "menu/menuman.h"
+#include "game/game.h"
 #include "thing/sight.h"
 #include "chara/snake/sna_init.h"
+#include "linkvar.h"
+#include "sound/g_sound.h"
 
+extern GM_SnakeCameraWork  GM_SnakeCamera;
 extern int              dword_8009F604;
+extern GM_CameraSystemWork        GM_Camera;
 extern short            dword_800ABBDC;
 extern short            dword_800ABBD4;
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL      GV_ACTOR_AFTER2
 
 #define SCOPE_SIGHT     0x51c8  // GV_StrCode("scope")
 #define SCOPE_MODEL     GV_StrCode("goggles")
@@ -82,7 +85,7 @@ static int GetZoomLimit(Work *work)
     MATRIX mtx;
     SVECTOR vecs[2];
 
-    if ( GM_GameStatus & STATE_DEMO )
+    if ( GM_GameStatus < 0 )
     {
         eye = &DG_Chanl(0)->eye;
     }
@@ -617,7 +620,7 @@ static void Act(Work *work)
 
     if (dword_8009F604 != SCOPE_SIGHT)
     {
-        NewSight(SCOPE_SIGHT, SCOPE_SIGHT, &GM_Item, IT_Scope, NULL);
+        NewSight(SCOPE_SIGHT, SCOPE_SIGHT, &GM_CurrentItemId, IT_Scope, NULL);
         GM_SeSet2(0, 63, SE_ITEM_OPENWINDOW);
     }
 
@@ -640,7 +643,7 @@ static void Act(Work *work)
     GM_CheckShukanReverse(&pad_status);
 
     if ((GV_PauseLevel != 0) || (GM_PlayerStatus & PLAYER_PAD_OFF) ||
-        (GM_GameStatus & STATE_DEMO))
+        (GM_GameStatus < 0))
     {
         pad_status = 0;
     }
@@ -838,7 +841,7 @@ void *NewScope(CONTROL *control, OBJECT *parent, int num_parent)
         return NULL;
     }
 
-    work = GV_NewActor(GV_ACTOR_AFTER2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if ( work )
     {
         GV_SetNamedActor(&work->actor, Act, Die, "scope.c");

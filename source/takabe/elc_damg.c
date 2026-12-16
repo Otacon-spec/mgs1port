@@ -1,11 +1,11 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "elc_damg.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
 #include "takabe/thing.h"
+#include "linkvar.h"
+#include "game/game.h"
 #include "chara/snake/sna_init.h"
 #include "strcode.h"
 
@@ -21,6 +21,8 @@ typedef struct _Work
     int    field_38;
     int    proc_id;
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 unsigned short s08a_dword_800C36E0[2] = {HASH_ON2, HASH_OFF2};
 
@@ -54,17 +56,17 @@ void ElcDamgAct_800D4AE4(Work *work)
     {
         sum = work->field_28 + work->addend;
 
-        GM_Vitality -= sum >> 8;
+        GM_SnakeCurrentHealth -= sum >> 8;
         work->field_28 = sum & 0xFF;
 
-        if (GM_Vitality < 0)
+        if (GM_SnakeCurrentHealth < 0)
         {
-            GM_Vitality = 0;
+            GM_SnakeCurrentHealth = 0;
         }
 
         if (--work->field_34 == 0)
         {
-            if (GM_Vitality <= 0 && GM_GameOverTimer == 0 && sna_ration_available_8004FB4C() == 0)
+            if (GM_SnakeCurrentHealth <= 0 && GM_GameOverTimer == 0 && sna_ration_available_8004FB4C() == 0)
             {
                 ElcDamgExecProc_800D4AAC(work->proc_id, 0x1A75);
                 GM_GameOver();
@@ -96,7 +98,7 @@ void *NewElectricDamage(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, ElcDamgAct_800D4AE4, ElcDamgDie_800D4BF4, "elc_damg.c");

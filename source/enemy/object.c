@@ -1,11 +1,12 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "object.h"
 
-#include "mts.h"        // for fprintf
+#include <stdio.h>
+#include "common.h"
+#include "mts/mts.h" // for fprintf
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 #include "anime/animconv/anime.h"
 
 extern int GM_GameFlag;
@@ -14,6 +15,8 @@ extern int GM_GameFlag;
 // NOTE: This is apparently the scrapped forklift actor that would roam around
 // the Heliport in early versions of the game, as seen in the E3 & TGS 1997
 // trailers ( https://www.youtube.com/watch?v=x3Y5TS6_NxQ&t=247 ).
+
+#define EXEC_LEVEL      GV_ACTOR_PREV
 
 #define BODY_FLAG       ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_SHADE \
                         | DG_FLAG_GBOUND | DG_FLAG_AMBIENT | DG_FLAG_IRTEXTURE )
@@ -564,7 +567,7 @@ void *NewMovingObject(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "object.c");

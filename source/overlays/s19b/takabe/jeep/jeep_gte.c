@@ -1,9 +1,4 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "game/game.h"
 
 typedef struct _JEEP_SYSTEM
 {
@@ -18,6 +13,8 @@ typedef struct _JEEP_SYSTEM
 } JEEP_SYSTEM;
 
 extern JEEP_SYSTEM Takabe_JeepSystem;
+
+#define EXEC_LEVEL  GV_ACTOR_USER
 
 #define BODY_FLAG   ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_SHADE | DG_FLAG_GBOUND | DG_FLAG_ONEPIECE )
 #define BODY_MODEL  GV_StrCode("19b_o2")
@@ -201,10 +198,10 @@ static void InitTarget(Work *work)
     DG_MDL *model;
     TARGET *trg;
 
-    model = work->body.objs->def->models;
-    size.vx = (model->ux - model->lx) / 4;
-    size.vy = (model->uy - model->ly) / 4;
-    size.vz = (model->uz - model->lz) / 4;
+    model = work->body.objs->def->model;
+    size.vx = (model->max.vx - model->min.vx) / 4;
+    size.vy = (model->max.vy - model->min.vy) / 4;
+    size.vz = (model->max.vz - model->min.vz) / 4;
 
     force = DG_ZeroVector;
     size.vy = 1000;
@@ -263,7 +260,7 @@ void *NewJeepGate(int name, SVECTOR *pos, int side)
     SVECTOR vec;
     Work   *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(work, Act, Die, "jeep_gte.c");

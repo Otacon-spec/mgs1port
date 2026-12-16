@@ -1,117 +1,126 @@
 #include "libdg.h"
-
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
+#include "common.h"
 
-typedef struct {
-    SVECTOR point[ 2 ];
-    CVECTOR color[ 2 ];
-} PLIGHT;
+extern DG_LitVertex DG_LitVertices_800B7A50[84];
 
-static PLIGHT pshade_buffer[ 84 ];
-
-static void MakeLight( SVECTOR *verts, int n_verts, PLIGHT *buffer, DG_LIT *lights, int n_lights )
+STATIC void prim_lighting( SVECTOR *pVerts, int numVerts, DG_LitVertex *pOut, DG_LIT *light, int n_lights )
 {
-    VECTOR dist, vert;
-    DG_LIT *lit;
-    int i, count;
+    VECTOR distance;
+    VECTOR position;
+    int remaining;
+    int lights;
+    DG_LIT *plit;
+    int radius;
+    int brightness;
 
-    while ( --n_verts >= 0 )
+    for (--numVerts; numVerts >= 0; pVerts++, pOut++, numVerts--)
     {
-        gte_ldv0( verts );
+        gte_ldv0(pVerts);
         gte_rt();
-        gte_stlvnl0( &vert.vx );
-        gte_stlvnl1( &vert.vy );
-        gte_stlvnl2( &vert.vz );
+        gte_stlvnl0(&position.vx);
+        gte_stlvnl1(&position.vy);
+        gte_stlvnl2(&position.vz);
 
-        count = 2;
-        lit = lights;
-        for ( i = n_lights; i > 0; i--, lit++ )
+        remaining = 2;
+
+        plit = light;
+        for (lights = n_lights; lights > 0; lights--, plit++)
         {
-            int e, r;
+            radius = plit->field_A_radius;
 
-            e = lit->e_range;
-            dist.vx = vert.vx - lit->point.vx;
-            if ( dist.vx < -e || dist.vx > e ) continue;
-            dist.vy = vert.vy - lit->point.vy;
-            if ( dist.vy < -e || dist.vy > e ) continue;
-            dist.vz = vert.vz - lit->point.vz;
-            if ( dist.vz < -e || dist.vz > e ) continue;
-
-            r = lit->r_range;
-            if ( --count )
+            distance.vx = position.vx - plit->pos.vx;
+            if ((distance.vx < -radius) || (distance.vx > radius))
             {
-                DG_GetLightVector( &dist, r, &buffer->point[ 0 ] );
-                LCOPY(&lit->color, &buffer->color[ 0 ]);
+                continue;
             }
-            else
+
+            distance.vy = position.vy - plit->pos.vy;
+            if ((distance.vy < -radius) || (distance.vy > radius))
             {
-                DG_GetLightVector( &dist, r, &buffer->point[ 1 ] );
-                LCOPY( &lit->color, &buffer->color[ 1 ] );
+                continue;
+            }
+
+            distance.vz = position.vz - plit->pos.vz;
+            if ((distance.vz < -radius) || (distance.vz > radius))
+            {
+                continue;
+            }
+
+            brightness = plit->field_8_brightness;
+
+            if (--remaining == 0)
+            {
+                DG_GetLightVector(&distance, plit->field_8_brightness, &pOut->intensity[1]);
+                LCOPY(&plit->field_C_color, &pOut->color[1]);
                 break;
             }
+
+            DG_GetLightVector(&distance, brightness, &pOut->intensity[0]);
+            LCOPY(&plit->field_C_color, &pOut->color[0]);
         }
 
-        switch ( count )
+        switch (remaining)
         {
         case 2:
-            LSTORE( 0, &buffer->color[ 0 ] );
-            /* fallthrough*/
+            LSTORE(0, &pOut->color[0]);
+
         case 1:
-            LSTORE( 0, &buffer->color[ 1 ] );
+            LSTORE(0, &pOut->color[1]);
             break;
         }
-
-        verts++;
-        buffer++;
     }
 }
 
-static void MakeLights( DG_MDL *mdl, DG_LIT *lights, int n_lights )
+STATIC void prim_80031B00( DG_MDL *mdl, DG_LIT *light, int n_lights )
 {
-    u_int n_verts;
-    SVECTOR *verts;
-    PLIGHT *buffer;
+    unsigned int  numVerts;
+    SVECTOR      *pVerts;
+    DG_LitVertex *pLitVertices;
 
-    n_verts = mdl->n_verts;
-    verts = mdl->verts;
-    buffer = (PLIGHT *)getScratchAddr( 0 );
+    numVerts = mdl->n_verts;
+    pVerts = mdl->vertices;
+    pLitVertices = (DG_LitVertex *)getScratchAddr(0);
 
     // If there are many verts do the first patch in the SPAD
-    if ( n_verts > 42 )
+    if (numVerts > 42)
     {
-        MakeLight( verts, 42, buffer, lights, n_lights );
-        verts += 42;
-        n_verts -= 42;
-        buffer = pshade_buffer;
+        prim_lighting(pVerts, 42, pLitVertices, light, n_lights);
+        pVerts += 42;
+        numVerts -= 42;
+        pLitVertices = DG_LitVertices_800B7A50;
     }
 
-    MakeLight( verts, n_verts, buffer, lights, n_lights );
+    prim_lighting(pVerts, numVerts, pLitVertices, light, n_lights);
 }
 
-static CVECTOR *NoShadeRGB( DG_MDL *mdl, CVECTOR *rgbs )
+STATIC CVECTOR *SetUnlitCVector( DG_MDL *mdl, CVECTOR *cvec )
 {
     int color;
     int i;
 
     color = 0x3C808080;
-    if ( mdl->flag & DG_MODEL_TRANS ) color |= 0x2000000;
-
-    for ( i = mdl->n_faces * 4; i > 0; i-- )
+    if (mdl->flags & DG_MODEL_TRANS)
     {
-        LSTORE( color, rgbs );
-        rgbs++;
+        color = 0x3E808080;
     }
-    return rgbs;
+
+    for (i = 4 * mdl->n_faces; i > 0; ++cvec, --i)
+    {
+        LSTORE(color, cvec);
+    }
+
+    return cvec;
 }
 
-static inline void *GetLightMatrix( void )
+static inline void *GetLightMatrix(void)
 {
     return &DG_LightMatrix;
 }
 
-static CVECTOR *ShadeRGB( DG_MDL *mdl, CVECTOR *cvec, DG_OBJS *objs )
+STATIC CVECTOR *DG_MakePreshade_helper( DG_MDL *mdl, CVECTOR *cvec, DG_OBJS *objs )
 {
     MATRIX light;
     MATRIX color;
@@ -122,7 +131,7 @@ static CVECTOR *ShadeRGB( DG_MDL *mdl, CVECTOR *cvec, DG_OBJS *objs )
     unsigned char *pNfo;
     SVECTOR *pNio;
     unsigned int index;
-    PLIGHT *buffer;
+    DG_LitVertex *pLitVertex;
 
     memcpy(&light, GetLightMatrix(), 8);
 
@@ -132,7 +141,7 @@ static CVECTOR *ShadeRGB( DG_MDL *mdl, CVECTOR *cvec, DG_OBJS *objs )
 
     pPacketCode = (CVECTOR *)&DG_PacketCode[0];
 
-    if (mdl->flag & DG_MODEL_TRANS)
+    if (mdl->flags & DG_MODEL_TRANS)
     {
         pPacketCode = (CVECTOR *)&DG_PacketCode[1];
     }
@@ -141,7 +150,7 @@ static CVECTOR *ShadeRGB( DG_MDL *mdl, CVECTOR *cvec, DG_OBJS *objs )
 
     pFio = mdl->vindices;
     pNfo = mdl->nindices;
-    pNio = mdl->norms;
+    pNio = mdl->normals;
 
     for (faces = mdl->n_faces * 4; faces > 0; faces--)
     {
@@ -149,26 +158,26 @@ static CVECTOR *ShadeRGB( DG_MDL *mdl, CVECTOR *cvec, DG_OBJS *objs )
 
         if (index < 42)
         {
-            buffer = (PLIGHT *)getScratchAddr(0) + index;
+            pLitVertex = (DG_LitVertex *)getScratchAddr(0) + index;
         }
         else
         {
-            buffer = &pshade_buffer[index - 42];
+            pLitVertex = (DG_LitVertex *)&DG_LitVertices_800B7A50[index - 42];
         }
 
-        *(SVECTOR *)&light.m[1] = buffer->point[0];
-        *(SVECTOR *)&light.m[2] = buffer->point[1];
+        *(SVECTOR *)&light.m[1] = pLitVertex->intensity[0];
+        *(SVECTOR *)&light.m[2] = pLitVertex->intensity[1];
 
         gte_SetRotMatrix(&light);
         DG_MulRotMatrix0(&objs->world, &world_light);
         gte_SetLightMatrix(&world_light);
 
-        color.m[0][1] = buffer->color[0].r << 4;
-        color.m[1][1] = buffer->color[0].g << 4;
-        color.m[2][1] = buffer->color[0].b << 4;
-        color.m[0][2] = buffer->color[1].r << 4;
-        color.m[1][2] = buffer->color[1].g << 4;
-        color.m[2][2] = buffer->color[1].b << 4;
+        color.m[0][1] = pLitVertex->color[0].r << 4;
+        color.m[1][1] = pLitVertex->color[0].g << 4;
+        color.m[2][1] = pLitVertex->color[0].b << 4;
+        color.m[0][2] = pLitVertex->color[1].r << 4;
+        color.m[1][2] = pLitVertex->color[1].g << 4;
+        color.m[2][2] = pLitVertex->color[1].b << 4;
 
         gte_SetColorMatrix(&color);
         gte_ldv0(pNio + *pNfo++);
@@ -181,7 +190,7 @@ static CVECTOR *ShadeRGB( DG_MDL *mdl, CVECTOR *cvec, DG_OBJS *objs )
     return cvec;
 }
 
-static int CalcCVecLen( DG_DEF *def )
+STATIC int CalcCVecLen( DG_DEF *def )
 {
     int     total_faces;
     int     i;
@@ -189,7 +198,7 @@ static int CalcCVecLen( DG_DEF *def )
 
     total_faces = 0;
     model = (DG_MDL *)&def[1];
-    for (i = def->n_x_models; i > 0; i--)
+    for (i = def->n_models; i > 0; i--)
     {
         total_faces += model->n_faces;
         ++model;
@@ -225,7 +234,7 @@ int DG_MakePreshade( DG_OBJS *objs, DG_LIT *light, int n_lights )
 
     obj = objs->objs;
 
-    for (i = def->n_x_models; i > 0; i--)
+    for (i = def->n_models; i > 0; i--)
     {
         obj->rgbs = cvec;
         model = obj->model;
@@ -233,15 +242,15 @@ int DG_MakePreshade( DG_OBJS *objs, DG_LIT *light, int n_lights )
         gte_SetRotMatrix(&objs->world);
         gte_SetTransMatrix(&objs->world);
 
-        MakeLights(model, light, n_lights);
+        prim_80031B00(model, light, n_lights);
 
-        if (model->flag & DG_MODEL_UNLIT)
+        if (model->flags & DG_MODEL_UNLIT)
         {
-            cvec = NoShadeRGB(model, cvec);
+            cvec = SetUnlitCVector(model, cvec);
         }
         else
         {
-            cvec = ShadeRGB(model, cvec, objs);
+            cvec = DG_MakePreshade_helper(model, cvec, objs);
         }
 
         obj++;
@@ -271,12 +280,10 @@ int DG_MakePreshade( DG_OBJS *objs, DG_LIT *light, int n_lights )
 
 void DG_FreePreshade( DG_OBJS *objs )
 {
-    CVECTOR *rgbs;
-
-    rgbs = objs->objs[ 0 ].rgbs;
-    if ( rgbs != NULL )
+    CVECTOR *pBuffer = objs->objs[0].rgbs;
+    if (pBuffer)
     {
-        GV_Free( rgbs );
-        objs->objs[ 0 ].rgbs = NULL;
+        GV_Free(pBuffer);
+        objs->objs[0].rgbs = 0;
     }
 }

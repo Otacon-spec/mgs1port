@@ -1,10 +1,5 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
+#include "game/game.h"
+#include "libgcl/libgcl.h"
 #include "menu/radar.h"
 #include "menu/radio.h"
 #include "strcode.h"
@@ -27,13 +22,16 @@ u_char s19b_dword_800C32A0[] = {0x03, 0x0D, 0x1B, 0x25, 0x33, 0x3B};
 u_char s19b_dword_800C32A8[] = {0x20, 0x20, 0x20, 0x20, 0x23, 0x23};
 u_char s19b_dword_800C32B0[] = {0x18, 0x24, 0x18, 0x2B, 0x30, 0x25, 0x30, 0x2C};
 u_char s19b_dword_800C32B8[] = {0x01, 0x1D, 0x43, 0x01};
+u_char s19b_dword_800C32BC[] = {0x01, 0x32, 0x43, 0x01}; /* unused; also present in s18a */
 
 int     SECTION(".bss") countdown_time;
 int     SECTION(".bss") countdown_proc;
 DG_TEX *SECTION(".bss") warn1_texture;
 DG_TEX *SECTION(".bss") warn2_texture;
 
-STATIC void draw_image(MenuPrim *prim, int x, int y, char shade, DG_TEX *tex)
+#define EXEC_LEVEL GV_ACTOR_USER
+
+STATIC void draw_image(MenuPrim *prim, int x, int y, int shade, DG_TEX *tex)
 {
     POLY_FT4 *poly;
 
@@ -65,8 +63,133 @@ static void exec_countdown_proc(void)
     }
 }
 
-#pragma INCLUDE_ASM("asm/overlays/s19b/s19b_countdwn_800C3C90.s")
-void s19b_countdwn_800C3C90(MenuWork *, u_long *);
+void s19b_countdwn_800C3C90(MenuWork *work, u_long *ot)
+{
+    RadioUnknown *tbl;
+    int           countdown;
+    int           quot;
+    int           rem;
+    int           digit_tens;
+    int           digit_ones;
+    int           divisor;
+    int           alpha;
+    u_char       *ptr_uv;
+    int           i;
+    int           j;
+    int           v;
+    u_long        color;
+
+    countdown = countdown_time * 100 / 30;
+    if (countdown_time > 0)
+    {
+        countdown_time--;
+        if (countdown_time == 0)
+        {
+            exec_countdown_proc();
+        }
+    }
+
+    for (i = 0; i < 8; i += 2)
+    {
+        TILE *tile;
+
+        tile = (TILE *)work->prim->next;
+        work->prim->next += sizeof(TILE);
+        tile->x0 = s19b_dword_800C32B0[i] - 0x22;
+        tile->y0 = s19b_dword_800C32B0[i + 1] - 0x1A;
+        tile->w = 1;
+        tile->h = 2;
+        color = 0x182589;
+        if (countdown % 100 < 50)
+        {
+            color = 0x818;
+        }
+        setlen(tile, 3);
+        *(u_long *)&tile->r0 = color;
+        setcode(tile, 0x62);
+        addPrim(ot, tile);
+    }
+
+    tbl = &s19b_dword_800C327C;
+    divisor = 100;
+    i = 5;
+    while (i >= 0)
+    {
+        quot = countdown / divisor;
+        rem = countdown % divisor;
+        digit_tens = rem / 10;
+        digit_ones = rem % 10;
+        sub_8003FD50(work->prim, s19b_dword_800C32A0[i] - 0x22, s19b_dword_800C32A8[i] - 0x1A, digit_ones, tbl, 1);
+        sub_8003FD50(work->prim, s19b_dword_800C32A0[j = i - 1] - 0x22, s19b_dword_800C32A8[j] - 0x1A, digit_tens, tbl, 1);
+        i -= 2;
+        countdown = quot;
+        tbl = &s19b_dword_800C3258;
+        divisor = 60;
+    }
+
+    ptr_uv = s19b_dword_800C32B8;
+    for (i = 2; i > 0; i--, ptr_uv += 4)
+    {
+        TILE *tile;
+
+        tile = (TILE *)work->prim->next;
+        work->prim->next += sizeof(TILE);
+        tile->x0 = ptr_uv[0] - 0x22;
+        tile->y0 = ptr_uv[1] - 0x1A;
+        *(u_long *)&tile->r0 = 0x182589;
+        tile->w = ptr_uv[2];
+        tile->h = ptr_uv[3];
+        setlen(tile, 3);
+        setcode(tile, 0x62);
+        addPrim(ot, tile);
+    }
+
+    {
+        DR_TPAGE *tpage;
+
+        tpage = (DR_TPAGE *)work->prim->next;
+        work->prim->next += sizeof(DR_TPAGE);
+        setDrawTPage(tpage, 1, 0, 0x5F);
+        addPrim(ot, tpage);
+    }
+
+    alpha = GV_Time % 16;
+    if (alpha < 8)
+    {
+        alpha = 0x80 - (alpha << 4);
+    }
+    else
+    {
+        alpha = 0x80;
+    }
+
+    draw_image(work->prim, -0x22, -0x19, alpha, warn1_texture);
+    draw_image(work->prim, -0x21, -0xD, 0x80, warn2_texture);
+
+    {
+        TILE *tile;
+
+        tile = (TILE *)work->prim->next;
+        work->prim->next += sizeof(TILE);
+        tile->x0 = -0x22;
+        tile->w = 0x45;
+        tile->y0 = -0x1A;
+        tile->h = 0x34;
+        *(u_long *)&tile->r0 = 0xDE;
+        setlen(tile, 3);
+        setcode(tile, 0x62);
+        addPrim(ot, tile);
+    }
+
+    {
+        DR_TPAGE *tpage;
+
+        tpage = (DR_TPAGE *)work->prim->next;
+        work->prim->next += sizeof(DR_TPAGE);
+        setDrawTPage(tpage, 1, 0, 0x1F);
+        addPrim(ot, tpage);
+    }
+}
 
 int GetCountdownTime(void)
 {
@@ -99,7 +222,7 @@ void *NewCountdown(int time, int proc)
     warn1_texture = DG_GetTexture(PCX_CD_WARN);
     warn2_texture = DG_GetTexture(PCX_CD_KEIKOKU);
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(GV_ACT));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(GV_ACT));
     if (work)
     {
         GV_SetNamedActor(work, Act, Die, "countdwn.c");
@@ -129,3 +252,4 @@ void NewCountdownGcl(void)
 
     NewCountdown(time, proc);
 }
+

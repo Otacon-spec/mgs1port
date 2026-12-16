@@ -1,14 +1,17 @@
 //#include "revbullt.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "linkvar.h"
+#include "libdg/libdg.h"
+#include "libgv/libgv.h"
 #include "anime/animconv/anime.h"
-#include "okajima/spark.h"      // for NewSpark
+#include "game/game.h"
+#include "okajima/spark.h"
+#include "sound/g_sound.h"
 
 /*---------------------------------------------------------------------------*/
 
@@ -57,9 +60,8 @@ static SVECTOR bullet_path[2] = {
 
 static SVECTOR target_size = { 100, 100, 100 };
 
-/*---------------------------------------------------------------------------*/
-
-extern int revolver_used_bul; // from revolver.c
+// TODO: Should belong to revolver.c
+int revolver_used_bul;
 
 /*---------------------------------------------------------------------------*/
 
@@ -175,7 +177,7 @@ static int CalculateHit(Work *work, MATRIX *world)
         floor = HZD_GetOnlineHazard();
         if (((int)floor & 0x80000000) != 0)
         {
-            HZD_NormalVector(floor, &work->normal);
+            HZD_GetNormal(floor, &work->normal);
         }
         else
         {
@@ -304,9 +306,9 @@ static void CreateTarget(Work *work, int side)
     force.vy = work->step.vy / 32;
     force.vz = work->step.vz / 32;
 
-    if (GM_GameLevel > 0)
+    if (GM_DifficultyFlag > 0)
     {
-        damage = GM_GameLevel * 6 + 48;
+        damage = GM_DifficultyFlag * 6 + 48;
     }
     else
     {

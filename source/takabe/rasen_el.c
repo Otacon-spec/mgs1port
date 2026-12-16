@@ -1,11 +1,14 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "rasen_el.h"
 
+#include <stdio.h>
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "takabe/thing.h"
+#include "sound/g_sound.h"
 #include "strcode.h"
 
 typedef struct _Work
@@ -54,12 +57,17 @@ SVECTOR SECTION(".bss") rasen_el_800D2CAC;
 SVECTOR SECTION(".bss") rasen_el_800D2CB4;
 int SECTION(".bss") rasen_el_800D2CBC;
 
-extern int            Rasen_MapSection;
-extern int            Rasen_LookSection;
-extern unsigned short rasen_el_800C342C[];
-extern unsigned short Rasen_Maps[];
+extern int             GM_N_WhereList;
+extern CONTROL        *GM_WhereList[96];
+extern GM_SnakeCameraWork GM_SnakeCamera;
+extern GM_CameraSystemWork       GM_Camera;
 
-void Takabe_ReshadeModel(DG_OBJS *objs, DG_LITS *lit);
+extern int            rasen_800C3404;
+extern int            rasen_800C3408;
+extern unsigned short rasen_el_800C342C[];
+extern unsigned short rasen_el_800D2CA4[];
+
+void Takabe_ReshadeModel(DG_OBJS *objs, LIT *lit);
 void Takabe_FreeObjs(DG_OBJS *objs);
 
 void s11c_800CCFCC(Work *, int);
@@ -71,7 +79,9 @@ void s11c_800CDB6C(Work *work);
 void s11c_800CD120(Work *work);
 void s11c_800CD17C(OBJECT *, int, int);
 
-DG_OBJS * Takabe_MakeElevatorPreshade(int model, DG_LITS *lit);
+DG_OBJS * Takabe_MakeElevatorPreshade(int model, LIT *lit);
+
+#define EXEC_LEVEL GV_ACTOR_AFTER
 
 void RasenElAct_800CC454(Work *work)
 {
@@ -92,7 +102,7 @@ void RasenElAct_800CC454(Work *work)
     int       dy;
     int       status;
 
-    GM_CurrentMap = Rasen_Maps[Rasen_MapSection];
+    GM_CurrentMap = rasen_el_800D2CA4[rasen_800C3404];
 
     check = 0;
 
@@ -254,7 +264,7 @@ void RasenElAct_800CC454(Work *work)
 
     if (work->f248 != 0 && --work->f248 == 0)
     {
-        GM_GameStatus &= ~STATE_MENU_DISABLE;
+        GM_GameStatus &= ~STATE_MENU_OFF;
     }
 
     f230 = work->f230;
@@ -290,7 +300,7 @@ void RasenElAct_800CC454(Work *work)
 
     sp10 = work->f21C;
 
-    y -= Rasen_MapSection * 32000;
+    y -= rasen_800C3404 * 32000;
     sp10.vy = y;
 
     DG_SetPos2(&sp10, &DG_ZeroVector);
@@ -402,8 +412,8 @@ int RasenElGetResources_800CCB9C(Work *work, int name, int map)
     work->name = name;
     work->f234 = 0;
 
-    work->hzd[0] = GM_GetMap(Rasen_Maps[0])->hzd;
-    work->hzd[1] = GM_GetMap(Rasen_Maps[1])->hzd;
+    work->hzd[0] = GM_GetMap(rasen_el_800D2CA4[0])->hzd;
+    work->hzd[1] = GM_GetMap(rasen_el_800D2CA4[1])->hzd;
 
     object = &work->object;
 
@@ -432,8 +442,8 @@ int RasenElGetResources_800CCB9C(Work *work, int name, int map)
     work->f2C8 = THING_Gcl_GetShort('o');
     work->f2CC = THING_Gcl_GetShort('u');
 
-    sp10.vx = object->objs->def->ux + 100;
-    sp10.vz = object->objs->def->uz + 100;
+    sp10.vx = object->objs->def->max.vx + 100;
+    sp10.vz = object->objs->def->max.vz + 100;
     sp10.vy = 1;
 
     sp18 = work->f214;
@@ -512,7 +522,7 @@ void *NewRasenElevator(int arg0, int arg1)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_AFTER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, RasenElAct_800CC454, RasenElDie_800CCAC4, "rasen_el.c");
@@ -613,12 +623,12 @@ void RasenElExecProc_800CD1E4(int proc, int value)
 
 void s11c_800CD21C(void)
 {
-    if (Rasen_LookSection == 1)
+    if (rasen_800C3408 == 1)
     {
         rasen_el_800D2CAC.vy -= 32000;
     }
 
-    if (Rasen_LookSection == 2)
+    if (rasen_800C3408 == 2)
     {
         rasen_el_800D2CAC.vy += 32000;
     }
@@ -644,7 +654,7 @@ void s11c_800CD340(Work *work, int arg1)
         if (work->f2D4 == 0)
         {
             if (GM_Camera.first_person == 1 &&
-                (GM_FirstPerson == 0 || (GM_FirstPerson == 1 && !(GM_PlayerStatus & PLAYER_MOVE_WATCH))))
+                (GM_UnkFlagBE == 0 || (GM_UnkFlagBE == 1 && !(GM_PlayerStatus & PLAYER_MOVE_WATCH))))
             {
                 printf("cancel\n");
                 work->f2D8 = -1;
@@ -652,13 +662,13 @@ void s11c_800CD340(Work *work, int arg1)
                 break;
             }
 
-            if (GM_Item == IT_Scope ||
-                GM_Item == IT_Camera ||
-                GM_Weapon == WP_Stinger ||
-                GM_Weapon == WP_Rifle ||
-                GM_Item == IT_Box1 ||
-                GM_Item == IT_Box2 ||
-                GM_Item == IT_Box3)
+            if (GM_CurrentItemId == IT_Scope ||
+                GM_CurrentItemId == IT_Camera ||
+                GM_CurrentWeaponId == WP_Stinger ||
+                GM_CurrentWeaponId == WP_Rifle ||
+                GM_CurrentItemId == IT_Box1 ||
+                GM_CurrentItemId == IT_Box2 ||
+                GM_CurrentItemId == IT_Box3)
             {
                 if (!(GM_Camera.flag & 0x200))
                 {
@@ -687,7 +697,7 @@ void s11c_800CD340(Work *work, int arg1)
 
             GM_PlayerStatus |= PLAYER_PAD_OFF;
             DG_InvisibleObjs(GM_PlayerBody->objs);
-            GM_GameStatus |= STATE_MENU_DISABLE;
+            GM_GameStatus |= STATE_MENU_OFF;
             GM_PlayerControl->turn.vy = 0;
 
             GM_SetCameraCallbackFunc(0, s11c_800CD21C);
@@ -889,7 +899,7 @@ void s11c_800CDAB4(Work *work)
 
     s11c_800CD958(work);
 
-    prim->group_id = Rasen_Maps[0] | Rasen_Maps[1];
+    prim->group_id = rasen_el_800D2CA4[0] | rasen_el_800D2CA4[1];
     prim->raise = 0;
     prim->root = &work->object.objs->world;
 }

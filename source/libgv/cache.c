@@ -1,8 +1,6 @@
 #include "libgv.h"
-
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
+#include <stddef.h>
 
 #define CACHEID_RESIDENT 0x01000000
 
@@ -11,21 +9,13 @@
 
 #define NEVER_USED  (0)
 
-#define MAX_CACHES  128
-#define MAX_LOADERS 26  /* 'a'～'z' */
+extern GV_LOADFUNC Loaders[ MAX_LOADERS ];
 
-static GV_LOADFUNC SECTION(".bss") Loaders[ MAX_LOADERS + 2 ]; /* TODO: why + 2? */
-
-typedef struct {
-    int   id;
-    void *buf;
-} CACHE;
-
-static CACHE SECTION(".bss") Caches[ MAX_CACHES ];
+extern CACHE Caches[ MAX_CACHES ];
 static CACHE *SECTION(".sbss") EmptyCache;
 
-static CACHE *SECTION(".sbss") GV_ResidentCache;
-static int    SECTION(".sbss") GV_ResidentCacheSize;
+STATIC CACHE *SECTION(".sbss") GV_ResidentCache;
+STATIC int    SECTION(".sbss") GV_ResidentCacheSize;
 
 /*---------------------------------------------------------------------------*/
 

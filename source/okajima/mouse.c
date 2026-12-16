@@ -1,11 +1,13 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "mouse.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "okajima/blood.h"
+#include "sound/g_sound.h"
 #include "strcode.h"
 
 typedef struct _MouseEntry
@@ -55,6 +57,7 @@ typedef struct _Work
     MouseEntry entries[0];
 } Work;
 
+#define EXEC_LEVEL      GV_ACTOR_PREV
 #define STAGE_s00a      0x469b  // GV_StrCode("s00a")
 
 void s00a_mouse_800D3B68(Work *work, OBJECT *object)
@@ -100,13 +103,6 @@ int s00a_mouse_800D3C30(char *opt, SVECTOR *svec)
     return count;
 }
 
-static inline short SetPItoPI( short v )
-{
-    v &= 4095;
-    if ( v > 2048 ) v -= 4096;
-    return v;
-}
-
 void s00a_mouse_800D3C84(Work *work)
 {
     SVECTOR     sp10;
@@ -129,8 +125,8 @@ void s00a_mouse_800D3C84(Work *work)
         entry->f184 = 0;
         entry->f180 = 1;
 
-        entry->f174 = SetPItoPI(sp10.vy - entry->f154.vy) / entry->f134;
-        entry->f178 = SetPItoPI(sp10.vx - entry->f154.vx) / entry->f134;
+        entry->f174 = FP_Extend(sp10.vy - entry->f154.vy) / entry->f134;
+        entry->f178 = FP_Extend(sp10.vx - entry->f154.vx) / entry->f134;
         /* fallthrough */
 
     case 1:
@@ -297,7 +293,7 @@ void s00a_mouse_800D4430(Work *work)
         {
             GM_SeSet2(0, 127, 191);
         }
-        else if (GM_SaveArea != STAGE_s00a)
+        else if (GM_CurrentStageFlag != STAGE_s00a)
         {
             GM_SeSet2(0, 127, 176);
         }
@@ -504,7 +500,7 @@ void MouseAct_800D4904(Work *work)
 
         s00a_mouse_800D3B68(work, object);
 
-        if (GM_Item == IT_ThermG)
+        if (GM_CurrentItemId == IT_ThermG)
         {
             DG_AmbientObjs(object->objs);
             DG_GetLightMatrix2(&sp30, entry->light);
@@ -834,7 +830,7 @@ void *NewMouse(int name, int where, int argc, char **argv)
         nentries = 1;
     }
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work) + sizeof(MouseEntry) * nentries);
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work) + sizeof(MouseEntry) * nentries);
     if (work != NULL)
     {
         work->nentries = nentries;

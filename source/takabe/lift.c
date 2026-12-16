@@ -1,10 +1,11 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "lift.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "libhzd/libhzd.h"
+#include "game/game.h"
 #include "takabe/thing.h"
 #include "bullet/bakudan.h"
 
@@ -34,6 +35,8 @@ extern HITTABLE GM_C4Datas[C4_COUNT];
 extern HITTABLE GM_ClayDatas[8];
 
 #define TAG(ptr, tag) ((void *)((unsigned int)ptr | tag))
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 void s13a_lift_800DDA90(Work *work)
 {
@@ -294,7 +297,7 @@ void *NewLift(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, LiftAct_800DDBFC, LiftDie_800DDF88, "lift.c");

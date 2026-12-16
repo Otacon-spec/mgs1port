@@ -3,7 +3,7 @@
 
 CHARA _StageCharacterEntries[] = {
     CHARA_ASIOTOKUN,    /* chara 足音君 */
-    CHARA_FADEIO,       /* chara フェードイン・アウト */
+    CHARA_FADEIO,       /* chara 白黒フェド */
     CHARA_GASEFFECT,    /* chara ガス効果 */
     CHARA_FEWDAMAGE,
     CHARA_CAMERAGUN,    /* chara カメラ付随ガン */
@@ -12,7 +12,7 @@ CHARA _StageCharacterEntries[] = {
     CHARA_PILOTLAMP,    /* chara パイロットランプ */
     CHARA_ELECDAMAGE,   /* chara 電流床ダメージ */
     CHARA_ELECFLOOR,    /* chara 電廊 */
-    CHARA_BREAK_OBJECT, /* chara 破壊オブジェクト */
+    CHARA_BREAK_OBJECT,
     CHARA_TEXTURE,      /* chara テクスチャ */
     CHARA_ELEVPANEL,    /* chara エレベーターパネル */
     CHARA_PLASMA,       /* chara プラズマ */
@@ -22,7 +22,7 @@ CHARA _StageCharacterEntries[] = {
     CHARA_CINEMA,       /* chara シネマスクリーン */
     CHARA_PADVIBRATE,   /* chara パッド振動 */
     CHARA_GLASS,        /* chara ガラス */
-    CHARA_FLR_SPA,      /* chara 床タイプスパーク */
+    CHARA_FLR_SPA,
     CHARA_PADCONTROL,   /* chara パッドコントロール */
     CHARA_CAMERASHAKE,  /* chara カメラ揺らし */
 

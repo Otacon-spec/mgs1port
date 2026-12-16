@@ -1,139 +1,150 @@
 #include "blood.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
-#include "strcode.h"
+#include "common.h"
+#include "libdg/libdg.h"
+#include "libgv/libgv.h"
 #include "anime/animconv/anime.h"
+#include "game/game.h"
+#include "strcode.h"
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 typedef struct _Work
 {
     GV_ACT   actor;
-    int      map;
-    DG_PRIM *prim;
-    SVECTOR  speed[16];
-    SVECTOR  verts[64];
-    int      time;
+    int      field_20_map;
+    DG_PRIM *field_24_prims;
+    SVECTOR  field_28[16];
+    SVECTOR  field_A8[64];
+    int      field_2A8;
     int      n_packs;
 } Work;
 
 /*---------------------------------------------------------------------------*/
 
-static RECT prim_rect = {50, 50, 100, 100};
+STATIC RECT rect_8009F60C = {50, 50, 100, 100};
 
-static void InitVerts(MATRIX *world, SVECTOR *speed, SVECTOR *verts, int n_packs, int count)
+static void blood_80072080(MATRIX *pMtx, SVECTOR *arg1, SVECTOR *arg2, int count, int arg4)
 {
     SVECTOR vecs[4];
-    int     limit;
-    int     scale;
-    int     orig;
-    int     ang;
-    int     x, y, z;
-    int     rx, ry, rz;
+    int sp30;
+    int sp34;
+    int temp_s0;
+    int temp_s1;
+    int temp_v0;
+    int temp_v0_2;
+    int var_s2;
+    int var_s3;
+    int var_s4;
+    int var_s5;
 
-    orig = n_packs;
+    sp34 = count;
 
-    DG_SetPos(world);
+    DG_SetPos(pMtx);
 
-    switch (count)
+    switch (arg4)
     {
     case 0:
-        limit = 4;
-        scale = 4;
+        sp30 = 4;
+        var_s5 = 4;
         break;
     case 1:
-        limit = 4;
-        scale = 4;
+        sp30 = 4;
+        var_s5 = 4;
         break;
+
     case 2:
-        limit = n_packs >> 1;
-        scale = 1;
+        sp30 = count >> 1;
+        var_s5 = 1;
         break;
+
     default:
-        limit = 0;
-        scale = 1;
+        sp30 = 0;
+        var_s5 = 1;
         break;
     }
 
-    while (--n_packs >= 0)
+    while (--count >= 0)
     {
-        ang = GV_RandU(4096);
-        x = rcos(ang) >> 2;
-        z = rsin(ang) >> 2;
-        y = GV_RandU(128) + 32;
+        temp_v0 = GV_RandU(4096);
 
-        x /= y;
-        z /= y;
+        var_s3 = rcos(temp_v0) >> 2;
+        var_s4 = rsin(temp_v0) >> 2;
 
-        if (limit >= n_packs)
+        var_s2 = GV_RandU(128) + 32;
+
+        var_s3 /= var_s2;
+        var_s4 /= var_s2;
+
+        if (sp30 >= count)
         {
-            y = -y / scale;
-            x /= scale;
-            z /= scale;
+            var_s2 = -var_s2 / var_s5;
+            var_s3 = var_s3 / var_s5;
+            var_s4 = var_s4 / var_s5;
         }
 
-        vecs[0].vx = x;
-        vecs[0].vy = y;
-        vecs[0].vz = z;
+        vecs[3].vx = var_s3 * 8;
+        vecs[3].vy = var_s2 * 8;
 
-        vecs[3].vx = x * 8;
-        vecs[3].vy = y * 8;
-        vecs[3].vz = z * 8;
+        vecs[0].vx = var_s3;
+        vecs[0].vy = var_s2;
+        vecs[0].vz = var_s4;
+        vecs[3].vz = var_s4 * 8;
 
-        rx = GV_RandS(64);
-        ry = GV_RandS(64);
-        rz = GV_RandS(64);
+        temp_s1 = GV_RandS(64);
+        temp_s0 = GV_RandS(64);
+        temp_v0_2 = GV_RandS(64);
 
-        vecs[1].vx = x + rx;
-        vecs[1].vy = y + ry;
-        vecs[1].vz = z + rz;
+        vecs[1].vx = var_s3 + temp_s1;
+        vecs[1].vy = var_s2 + temp_s0;
+        vecs[1].vz = var_s4 + temp_v0_2;
 
-        vecs[2].vx = x - rx;
-        vecs[2].vy = y - ry;
-        vecs[2].vz = z - rz;
+        vecs[2].vx = var_s3 - temp_s1;
+        vecs[2].vy = var_s2 - temp_s0;
+        vecs[2].vz = var_s4 - temp_v0_2;
 
-        DG_RotVector(vecs, speed, 1);
-        DG_PutVector(vecs, verts, 4);
+        DG_RotVector(vecs, arg1, 1);
+        DG_PutVector(vecs, arg2, 4);
 
-        if (n_packs >= (orig - 1))
+        if (count >= (sp34 - 1))
         {
-            speed->vx /= 4;
-            speed->vy /= 4;
-            speed->vz /= 4;
+            arg1->vx /= 4;
+            arg1->vy /= 4;
+            arg1->vz /= 4;
         }
 
-        speed += 1;
-        verts += 4;
+        arg1 += 1;
+        arg2 += 4;
     }
 }
 
-static void UpdateVerts(SVECTOR *speed, SVECTOR *verts, int count)
+static void blood_80072394(SVECTOR *pVecsA, SVECTOR *pVecsB, int count)
 {
     int x, y, z;
 
     while (--count >= 0)
     {
-        x = speed->vx;
-        y = speed->vy;
-        z = speed->vz;
+        x = pVecsA->vx;
+        y = pVecsA->vy;
+        z = pVecsA->vz;
 
-        applyVector(&verts[0], x, y, z, +=);
-        applyVector(&verts[3], x, y, z, +=);
-        applyVector(&verts[1], x, y, z, +=);
-        applyVector(&verts[2], x, y, z, +=);
+        applyVector(&pVecsB[0], x, y, z, +=);
+        applyVector(&pVecsB[3], x, y, z, +=);
+        applyVector(&pVecsB[1], x, y, z, +=);
+        applyVector(&pVecsB[2], x, y, z, +=);
 
-        verts += 4;
+        pVecsB += 4;
 
-        speed->vx = x;
-        speed->vy = y - 11;
-        speed->vz = z;
-        speed++;
+        pVecsA->vx = x;
+        pVecsA->vy = y - 11;
+        pVecsA->vz = z;
+        pVecsA++;
     }
 }
 
@@ -150,11 +161,11 @@ static void InitPacks(POLY_FT4 *packs, int n_packs, DG_TEX *tex, int count)
         // a3 register (storing "count" variable).
         if (count == 2)
         {
-            packs->tpage |= (1 << 5);
+            packs->tpage |= 0x20;
         }
         else
         {
-            packs->tpage |= (1 << 5);
+            packs->tpage |= 0x20;
         }
 
         packs++;
@@ -172,38 +183,38 @@ static void ShadePacks(POLY_FT4 *packs, int n_packs, int shade)
 
 static void Act(Work *work)
 {
-    int      time;
+    int temp_s0;
     DG_PRIM *prim;
 
-    GM_SetCurrentMap(work->map);
+    GM_SetCurrentMap(work->field_20_map);
 
-    time = --work->time;
-    if (time <= 0)
+    temp_s0 = --work->field_2A8;
+    if (temp_s0 <= 0)
     {
-        GV_DestroyActor(work);
+        GV_DestroyActor(&work->actor);
         return;
     }
 
-    UpdateVerts(work->speed, work->verts, work->n_packs);
+    blood_80072394(work->field_28, work->field_A8, work->n_packs);
 
-    prim = work->prim;
-    ShadePacks(prim->packs[0], work->n_packs, time * 8);
-    ShadePacks(prim->packs[1], work->n_packs, time * 8);
+    prim = work->field_24_prims;
+    ShadePacks(prim->packs[0], work->n_packs, temp_s0 * 8);
+    ShadePacks(prim->packs[1], work->n_packs, temp_s0 * 8);
 }
 
 static void Die(Work *work)
 {
-    GM_FreePrim(work->prim);
+    GM_FreePrim(work->field_24_prims);
 }
 
-static int GetResources(Work *work, MATRIX *world, int count)
+static int GetResources(Work *work, MATRIX *arg1, int count)
 {
     DG_PRIM *prim;
     DG_TEX  *tex;
 
-    work->map = GM_CurrentMap;
+    work->field_20_map = GM_CurrentMap;
 
-    if (count <= 10)
+    if (count < 11)
     {
         work->n_packs = 16;
     }
@@ -212,10 +223,12 @@ static int GetResources(Work *work, MATRIX *world, int count)
         work->n_packs = count - 10;
     }
 
-    InitVerts(world, work->speed, work->verts, work->n_packs, count);
+    blood_80072080(arg1, work->field_28, work->field_A8, work->n_packs, count);
 
-    work->prim = prim = GM_MakePrim(DG_PRIM_POLY_FT4, work->n_packs, work->verts, &prim_rect);
-    if (prim == NULL)
+    prim = GM_MakePrim(DG_PRIM_POLY_FT4, work->n_packs, work->field_A8, &rect_8009F60C);
+    work->field_24_prims = prim;
+
+    if (!prim)
     {
         return -1;
     }
@@ -230,39 +243,39 @@ static int GetResources(Work *work, MATRIX *world, int count)
     InitPacks(prim->packs[0], work->n_packs, tex, count);
     InitPacks(prim->packs[1], work->n_packs, tex, count);
 
-    work->time = 16;
+    work->field_2A8 = 16;
     return 0;
 }
 
 /*---------------------------------------------------------------------------*/
 
-void *NewBlood(MATRIX *world, int count)
+void *NewBlood(MATRIX *arg0, int count)
 {
-    SVECTOR vec;
+    SVECTOR input;
     SVECTOR speed;
     SVECTOR pos;
-    Work   *work;
-    int     angle;
-    short   scale;
-    int     i;
+    int angle;
+    short divisor;
+    int i;
+    Work *work;
 
     work = NULL;
 
-    if (count <= 10)
+    if (count < 11)
     {
-        DG_SetPos(world);
+        DG_SetPos(arg0);
 
         angle = GV_RandU(4096);
-        vec.vx = rcos(angle) / 4;
-        vec.vz = rsin(angle) / 4;
+        input.vx = rcos(angle) / 4;
+        input.vz = rsin(angle) / 4;
 
-        scale = GV_RandU(128) + 32;
-        vec.vx /= scale;
-        vec.vy = scale;
-        vec.vz /= scale;
+        divisor = GV_RandU(128) + 32;
+        input.vx /= divisor;
+        input.vy = divisor;
+        input.vz /= divisor;
 
-        DG_RotVector(&vec, &speed, 1);
-        DG_PutVector(&vec, &pos, 1);
+        DG_RotVector(&input, &speed, 1);
+        DG_PutVector(&input, &pos, 1);
 
         speed.vx /= 4;
         speed.vy /= 4;
@@ -273,66 +286,66 @@ void *NewBlood(MATRIX *world, int count)
 
     for (i = 0; i < count; i++)
     {
-        work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
-        if (work == NULL)
+        work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
+
+        if (!work)
         {
             continue;
         }
 
-        GV_SetNamedActor(work, Act, Die, "blood.c");
+        GV_SetNamedActor(&work->actor, &Act, &Die, "blood.c");
 
-        if (GetResources(work, world, count) < 0)
+        if (GetResources(work, arg0, count) < 0)
         {
-            GV_DestroyActor(work);
+            GV_DestroyActor(&work->actor);
             return NULL;
         }
     }
+
     return (void *)work;
 }
 
 /*---------------------------------------------------------------------------*/
 
-static const char anm_blood_form_script[] = {
-    0x00,0x2A,0x01,0x00, 0x05,0x01,0xFE,0x02, 0x00,0x01,0x08,0x00, 0xB0,0xB0,0x0C,0x00,
-    0x05,0x01,0xFF,0x0A, 0x00,0x64,0x00,0x64, 0x02,0x00,0x01,0x0D, 0x0C,0x00,0x05,0x01,
-    0xFF,0x0A,0x00,0x1E, 0x00,0x1E,0x08,0xE8, 0xF8,0xF8,0x02,0x00, 0x01,0x0D,0x0F
+STATIC const int blood_anim_data[] = {
+    0x00012A00, 0x02FE0105, 0x00080100, 0x000CB0B0,
+    0x0AFF0105, 0x64006400, 0x0D010002, 0x0105000C,
+    0x1E000AFF, 0xE8081E00, 0x0002F8F8, 0x000F0D01
 };
 
-static ANIMATION anm_blood_form = {
-    PCX_BLOOD_2,                // tex
-    1,                          // texdev_x
-    1,                          // texdev_y
+STATIC ANIMATION blood_anim = {
+    PCX_BLOOD_2,                // texture_hash
+    1,                          //
+    1,                          //
     1,                          // n_anime
-    1,                          // unit_num
-    500,                        // raise
-    3,                          // amb
-    300,                        // size_w
-    300,                        // size_h
-    200,                        // v
+    1,                          // n_verts
+    500,                        //
+    3,                          //
+    300,                        // xw
+    300,                        // yh
+    200,                        // rgb
     NULL,                       // pre_script
-    (void *)anm_blood_form_script // script
+    (void *)blood_anim_data     // ptr
 };
 
-void AN_Blood_Mist( SVECTOR *pos, SVECTOR *speed )
+void AN_Blood_Mist(SVECTOR *pos, SVECTOR *speed)
 {
     ANIMATION *anm;
     PRESCRIPT  pre;
-    SVECTOR   *spd;
-
-    spd = &pre.speed;
+    SVECTOR   *pSpeed = &pre.speed;
 
     pre.pos.vx = pos->vx;
     pre.pos.vy = pos->vy;
     pre.pos.vz = pos->vz;
 
-    spd->vx = speed->vx;
-    spd->vy = speed->vy;
-    spd->vz = speed->vz;
+    pSpeed->vx = speed->vx;
+    pSpeed->vy = speed->vy;
+    pSpeed->vz = speed->vz;
 
     pre.scr_num = 0;
     pre.s_anim = 0;
 
-    anm = &anm_blood_form;
+    anm = &blood_anim;
     anm->pre_script = &pre;
 
     pre.scr_num = 0;

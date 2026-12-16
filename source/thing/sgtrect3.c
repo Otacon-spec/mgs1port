@@ -1,17 +1,19 @@
 #include "sgtrect3.h"
 
-#include <stdio.h>
-#include <stdlib.h>
+#include <stddef.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
-TARGET *target_800BDF00;
+#include "common.h"
+#include "libgv/libgv.h"
+#include "game/game.h"
+#include "sound/g_sound.h"
 
 extern int     dword_8009F46C;
 extern int     amissile_alive_8009F490;
 extern SVECTOR svector_8009F478;
+extern TARGET *target_800BDF00;
 
 /*---------------------------------------------------------------------------*/
 
@@ -35,7 +37,7 @@ typedef struct sgtrect3_0x100
     DR_TPAGE field_0[32];
 } sgtrect3_0x100;
 
-// TODO: move this to mgstype.h?
+// TODO: move this to common.h?
 typedef union {
     unsigned int rgbWord;
     char         rgbChars[4]; // 4th is padding.
@@ -63,6 +65,8 @@ typedef struct _Work
     DR_TPAGE       field_23B8_prim[2];
 } Work;
 
+#define EXEC_LEVEL GV_ACTOR_AFTER2
+
 /*---------------------------------------------------------------------------*/
 
 STATIC char byte_8009F5F8[] = {0, 0, 0, 0};
@@ -77,7 +81,7 @@ static void addPrimEX(u_long *ot, void *prim)
 
 static void sgtrect3_act_helper_8007009C(void)
 {
-    DG_Clip(&DG_Chanl(0)->clip_rect, DG_Chanl(0)->screen);
+    DG_Clip(&DG_Chanl(0)->clip_rect, DG_Chanl(0)->clip_distance);
     SetRotMatrix(&DG_Chanl(0)->eye_inv);
     SetTransMatrix(&DG_Chanl(0)->eye_inv);
 }
@@ -590,7 +594,7 @@ void *NewSgtRect3(short *param_1, short param_2, unsigned int *rgb2, int param_4
         return NULL;
     }
 
-    work = GV_NewActor(GV_ACTOR_AFTER2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (!work)
     {
         return NULL;

@@ -1,39 +1,37 @@
+#include "homing.h"
+
 #include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libapi.h>
 #include <libgte.h>
 #include <libgpu.h>
+
+#include "common.h"
+#include "libgv/libgv.h"
 #include "game.h"
 
-#ifdef VR_EXE
-#define HOMING_MAX 64
-#else
-#define HOMING_MAX 8
-#endif
+extern HOMING homing_targets[NUM_HOMING_TARGETS];
 
-static HOMING homing_targets[ HOMING_MAX ];
-
-void GM_InitHomingSystem(void)
+void GM_ResetHomingTargets(void)
 {
     HOMING *hom;
     int     i;
 
     hom = homing_targets;
-    for (i = HOMING_MAX; i > 0; i--)
+    for (i = NUM_HOMING_TARGETS; i > 0; i--)
     {
         hom->used = FALSE;
         hom++;
     }
 }
 
-HOMING *GM_SetHomingTarget(MATRIX *world, CONTROL *control)
+HOMING *GM_AllocHomingTarget(MATRIX *world, CONTROL *control)
 {
     HOMING *hom;
     int     i;
 
     hom = homing_targets;
-    for (i = HOMING_MAX; i > 0; i--)
+    for (i = NUM_HOMING_TARGETS; i > 0; i--)
     {
         if (!hom->used)
         {
@@ -56,7 +54,7 @@ HOMING *GM_SetHomingTarget(MATRIX *world, CONTROL *control)
     return hom;
 }
 
-void GM_ResetHomingTarget(HOMING *hom)
+void GM_FreeHomingTarget(HOMING *hom)
 {
     if (hom)
     {
@@ -85,7 +83,7 @@ void GM_GetHomingTarget(MATRIX *world, int ang, int *yaw, int *pitch, int map)
     *yaw = -1;
     *pitch = 0;
 
-    for (i = HOMING_MAX; i > 0; i--)
+    for (i = NUM_HOMING_TARGETS; i > 0; i--)
     {
         if (hom->used && (hom->control->map->index & map) && (hom->flag == TRUE))
         {
@@ -133,7 +131,7 @@ void GM_GetHomingTarget2(MATRIX *world, int ang, int *yaw, int *pitch, int map, 
     *yaw = -1;
     *pitch = 0;
 
-    for (i = HOMING_MAX; i > 0; i--)
+    for (i = NUM_HOMING_TARGETS; i > 0; i--)
     {
         if (hom->used && (hom->control->map->index & map) && (hom->flag == TRUE))
         {

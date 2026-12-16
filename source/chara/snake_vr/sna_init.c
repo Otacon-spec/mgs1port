@@ -3,23 +3,28 @@
 #include "sna_init.h"
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
-#include "game/vibrate.h"
 
+#include "common.h"
 #include "chara/snake/afterse.h"
 #include "chara/snake/shadow.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "okajima/blood.h"
 #include "bullet/bakudan.h"
+#include "game/vibrate.h"
 #include "anime/animconv/anime.h"
 #include "equip/equip.h"
 #include "okajima/d_blood.h"
 #include "takabe/goggle.h"
 #include "takabe/goggleir.h"
 #include "weapon/weapon.h"
+#include "sound/g_sound.h"
 #include "strcode.h"
 
 int          SECTION(".sbss") gSnaMoveDir_800ABBA4;
@@ -38,20 +43,20 @@ short        SECTION(".sbss") dword_800ABBD4;
 void        *SECTION(".sbss") GM_BombSeg;
 short        SECTION(".sbss") dword_800ABBDC;
 
-static u_char SECTION(".bss") gBulNames_800BDC78[ 64 ];
-
-short SECTION(".bss") snake_mag_size_800BDCB8;
-short SECTION(".bss") snake_weapon_idx_800BDCBA;
-short SECTION(".bss") snake_weapon_max_ammo_800BDCBC;
-
+extern GM_CameraSystemWork          GM_Camera;
+extern unsigned short     GM_WeaponTypes[];
+extern unsigned short     GM_ItemTypes[];
 extern void              *dword_8009EEA4[];
 extern int                bakudan_count_8009F42C;
 //extern int                gSnaMoveDir_800ABBA4;
 extern int                counter_8009F448;
 extern int                tabako_dword_8009F2C0;
+extern GM_SnakeCameraWork    GM_SnakeCamera;
 extern CONTROL        *tenage_ctrls_800BDD30[16];
 extern HITTABLE           GM_C4Datas[C4_COUNT];
 extern HITTABLE           GM_ClayDatas[8];
+extern unsigned char      gBulNames_800BDC78[64];
+unsigned char             gBulNames_800BDC78[64];
 extern int                dword_8009F440;
 extern int                dword_8009F444;
 extern int                dword_8009F46C[];
@@ -73,6 +78,9 @@ extern char               dword_8009EEF0[];
 extern char               dword_8009EEF4[];
 extern char               dword_8009EED4[];
 extern char               dword_8009EED8[];
+extern short              snake_weapon_idx_800BDCBA;
+extern short              snake_mag_size_800BDCB8;
+extern short              snake_weapon_max_ammo_800BDCBC;
 
 #define TARGET_FLAG ( TARGET_CAPTURE | TARGET_POWER | TARGET_PUSH | TARGET_SEEK | TARGET_TOUCH )
 #define BODY_FLAG   ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_SHADE | DG_FLAG_GBOUND | DG_FLAG_AMBIENT | DG_FLAG_IRTEXTURE )
@@ -101,7 +109,7 @@ ACTATTACK ClaymoreAttack = {57u, 136u, 35u, 136u, 58u, 59u, 0u, 0u, 0u, 0u};
 ACTATTACK GrenadeAttack  = {60u, 136u, 35u, 136u, 50u, 0u, 0u, 0u, 0u, 0u};
 ACTATTACK PSG1Attack     = {44u, 136u, 136u, 136u, 136u, 0u, 0u, 0u, 0u, 0u};
 
-u_char e6_8009ED48[][4] = {
+Sna_E6 e6_8009ED48[] = {
     {115u, 133u, 0u, 0u},
     {112u, 133u, 0u, 0u},
     {113u, 133u, 0u, 0u},
@@ -113,7 +121,7 @@ u_char e6_8009ED48[][4] = {
 };
 
 // TODO: Why is this in .data despite fitting into .sdata?
-u_char SECTION(".data") e7_8009ED68[] = {7u, 13u, 4u, 14u, 32u, 119u, 124u};
+ACTSPECIAL SECTION(".data") e7_8009ED68 = {7u, 13u, 4u, 14u, 32u, 119u, 124u, 0u};
 
 ACTSTILL NoneStill     = {2u, 6u, 16u, 22u, 26u, 129u, 88u, 89u};
 ACTSTILL SocomStill    = {0u, 0u, 15u, 22u, 25u, 31u, 40u, 41u};
@@ -129,21 +137,21 @@ unsigned short short_8009ED6C = 980;
 
 ACTPACK actions_no_weapon_8009ED70 =
 {
-    &NoneStill, &NoneMove, &AllTrans, &NoneDamage, &NoneAttack, e6_8009ED48[0], e7_8009ED68
+    &NoneStill, &NoneMove, &AllTrans, &NoneDamage, &NoneAttack, &e6_8009ED48[0], &e7_8009ED68
 };
 
 ACTPACK weapon_actions_8009ED8C[10] =
 {
-    {&SocomStill,    &SocomMove,    &AllTrans, &SocomDamage, &SocomAttack,    e6_8009ED48[1], e7_8009ED68},
-    {&FamasStill,    &FamasMove,    &AllTrans, &FamasDamage, &FamasAttack,    e6_8009ED48[2], e7_8009ED68},
-    {&GrenadeStill,  &GrenadeMove,  &AllTrans, &NoneDamage,  &GrenadeAttack,  e6_8009ED48[7], e7_8009ED68},
-    {&NikitaSill,    &NikitaMove,   &AllTrans, &FamasDamage, &NikitaAttack,   e6_8009ED48[4], e7_8009ED68},
-    {&FamasStill,    &FamasMove,    &AllTrans, &FamasDamage, &StingerAttack,  e6_8009ED48[3], e7_8009ED68},
-    {&ClaymoreStill, &ClaymoreMove, &AllTrans, &NoneDamage,  &ClaymoreAttack, e6_8009ED48[6], e7_8009ED68},
-    {&C4Still,       &C4Move,       &AllTrans, &NoneDamage,  &C4Attack,       e6_8009ED48[5], e7_8009ED68},
-    {&GrenadeStill,  &GrenadeMove,  &AllTrans, &NoneDamage,  &GrenadeAttack,  e6_8009ED48[7], e7_8009ED68},
-    {&GrenadeStill,  &GrenadeMove,  &AllTrans, &NoneDamage,  &GrenadeAttack,  e6_8009ED48[7], e7_8009ED68},
-    {&NoneStill,     NULL,          &AllTrans, &NoneDamage,  &PSG1Attack,     e6_8009ED48[3], e7_8009ED68}
+    {&SocomStill,    &SocomMove,    &AllTrans, &SocomDamage, &SocomAttack,    &e6_8009ED48[1], &e7_8009ED68},
+    {&FamasStill,    &FamasMove,    &AllTrans, &FamasDamage, &FamasAttack,    &e6_8009ED48[2], &e7_8009ED68},
+    {&GrenadeStill,  &GrenadeMove,  &AllTrans, &NoneDamage,  &GrenadeAttack,  &e6_8009ED48[7], &e7_8009ED68},
+    {&NikitaSill,    &NikitaMove,   &AllTrans, &FamasDamage, &NikitaAttack,   &e6_8009ED48[4], &e7_8009ED68},
+    {&FamasStill,    &FamasMove,    &AllTrans, &FamasDamage, &StingerAttack,  &e6_8009ED48[3], &e7_8009ED68},
+    {&ClaymoreStill, &ClaymoreMove, &AllTrans, &NoneDamage,  &ClaymoreAttack, &e6_8009ED48[6], &e7_8009ED68},
+    {&C4Still,       &C4Move,       &AllTrans, &NoneDamage,  &C4Attack,       &e6_8009ED48[5], &e7_8009ED68},
+    {&GrenadeStill,  &GrenadeMove,  &AllTrans, &NoneDamage,  &GrenadeAttack,  &e6_8009ED48[7], &e7_8009ED68},
+    {&GrenadeStill,  &GrenadeMove,  &AllTrans, &NoneDamage,  &GrenadeAttack,  &e6_8009ED48[7], &e7_8009ED68},
+    {&NoneStill,     NULL,          &AllTrans, &NoneDamage,  &PSG1Attack,     &e6_8009ED48[3], &e7_8009ED68}
 };
 
 void *dword_8009EEA4[] = {
@@ -285,7 +293,7 @@ void sub_8004EB74(SnaInitWork *work)
 
     if (!(work->field_920_tbl & 0x200))
     {
-        sd_set_cli(SNG_SYUKAN_ON, SD_ASYNC);
+        sd_set_cli(0x01ffff20, SD_ASYNC);
     }
 }
 
@@ -304,7 +312,7 @@ void sna_8004EC00(SnaInitWork *work)
 
     if (!GM_CheckPlayerStatusFlag(PLAYER_INTRUDE))
     {
-        sd_set_cli(SNG_SYUKAN_OFF, SD_ASYNC);
+        sd_set_cli(0x01ffff21, SD_ASYNC);
     }
 }
 
@@ -320,7 +328,7 @@ void sna_8004EC8C(SnaInitWork *work)
     work->field_9D0[2] = 320;
     work->field_9D0[4] = v2;
     work->field_9D0[6] = v2;
-    sd_set_cli(SNG_SYUKAN_ON, SD_ASYNC);
+    sd_set_cli(0x01ffff20, SD_ASYNC);
 }
 
 void sub_8004ED08(SnaInitWork *work)
@@ -330,7 +338,7 @@ void sub_8004ED08(SnaInitWork *work)
     GM_Camera.first_person = 0; // weapon related?
     work->field_A20 = 6;
     sna_8004EB14(work);
-    sd_set_cli(SNG_SYUKAN_OFF, SD_ASYNC);
+    sd_set_cli(0x01ffff21, SD_ASYNC);
 }
 
 void sna_act_helper2_helper3_8004ED6C(SnaInitWork *work)
@@ -372,7 +380,7 @@ void sna_8004EE28(SnaInitWork *snake)
     SetRotMatrix(&mat1);
 
     vx = (vec.vx / 16) * 16;
-    GM_SnakeCamera.subject_rotate.vx = vx;
+    GM_SnakeCamera.rotate2.vx = vx;
 }
 
 void sub_8004EEB0(SnaInitWork *work)
@@ -508,7 +516,7 @@ void sna_act_helper2_helper4_8004F090(SnaInitWork *work, int param_2)
 void sub_8004F14C(SnaInitWork *work)
 {
     work->field_91C_weapon_idx = WP_None;
-    GM_Weapon = WP_None;
+    GM_CurrentWeaponId = WP_None;
 
     if (work->field_908_weapon_actor != 0)
     {
@@ -545,7 +553,7 @@ void sub_8004F204(SnaInitWork *work)
 
     work->field_9A4_item_actor = 0;
     work->field_9A8_current_item = IT_None;
-    GM_Item = IT_None;
+    GM_CurrentItemId = IT_None;
     work->field_9AC = GM_ItemTypes[0];
 
     if (GM_CheckPlayerStatusFlag(PLAYER_INTRUDE) != 0)
@@ -705,28 +713,28 @@ static inline int sna_update_life_helper_8004F6E8(int health, int item)
         (GM_Items[IT_Ration] > 0) &&
         !GM_FrozenItemsState)
     {
-        temp = (GM_GameLevel > GM_LEVEL_EASY) ? 256 : 384;
+        temp = (GM_DifficultyFlag > DIFFICULTY_EASY) ? 256 : 384;
 
-        if (GM_GameLevel < GM_LEVEL_EASY)
+        if (GM_DifficultyFlag < DIFFICULTY_EASY)
         {
-            temp = GM_VitalityMax;
+            temp = GM_SnakeMaxHealth;
         }
 
         health = temp;
 
-        if (health > GM_VitalityMax)
+        if (health > GM_SnakeMaxHealth)
         {
-            health = GM_VitalityMax;
+            health = GM_SnakeMaxHealth;
         }
 
         GM_Items[IT_Ration] -= 1;
 
         if (GM_Items[IT_Ration] == 0)
         {
-            GM_Item = IT_None;
+            GM_CurrentItemId = IT_None;
         }
 
-        GM_RationUseCount += 1;
+        GM_TotalRationsUsed += 1;
         GM_SeSet2(0, 63, SE_RECOVER_LIFE);
     }
 
@@ -759,7 +767,7 @@ void UpdateLife_8004F6E8(SnaInitWork *work)
     }
 
     if (sna_check_flags1_8004E31C(work,SNA_FLAG1_UNK25) &&
-        (GM_Vitality == work->field_89C_pTarget->vital))
+        (GM_SnakeCurrentHealth == work->field_89C_pTarget->vital))
     {
         return;
     }
@@ -771,11 +779,11 @@ void UpdateLife_8004F6E8(SnaInitWork *work)
         work->field_89C_pTarget->damage = 0;
     }
 
-    health = work->field_89C_pTarget->vital + GM_Vitality - work->field_A22_snake_current_health;
+    health = work->field_89C_pTarget->vital + GM_SnakeCurrentHealth - work->field_A22_snake_current_health;
 
-    if (health > GM_VitalityMax)
+    if (health > GM_SnakeMaxHealth)
     {
-        health = GM_VitalityMax;
+        health = GM_SnakeMaxHealth;
     }
 
     if (health < 0)
@@ -794,7 +802,7 @@ void UpdateLife_8004F6E8(SnaInitWork *work)
 
     work->field_89C_pTarget->vital = health;
     work->field_A22_snake_current_health = health;
-    GM_Vitality = health;
+    GM_SnakeCurrentHealth = health;
 
     sna_set_flags1_8004E2F4(work, SNA_FLAG1_UNK25);
 }
@@ -838,7 +846,7 @@ void sna_8004F8E4(SnaInitWork *work, int a2)
 
 int sna_act_unk_helper4_8004FA3C(void)
 {
-    if (GM_Vitality == 0 || GM_GameOverTimer != 0)
+    if (GM_SnakeCurrentHealth == 0 || GM_GameOverTimer != 0)
     {
         return 1;
     }
@@ -898,7 +906,7 @@ void GM_CheckShukanReverse(unsigned short *pInput)
     unsigned int   v2; // $v1
     unsigned int   v3; // $v0
 
-    if ((GM_Configuration & GM_CONFIG_SHUKAN_REVERSE) != 0)
+    if ((GM_OptionFlag & OPTION_SHUKAN_REVERSE) != 0)
     {
         old = *pInput;
 
@@ -921,7 +929,7 @@ void GM_CheckShukanReverse(unsigned short *pInput)
 
 void GM_CheckShukanReverseAnalog(unsigned char *pInput)
 {
-    if ((GM_Configuration & GM_CONFIG_SHUKAN_REVERSE) != 0)
+    if ((GM_OptionFlag & OPTION_SHUKAN_REVERSE) != 0)
     {
         *pInput = ~*pInput;
     }
@@ -1014,7 +1022,7 @@ int sna_act_helper2_helper5_8004FF88(SnaInitWork *work)
     {
         if (!GM_CheckPlayerStatusFlag(0x20001304) &&
             !sna_check_flags1_8004E31C(work, SNA_FLAG1_UNK9) &&
-            (GM_Vitality != 0) &&
+            (GM_SnakeCurrentHealth != 0) &&
             (GM_GameOverTimer == 0) &&
             (GM_StreamStatus() == -1) &&
             (work->body.action2 == 0))
@@ -1145,7 +1153,7 @@ void sna_8005027C(SnaInitWork *work, int time)
     {
         pVec = &stru_8009EFD4[0];
 
-        if (work->field_A26_stance != STAND)
+        if (work->field_A26_stance != SNA_STANCE_STANDING)
         {
             pVec = &stru_8009EFD4[1];
         }
@@ -1188,7 +1196,7 @@ void sna_80050440(SnaInitWork *work)
     SnaInitWork *work2;
     int a;
 
-    if ((GM_GameOverTimer == 0) && (GM_Vitality != 0))
+    if ((GM_GameOverTimer == 0) && (GM_SnakeCurrentHealth != 0))
     {
         pCtrl = &work->control;
         pArr = pCtrl->evt.inside;
@@ -1370,7 +1378,7 @@ void CheckMessage0_80050878(SnaInitWork *work)
     unsigned short id;
 
     if (GM_CheckPlayerStatusFlag(PLAYER_TIMERBOMB_THROWN) &&
-        (GM_Vitality != 0) &&
+        (GM_SnakeCurrentHealth != 0) &&
         (GM_GameOverTimer == 0) &&
         !GM_CheckPlayerStatusFlag(PLAYER_ACT_ONLY))
     {
@@ -1769,7 +1777,7 @@ static inline int sna_weapon_switching_helper_800511BC(SnaInitWork *work)
 
     if (GM_CheckPlayerStatusFlag(PLAYER_PAD_OFF) || (GM_GameStatus & STATE_PADRELEASE))
     {
-        if (GM_WeaponTypes[GM_Weapon + 1] & 0x200)
+        if (GM_WeaponTypes[GM_CurrentWeaponId + 1] & 0x200)
         {
             return 0;
         }
@@ -1791,7 +1799,7 @@ static inline int sna_weapon_switching_helper2_800511BC(SnaInitWork *work, int c
         GV_DestroyActorQuick(pWeaponActor);
     }
 
-    pWeaponEntry = &gSnakeWeapons_8009EF3C[GM_Weapon + 1];
+    pWeaponEntry = &gSnakeWeapons_8009EF3C[GM_CurrentWeaponId + 1];
     pWeaponCreateFn = pWeaponEntry->mCreateActorFn;
     pWeaponActor = NULL;
 
@@ -1816,18 +1824,18 @@ static inline int sna_weapon_switching_helper2_800511BC(SnaInitWork *work, int c
         GM_ClearPlayerStatusFlag(PLAYER_WEAPON_DISABLE | PLAYER_ITEM_DISABLE);
     }
 
-    work->field_91C_weapon_idx = GM_Weapon;
+    work->field_91C_weapon_idx = GM_CurrentWeaponId;
 
     if (callback)
     {
-        GM_CallSystemCallbackProc(3, GM_Weapon);
+        GM_CallSystemCallbackProc(3, GM_CurrentWeaponId);
     }
 
-    work->field_920_tbl = GM_WeaponTypes[GM_Weapon + 1];
+    work->field_920_tbl = GM_WeaponTypes[GM_CurrentWeaponId + 1];
 
-    if (GM_Weapon >= 0)
+    if (GM_CurrentWeaponId >= 0)
     {
-        work->field_918_n_bullets = &GM_Weapons[GM_Weapon];
+        work->field_918_n_bullets = &GM_Weapons[GM_CurrentWeaponId];
     }
 
     work->field_90C_pWeaponFn = pWeaponEntry->mStateFn;
@@ -1836,7 +1844,7 @@ static inline int sna_weapon_switching_helper2_800511BC(SnaInitWork *work, int c
     work->field_926 = 0;
     work->field_924 = 0;
     work->field_908_weapon_actor = pWeaponActor;
-    work->actpack = &weapon_actions_8009ED8C[GM_Weapon];
+    work->actpack = &weapon_actions_8009ED8C[GM_CurrentWeaponId];
 
     return 0;
 }
@@ -1845,7 +1853,7 @@ void sna_weapon_switching_800511BC(SnaInitWork *work, int callback)
 {
     int temp_s1_2;
 
-    if (GM_Weapon != work->field_91C_weapon_idx)
+    if (GM_CurrentWeaponId != work->field_91C_weapon_idx)
     {
         GM_WeaponChanged = 1;
     }
@@ -1860,7 +1868,7 @@ void sna_weapon_switching_800511BC(SnaInitWork *work, int callback)
         return;
     }
 
-    if (!(work->field_920_tbl & 0x1000) && (GM_Weapon == work->field_91C_weapon_idx))
+    if (!(work->field_920_tbl & 0x1000) && (GM_CurrentWeaponId == work->field_91C_weapon_idx))
     {
         return;
     }
@@ -1926,14 +1934,14 @@ static inline int sna_helper_800515BC(SnaInitWork *work)
         return 0;
     }
 
-    if ( (GM_Item == IT_Bandana) && (work->field_90C_pWeaponFn == &sna_80057A90) )
+    if ( (GM_CurrentItemId == IT_Bandana) && (work->field_90C_pWeaponFn == &sna_80057A90) )
     {
         return 0;
     }
 
     if ( (GM_CheckPlayerStatusFlag(PLAYER_PAD_OFF) ||
          ((GM_GameStatus & (STATE_PADRELEASE | STATE_PADDEMO)) == STATE_PADRELEASE)) &&
-         ((GM_ItemTypes[GM_Item + 1] & 2) != 0) )
+         ((GM_ItemTypes[GM_CurrentItemId + 1] & 2) != 0) )
     {
         return 0;
     }
@@ -1956,12 +1964,12 @@ void sna_800515BC(SnaInitWork *work, int a2)
         return;
     }
 
-    if ( GM_Item == work->field_9A8_current_item )
+    if ( GM_CurrentItemId == work->field_9A8_current_item )
     {
         return;
     }
 
-    itemType = GM_ItemTypes[GM_Item + 1];
+    itemType = GM_ItemTypes[GM_CurrentItemId + 1];
 
     if ( GM_CheckPlayerStatusFlag(0x300) && ((itemType & 0x8000) != 0) )
     {
@@ -1976,14 +1984,14 @@ void sna_800515BC(SnaInitWork *work, int a2)
         GV_DestroyActorQuick(pItemActor);
     }
 
-    ppfnEquip = &gSnakeEquips_8009EF8C[GM_Item];
+    ppfnEquip = &gSnakeEquips_8009EF8C[GM_CurrentItemId];
     pItemActor = NULL;
 
     if ( ((itemType & 0x8000) != 0) && (*ppfnEquip != 0) )
     {
         pfnEquip = *ppfnEquip;
 
-        if ( (GM_Item == 2) || (GM_Item == 3) || (GM_Item == 4) )
+        if ( (GM_CurrentItemId == 2) || (GM_CurrentItemId == 3) || (GM_CurrentItemId == 4) )
         {
             pItemActor = pfnEquip(&work->control, &work->body, 0);
         }
@@ -2001,11 +2009,11 @@ void sna_800515BC(SnaInitWork *work, int a2)
 
     GM_ClearPlayerStatusFlag(PLAYER_WEAPON_DISABLE | PLAYER_CB_BOX);
 
-    work->field_9A8_current_item = GM_Item;
+    work->field_9A8_current_item = GM_CurrentItemId;
 
     if ( a2 != 0 )
     {
-        GM_CallSystemCallbackProc(4, GM_Item);
+        GM_CallSystemCallbackProc(4, GM_CurrentItemId);
     }
 
     work->field_9AC = itemType;
@@ -2013,11 +2021,11 @@ void sna_800515BC(SnaInitWork *work, int a2)
 
     if ( (itemType & 1) != 0 )
     {
-        if ( GM_Item == IT_Scope )
+        if ( GM_CurrentItemId == IT_Scope )
         {
             sna_start_anim_8004E1F4(work, &sna_anim_scope_80055334);
         }
-        else if ( GM_Item == IT_Camera )
+        else if ( GM_CurrentItemId == IT_Camera )
         {
             sna_start_anim_8004E1F4(work, &sna_anim_jpegcam_800553CC);
         }
@@ -2102,7 +2110,7 @@ void sna_anim_idle_8005275C(SnaInitWork *work, int time)
 
     if (time == 0)
     {
-        work->field_A26_stance = STAND;
+        work->field_A26_stance = SNA_STANCE_STANDING;
 
         work->field_9C8_anim_update_fn_3p = sna_fn_80052E58;
         work->field_9CC_anim_update_fn_1p = sna_fn_80052120;
@@ -2126,7 +2134,7 @@ void sna_anim_crouch_800527DC(SnaInitWork *work, int time)
 
     if (time == 0)
     {
-        if (work->field_A26_stance != CROUCH)
+        if (work->field_A26_stance != SNA_STANCE_SQUAT)
         {
             sound = SE_CHANGE_STANCE;
             if (GM_CheckPlayerStatusFlag(PLAYER_IN_THE_WATER) != 0)
@@ -2142,11 +2150,11 @@ void sna_anim_crouch_800527DC(SnaInitWork *work, int time)
         work->field_A2C.vy = -128;
     }
 
-    if ((time == 0 && work->field_A26_stance != STAND) ||
-        (time == 4 && work->field_A26_stance == STAND))
+    if ((time == 0 && work->field_A26_stance != SNA_STANCE_STANDING) ||
+        (time == 4 && work->field_A26_stance == SNA_STANCE_STANDING))
     {
         GM_SetPlayerStatusFlag(PLAYER_SQUAT);
-        work->field_A26_stance = CROUCH;
+        work->field_A26_stance = SNA_STANCE_SQUAT;
     }
 }
 
@@ -2154,7 +2162,7 @@ void sna_anim_prone_idle_800528BC(SnaInitWork *work, int time)
 {
     if (time == 0)
     {
-        work->field_A26_stance = GROUND;
+        work->field_A26_stance = SNA_STANCE_CROUCH;
         work->field_A28 = 450;
         work->field_9C8_anim_update_fn_3p = sna_fn_800531F4;
         work->field_9CC_anim_update_fn_1p = sna_fn_80052120;
@@ -2286,7 +2294,7 @@ void sna_anim_wall_crouch_80052CCC(SnaInitWork *work, int time)
 
     if (time == 0)
     {
-        if (work->field_A26_stance != CROUCH)
+        if (work->field_A26_stance != SNA_STANCE_SQUAT)
         {
             sound = SE_CHANGE_STANCE;
             if (GM_CheckPlayerStatusFlag(PLAYER_IN_THE_WATER) != 0)
@@ -2296,7 +2304,7 @@ void sna_anim_wall_crouch_80052CCC(SnaInitWork *work, int time)
             GM_SeSet(&work->control.mov, sound);
         }
 
-        work->field_A26_stance = CROUCH;
+        work->field_A26_stance = SNA_STANCE_SQUAT;
         work->field_9C8_anim_update_fn_3p = sna_anim_wall_crouch_helper_80053A54;
         work->field_9CC_anim_update_fn_1p = sub_8005230C;
 
@@ -2774,7 +2782,7 @@ void sna_anim_prone_begin_80053BE8(SnaInitWork *work, int time)
         work->field_9CC_anim_update_fn_1p = sna_fn_nothing_80053B80;
         sna_set_flags1_8004E2F4(work, (SNA_FLAG1_UNK5 | SNA_FLAG1_UNK6));
         SetAction_8004E22C(work, work->actpack->trans->crouch, 4);
-        work->field_A26_stance = GROUND;
+        work->field_A26_stance = SNA_STANCE_CROUCH;
         work->control.skip_flag |= CTRL_BOTH_CHECK | CTRL_SKIP_TRAP;
         GM_ClearPlayerStatusFlag(PLAYER_SQUAT);
         GM_SetPlayerStatusFlag(PLAYER_GROUND);
@@ -2843,7 +2851,7 @@ void sna_anim_prone_standup_80053D74(SnaInitWork *work, int time)
 
     if (work->control.height > 500)
     {
-        work->field_A26_stance = STAND;
+        work->field_A26_stance = SNA_STANCE_STANDING;
     }
 
     if (time == 2)
@@ -3113,22 +3121,22 @@ void sna_anim_shot_flinch_800544E0(SnaInitWork *work, int time)
         if (work->field_89C_pTarget->vital < 1)
         {
             GM_SeSet2(0, 0x3f, SE_PLAYEROUT);
-            sna_8004F8E4(work, work->field_A26_stance == GROUND ? 125 : 128);
+            sna_8004F8E4(work, work->field_A26_stance == SNA_STANCE_CROUCH ? 125 : 128);
         }
 
-        if (work->field_A26_stance == GROUND)
+        if (work->field_A26_stance == SNA_STANCE_CROUCH)
         {
             action_flag = work->actpack->damage->field_8;
         }
         else if ((GV_Time & 1) != 0)
         {
             action_flag = work->actpack->damage->field_0;
-            work->field_A26_stance = STAND;
+            work->field_A26_stance = SNA_STANCE_STANDING;
         }
         else
         {
             action_flag = work->actpack->damage->field_1;
-            work->field_A26_stance = STAND;
+            work->field_A26_stance = SNA_STANCE_STANDING;
         }
 
         SetAction_8004E22C(work, action_flag, 4);
@@ -3141,7 +3149,7 @@ void sna_anim_shot_flinch_800544E0(SnaInitWork *work, int time)
         sna_start_anim_8004E1F4(work, dword_8009EEA4[work->field_A26_stance]);
     }
 
-    if (work->field_A26_stance == GROUND)
+    if (work->field_A26_stance == SNA_STANCE_CROUCH)
     {
         sna_80050568(work);
     }
@@ -3155,7 +3163,7 @@ void sna_act_helper2_helper7_80054648(SnaInitWork *work, int time)
         work->field_9C8_anim_update_fn_3p = sna_fn_nothing_80053B80;
         work->field_9CC_anim_update_fn_1p = sna_fn_800525F8;
 
-        SetAction_8004E22C(work, work->actpack->special2[4], 4);
+        SetAction_8004E22C(work, work->actpack->special2->field_4, 4);
 
         if (work->field_89C_pTarget->vital <= 0)
         {
@@ -3181,7 +3189,7 @@ void sna_anim_knockdown_80054710(SnaInitWork *work, int time)
     if (time == 0)
     {
         work->field_9C8_anim_update_fn_3p = sna_fn_nothing_80053B80;
-        work->field_A26_stance = STAND;
+        work->field_A26_stance = SNA_STANCE_STANDING;
         work->field_9CC_anim_update_fn_1p = sna_fn_80052540;
         sna_set_invuln_8004F2A0(work, 0);
 
@@ -3202,7 +3210,7 @@ void sna_anim_knockdown_80054710(SnaInitWork *work, int time)
 
     if (work->control.height < 500)
     {
-        work->field_A26_stance = GROUND;
+        work->field_A26_stance = SNA_STANCE_CROUCH;
         GM_SetPlayerStatusFlag(PLAYER_GROUND);
     }
 
@@ -3254,7 +3262,7 @@ void sna_anim_knockdown_idle_80054930(SnaInitWork *work, int time)
         GM_SetPlayerStatusFlag(PLAYER_DOWNED | PLAYER_GROUND);
         GM_ClearPlayerStatusFlag(PLAYER_DAMAGED);
         local_field_A54 = work->field_A54.prone_bool_thing;
-        work->field_A26_stance = GROUND;
+        work->field_A26_stance = SNA_STANCE_CROUCH;
         if (local_field_A54 == 1)
         {
             action_flag = work->actpack->damage->field_4;
@@ -3304,7 +3312,7 @@ void sna_anim_knockdown_getup_80054A10(SnaInitWork *work, int time)
 
     if (work->control.height >= 501)
     {
-        work->field_A26_stance = STAND;
+        work->field_A26_stance = SNA_STANCE_STANDING;
     }
 
     if (time == 2)
@@ -3494,11 +3502,11 @@ void sna_act_helper2_helper_80054EFC(SnaInitWork *work, int pTime)
 
         if (GM_CheckPlayerStatusFlag(PLAYER_GROUND))
         {
-            actionFlag = actor->actpack->special1[1];
+            actionFlag = actor->actpack->special1->field_1;
         }
         else
         {
-            actionFlag = actor->actpack->special1[0];
+            actionFlag = actor->actpack->special1->field_0;
         }
 
         if (GM_CheckPlayerStatusFlag(PLAYER_SQUAT))
@@ -3602,7 +3610,7 @@ void sna_anim_scope_80055334(SnaInitWork *param_1, int time)
         param_1->field_9C8_anim_update_fn_3p = sna_fn_nothing_80053B80;
         param_1->field_9CC_anim_update_fn_1p = sna_fn_nothing_80053B80;
 
-        if (param_1->field_A26_stance == STAND)
+        if (param_1->field_A26_stance == SNA_STANCE_STANDING)
         {
             action_flag = 0x87;
         }
@@ -3640,8 +3648,8 @@ void sna_anim_box_idle_800553EC(SnaInitWork *work, int time)
         work->field_9C8_anim_update_fn_3p = sna_80056A54;
         work->field_9CC_anim_update_fn_1p = sna_fn_800525F8;
         GM_ClearPlayerStatusFlag(PLAYER_GROUND | PLAYER_SQUAT);
-        work->field_A26_stance = STAND;
-        SetAction_8004E22C(work, work->actpack->special2[2], 4);
+        work->field_A26_stance = SNA_STANCE_STANDING;
+        SetAction_8004E22C(work, work->actpack->special2->field_2, 4);
     }
 }
 
@@ -3651,7 +3659,7 @@ void sna_anim_box_move_8005544C(SnaInitWork *work, int time)
     {
         work->field_9C8_anim_update_fn_3p = sna_fn_80056AD8;
         work->field_9CC_anim_update_fn_1p = sna_fn_800525F8;
-        SetAction_8004E22C(work, work->actpack->special2[3], 4);
+        SetAction_8004E22C(work, work->actpack->special2->field_3, 4);
         GM_SetPlayerStatusFlag(PLAYER_MOVE);
         GM_ConfigControlInterp(&work->control, 4);
     }
@@ -3663,7 +3671,7 @@ void sna_anim_box_stop_800554B4(SnaInitWork *work, int time)
     {
         work->field_9C8_anim_update_fn_3p = sna_fn_nothing_80053B80;
         work->field_9CC_anim_update_fn_1p = sna_fn_800525F8;
-        SetAction_8004E22C(work, work->actpack->special2[4], 4);
+        SetAction_8004E22C(work, work->actpack->special2->field_4, 4);
     }
 
     if (work->body.is_end)
@@ -3752,7 +3760,7 @@ void sna_anim_dying_80055524(SnaInitWork *work, int time)
                     sub_8004F14C(work);
                 }
             }
-            else if (work->field_91C_weapon_idx != -1 && GM_Weapon == WP_None)
+            else if (work->field_91C_weapon_idx != -1 && GM_CurrentWeaponId == WP_None)
             {
                 sub_8004F14C(work);
             }
@@ -3835,7 +3843,7 @@ void sna_anim_dying_80055524(SnaInitWork *work, int time)
             fa38 = work->field_A38_local_data;
             fa3a = work->field_A3A;
 
-            if (stance < STAND)
+            if (stance < SNA_STANCE_STANDING)
             {
                 if (!GM_CheckPlayerStatusFlag(PLAYER_INTRUDE))
                 {
@@ -3843,18 +3851,18 @@ void sna_anim_dying_80055524(SnaInitWork *work, int time)
                 }
                 else
                 {
-                    stance = INTRUDE;
+                    stance = SNA_STANCE_UNK;
                 }
             }
 
             if ((unk2->field_9EC_flags3 & 0x1000) != 0)
             {
                 sna_start_anim_8004E1F4(work, sna_anim_box_idle_800553EC);
-                work->field_A26_stance = STAND;
+                work->field_A26_stance = SNA_STANCE_STANDING;
             }
             else
             {
-                if (stance < INTRUDE)
+                if (stance < SNA_STANCE_UNK)
                 {
                     if (GM_CheckPlayerStatusFlag(PLAYER_INTRUDE))
                     {
@@ -3869,7 +3877,7 @@ void sna_anim_dying_80055524(SnaInitWork *work, int time)
                 {
                     if (!GM_CheckPlayerStatusFlag(PLAYER_INTRUDE))
                     {
-                        work->field_A26_stance = GROUND;
+                        work->field_A26_stance = SNA_STANCE_CROUCH;
                         GM_SetPlayerStatusFlag(PLAYER_INTRUDE | PLAYER_GROUND);
                         sna_8004EC8C(work);
                     }
@@ -3881,21 +3889,21 @@ void sna_anim_dying_80055524(SnaInitWork *work, int time)
                 {
                     if (fa38 >= 0)
                     {
-                        GM_Item = fa38;
+                        GM_CurrentItemId = fa38;
 
                         if ((unsigned int)(fa38 - 2) < 3)
                         {
-                            work->field_A26_stance = STAND;
+                            work->field_A26_stance = SNA_STANCE_STANDING;
                         }
                     }
                     if (fa3a >= 0)
                     {
-                        GM_Weapon = fa3a;
+                        GM_CurrentWeaponId = fa3a;
                         GM_WeaponChanged = 1;
 
                         if (fa3a == WP_Rifle)
                         {
-                            work->field_A26_stance = GROUND;
+                            work->field_A26_stance = SNA_STANCE_CROUCH;
                         }
                     }
                 }
@@ -3972,18 +3980,18 @@ void sna_anim_mini_cutscene_800559D8(SnaInitWork *work, int time)
 
         if (pStr->field_9EC_flags3 & 0x100)
         {
-            stance = STAND;
-            action = work->actpack->special2[3];
+            stance = SNA_STANCE_STANDING;
+            action = work->actpack->special2->field_3;
         }
         else if (pStr->field_9EC_flags3 & 1)
         {
-            stance = GROUND;
+            stance = SNA_STANCE_CROUCH;
             action = work->actpack->move->crouch;
             GM_SetPlayerStatusFlag(PLAYER_GROUND);
         }
         else
         {
-            stance = STAND;
+            stance = SNA_STANCE_STANDING;
             action = work->actpack->move->stand;
         }
 
@@ -4023,26 +4031,26 @@ void sna_anim_mini_cutscene_800559D8(SnaInitWork *work, int time)
 
             if (item >= 0)
             {
-                GM_Item = item;
+                GM_CurrentItemId = item;
 
                 if ((item == IT_Box1) || (item == IT_Box2) || (item == IT_Box3))
                 {
-                    work->field_A26_stance = STAND;
+                    work->field_A26_stance = SNA_STANCE_STANDING;
                 }
             }
 
             if (weapon >= 0)
             {
-                GM_Weapon = weapon;
+                GM_CurrentWeaponId = weapon;
                 GM_WeaponChanged = 1;
 
                 if (weapon == WP_Rifle)
                 {
-                    work->field_A26_stance = GROUND;
+                    work->field_A26_stance = SNA_STANCE_CROUCH;
                 }
                 else if (weapon == WP_Stinger)
                 {
-                    work->field_A26_stance = STAND;
+                    work->field_A26_stance = SNA_STANCE_STANDING;
                 }
             }
         }
@@ -4128,7 +4136,7 @@ static inline void sna_act_unk_helper3_helper2_80055DD8(SnaInitWork *work)
     case 0:
         switch (work->field_A26_stance)
         {
-        case STAND:
+        case SNA_STANCE_STANDING:
             if (++work->field_9E4.field_9EE >= 4)
             {
                 work->field_9E4.field_9EE = 0;
@@ -4136,7 +4144,7 @@ static inline void sna_act_unk_helper3_helper2_80055DD8(SnaInitWork *work)
             }
             break;
 
-        case CROUCH:
+        case SNA_STANCE_SQUAT:
             SetAction_8004E22C(work, work->actpack->still->stand, 4);
 
             if (++work->field_9E4.field_9EE == 4)
@@ -4147,7 +4155,7 @@ static inline void sna_act_unk_helper3_helper2_80055DD8(SnaInitWork *work)
 
             break;
 
-        case GROUND:
+        case SNA_STANCE_CROUCH:
             SetAction_8004E22C(work, work->actpack->trans->stand, 4);
 
             if (work->body.is_end != 0)
@@ -4162,7 +4170,7 @@ static inline void sna_act_unk_helper3_helper2_80055DD8(SnaInitWork *work)
     case 1:
         switch (work->field_A26_stance)
         {
-        case STAND:
+        case SNA_STANCE_STANDING:
             SetAction_8004E22C(work, work->actpack->still->squat, 4);
 
             if (++work->field_9E4.field_9EE == 4)
@@ -4172,7 +4180,7 @@ static inline void sna_act_unk_helper3_helper2_80055DD8(SnaInitWork *work)
             }
             break;
 
-        case CROUCH:
+        case SNA_STANCE_SQUAT:
             if (++work->field_9E4.field_9EE == 4)
             {
                 work->field_9E4.field_9EE = 0;
@@ -4180,13 +4188,13 @@ static inline void sna_act_unk_helper3_helper2_80055DD8(SnaInitWork *work)
             }
             break;
 
-        case GROUND:
+        case SNA_STANCE_CROUCH:
             SetAction_8004E22C(work, work->actpack->trans->stand, 4);
 
             if (work->body.is_end != 0)
             {
                 SetAction_8004E22C(work, work->actpack->still->squat, 4);
-                work->field_A26_stance = STAND;
+                work->field_A26_stance = SNA_STANCE_STANDING;
             }
             break;
         }
@@ -4195,17 +4203,17 @@ static inline void sna_act_unk_helper3_helper2_80055DD8(SnaInitWork *work)
     case 2:
         switch (work->field_A26_stance)
         {
-        case STAND:
+        case SNA_STANCE_STANDING:
             SetAction_8004E22C(work, work->actpack->still->squat, 4);
 
             if (++work->field_9E4.field_9EE == 4)
             {
                 work->field_9E4.field_9EE = 0;
-                work->field_A26_stance = CROUCH;
+                work->field_A26_stance = SNA_STANCE_SQUAT;
             }
             break;
 
-        case CROUCH:
+        case SNA_STANCE_SQUAT:
             SetAction_8004E22C(work, work->actpack->trans->crouch, 4);
 
             if (work->body.is_end != 0)
@@ -4215,7 +4223,7 @@ static inline void sna_act_unk_helper3_helper2_80055DD8(SnaInitWork *work)
             }
             break;
 
-        case GROUND:
+        case SNA_STANCE_CROUCH:
             if (++work->field_9E4.field_9EE == 4)
             {
                 work->field_9E4.field_9EE = 0;
@@ -4280,7 +4288,7 @@ void sna_act_unk_helper3_80055DD8(SnaInitWork *work, int time)
     case 0:
         if (height > 500)
         {
-            work->field_A26_stance = STAND;
+            work->field_A26_stance = SNA_STANCE_STANDING;
         }
         break;
 
@@ -4361,11 +4369,11 @@ void sna_act_unk_helper3_80055DD8(SnaInitWork *work, int time)
     case 6:
         work->field_A26_stance = pStr->field_9EA;
 
-        if (work->field_A26_stance == CROUCH)
+        if (work->field_A26_stance == SNA_STANCE_SQUAT)
         {
             GM_SetPlayerStatusFlag(PLAYER_SQUAT);
         }
-        else if (work->field_A26_stance == GROUND)
+        else if (work->field_A26_stance == SNA_STANCE_CROUCH)
         {
             GM_SetPlayerStatusFlag(PLAYER_GROUND);
         }
@@ -4382,26 +4390,26 @@ void sna_act_unk_helper3_80055DD8(SnaInitWork *work, int time)
 
             if (item >= 0)
             {
-                GM_Item = item;
+                GM_CurrentItemId = item;
 
                 if (item == IT_Box1 || item == IT_Box2 || item == IT_Box3)
                 {
-                    work->field_A26_stance = STAND;
+                    work->field_A26_stance = SNA_STANCE_STANDING;
                 }
             }
 
             if (weapon >= 0)
             {
-                GM_Weapon = weapon;
+                GM_CurrentWeaponId = weapon;
                 GM_WeaponChanged = 1;
 
                 if (weapon == WP_Rifle)
                 {
-                    work->field_A26_stance = GROUND;
+                    work->field_A26_stance = SNA_STANCE_CROUCH;
                 }
                 else if (weapon == WP_Stinger)
                 {
-                    work->field_A26_stance = STAND;
+                    work->field_A26_stance = SNA_STANCE_STANDING;
                 }
             }
         }
@@ -4605,7 +4613,7 @@ void sna_fn_80056AD8(SnaInitWork *work, int time)
     }
     else
     {
-        SetAction_8004E22C(work, work->actpack->special2[3], 4);
+        SetAction_8004E22C(work, work->actpack->special2->field_3, 4);
         GM_SetPlayerStatusFlag(PLAYER_MOVE);
         work->control.turn.vy = (short)gSnaMoveDir_800ABBA4;
     }
@@ -4745,7 +4753,7 @@ void sna_80051DA0(SnaInitWork *work)
 
     if (work->field_9D0[0] == 0)
     {
-        if (work->field_A26_stance == GROUND)
+        if (work->field_A26_stance == SNA_STANCE_CROUCH)
         {
             var_s0 = work->field_A2A;
         }
@@ -4759,7 +4767,7 @@ void sna_80051DA0(SnaInitWork *work)
         var_s0 = work->control.turn.vx;
     }
 
-    if (work->field_A26_stance == GROUND)
+    if (work->field_A26_stance == SNA_STANCE_CROUCH)
     {
         if (work->field_91C_weapon_idx == WP_Rifle)
         {
@@ -4952,7 +4960,7 @@ void sub_8005230C(SnaInitWork *work, int time)
         {
             GM_ClearPlayerStatusFlag(PLAYER_MOVE);
 
-            if (work->field_A26_stance == STAND)
+            if (work->field_A26_stance == SNA_STANCE_STANDING)
             {
                 action = work->actpack->still->against_wall;
             }
@@ -4975,7 +4983,7 @@ void sub_8005230C(SnaInitWork *work, int time)
 
         if (!sna_80051BA4(work) && (press & PAD_CROSS) != 0)
         {
-            if (work->field_A26_stance == STAND)
+            if (work->field_A26_stance == SNA_STANCE_STANDING)
             {
                 sna_start_anim_8004E1F4(work, sna_anim_wall_crouch_80052CCC);
             }
@@ -5041,7 +5049,7 @@ void sna_fn_800525F8(SnaInitWork *work, int time)
     {
         if (work->body.is_end)
         {
-            SetAction_8004E22C(work, work->actpack->special2[2], 4);
+            SetAction_8004E22C(work, work->actpack->special2->field_2, 4);
         }
     }
 
@@ -5267,7 +5275,7 @@ void sna_anim_stinger_800570C0(SnaInitWork *work, int time)
         work->field_9C8_anim_update_fn_3p = OP_ShootStinger;
         work->field_9CC_anim_update_fn_1p = OP_ShootStinger;
         SetAction_8004E22C(work, SET, 4);
-        work->field_A26_stance = STAND;
+        work->field_A26_stance = SNA_STANCE_STANDING;
         GM_ClearPlayerStatusFlag(PLAYER_MENU_DISABLE | PLAYER_GROUND |
                                  PLAYER_SQUAT);
     }
@@ -5369,7 +5377,7 @@ void sna_80057378(SnaInitWork *work, int time)
         sna_8004E260(work, action, 4, 0xffff);
     }
 
-    if ((stance == STAND && time == 6) || (stance == CROUCH && time == 14))
+    if ((stance == SNA_STANCE_STANDING && time == 6) || (stance == SNA_STANCE_SQUAT && time == 14))
     {
         work->field_914_trigger = 3;
         GM_BombSeg = dword_800ABBB0;
@@ -6303,7 +6311,7 @@ void sna_anim_chokethrow_begin2_80058C80(SnaInitWork *work, int time)
             p->vx /= 4;
             p->vy /= 4;
             p->vz /= 4;
-            action_flag = work->actpack->special2[0];
+            action_flag = work->actpack->special2->field_0;
         }
         else
         {
@@ -6343,7 +6351,7 @@ void sna_anim_choke_80058E88(SnaInitWork *work, int time)
         work->field_9C8_anim_update_fn_3p = sna_anim_choke_helper_8005951C;
         work->field_9CC_anim_update_fn_1p = sna_fn_nothing_80053B80;
 
-        action_flag = work->actpack->special2[0];
+        action_flag = work->actpack->special2->field_0;
         SetAction_8004E22C(work, action_flag, 4);
         work->field_8E8_pTarget->a_mode = action_flag;
     }
@@ -6403,7 +6411,7 @@ void sna_anim_choke_drag_80059054(SnaInitWork *work, int time)
     {
         work->field_9C8_anim_update_fn_3p = sna_fn_nothing_80053B80;
         work->field_9CC_anim_update_fn_1p = sna_fn_nothing_80053B80;
-        bVar2 = work->actpack->special2[1];
+        bVar2 = work->actpack->special2->field_1;
         GM_SetPlayerStatusFlag(PLAYER_MOVE);
         SetAction_8004E22C(work, bVar2, 4);
         work->field_8E8_pTarget->a_mode = bVar2;
@@ -6440,7 +6448,7 @@ void sna_anim_choke_hold_80059154(SnaInitWork *work, int time)
     {
         work->field_9C8_anim_update_fn_3p = sna_fn_nothing_80053B80;
         work->field_9CC_anim_update_fn_1p = sna_fn_nothing_80053B80;
-        SetAction_8004E22C(work, work->actpack->special2[6], 4);
+        SetAction_8004E22C(work, work->actpack->special2->field_6, 4);
     }
 
     if (EndMotion(work))
@@ -6662,7 +6670,7 @@ static inline int sna_init_main_logic_helper_helper_800596FC(SnaInitWork *work)
 
     if (pCtrl->n_touches == 1)
     {
-        if (!(pCtrl->atrs[0] & 0x40))
+        if (!(pCtrl->is_edge[0] & 0x40))
         {
             seg = pCtrl->segs[0];
 
@@ -6680,7 +6688,7 @@ static inline int sna_init_main_logic_helper_helper_800596FC(SnaInitWork *work)
     }
     else
     {
-        pChk = work->control.atrs;
+        pChk = work->control.is_edge;
         iVar9 = 0;
 
         for (i = 0; i < 2; i++, pChk++)
@@ -6757,7 +6765,7 @@ static inline void sna_init_main_logic_helper_800596FC(SnaInitWork *work)
     }
 
     dword_800ABBAC = &work->control.vecs[0];
-    dword_800ABBB4 = &work->control.atrs[0];
+    dword_800ABBB4 = &work->control.is_edge[0];
     dword_800ABBA8 = GV_VecDir2(&work->control.vecs[0]);
 
     if ((*dword_800ABBB4 & 0x40) == 0)
@@ -6780,7 +6788,7 @@ static inline void sna_init_main_logic_helper_800596FC(SnaInitWork *work)
         if (GV_DiffDirAbs(dir, iVar9) < iVar10)
         {
             dword_800ABBAC = &work->control.vecs[1];
-            dword_800ABBB4 = &work->control.atrs[1];
+            dword_800ABBB4 = &work->control.is_edge[1];
             dword_800ABBA8 = GV_VecDir2(&work->control.vecs[1]);
 
             if ((*dword_800ABBB4 & 0x40) == 0)
@@ -7439,7 +7447,7 @@ void sna_init_main_logic_800596FC(SnaInitWork *work)
          (*work->field_918_n_bullets == 0))
     {
         *work->field_918_n_bullets = -1;
-        GM_Weapon = WP_None;
+        GM_CurrentWeaponId = WP_None;
         work->field_90C_pWeaponFn = &sna_anim_chokethrow_begin1_80054210;
         work->field_910 = 0;
         work->field_926 = 0;
@@ -7500,7 +7508,7 @@ void sna_init_main_logic_800596FC(SnaInitWork *work)
     }
 
     GM_PlayerAction = work->body.action;
-    GM_PlayerFrame = work->m_ctrl.info1.frame;
+    dword_800AB9D4 = work->m_ctrl.info1.frame;
     GM_PlayerStance = work->field_A26_stance;
 
     if ( GM_TranquilizerTimer > 0 )
@@ -7550,7 +7558,7 @@ static inline int sna_act_helper_8005AD10(SnaInitWork *work)
         {
             sna_act_unk2_80051170(work->field_89C_pTarget);
 
-            GM_PlayerFrame = 0;
+            dword_800AB9D4 = 0;
             DG_SetPos2(&work->control.mov, &work->control.rot);
             DG_PutObjs(work->body.objs);
             return 1;
@@ -7645,7 +7653,7 @@ static void Act(SnaInitWork *work)
     }
 
     /* しゃがみ天井突き抜け防止 */
-    if ( (work->field_A26_stance != STAND) && (height >= 500) )
+    if ( (work->field_A26_stance != SNA_STANCE_STANDING) && (height >= 500) )
     {
         work->control.height = 496;
     }
@@ -7701,15 +7709,15 @@ static void Act(SnaInitWork *work)
         vec2.vy = work->body.objs->objs[6].world.t[1];
     }
 
-    if (work->field_A26_stance == GROUND)
+    if (work->field_A26_stance == SNA_STANCE_CROUCH)
     {
         vec2.vy += 320;
     }
 
     work->field_A60 = vec2;
 
-    GM_SnakeCamera.subject_rotate = work->control.rot;
-    GM_SnakeCamera.subject_rotate.vy &= 0xFFF;
+    GM_SnakeCamera.rotate2 = work->control.rot;
+    GM_SnakeCamera.rotate2.vy &= 0xFFF;
 
     sna_init_main_logic_800596FC(work);
 
@@ -7881,17 +7889,17 @@ static inline void InitEmpty(SnaInitWork *work)
     stance = work->field_A26_stance = GM_PlayerStance;
     if (stance == 3)
     {
-        t1 = GM_ItemTypes[GM_Item + 1];
-        t2 = GM_Item;
+        t1 = GM_ItemTypes[GM_CurrentItemId + 1];
+        t2 = GM_CurrentItemId;
 
         if ((t1 & 2) || ((t2 - 2) < 3u))
         {
-            GM_Item = IT_None;
+            GM_CurrentItemId = IT_None;
         }
 
-        if (GM_WeaponTypes[GM_Weapon + 1] & 0x200)
+        if (GM_WeaponTypes[GM_CurrentWeaponId + 1] & 0x200)
         {
-            GM_Weapon = WP_None;
+            GM_CurrentWeaponId = WP_None;
         }
     }
 
@@ -7904,7 +7912,7 @@ static inline void InitEmpty(SnaInitWork *work)
 
     sna_800515BC(work, 0);
 
-    work->actpack = &weapon_actions_8009ED8C[GM_Weapon];
+    work->actpack = &weapon_actions_8009ED8C[GM_CurrentWeaponId];
     work->field_A28 = 450;
     work->field_A44 = work->control.mov;
     work->field_A60 = work->control.mov;
@@ -8066,11 +8074,11 @@ static inline int GetResources(SnaInitWork *work, int scriptData, int scriptBind
 
     trg = work->field_89C_pTarget = GM_AllocTarget();
     GM_SetTarget(trg, ( TARGET_AVAIL | TARGET_FLAG ), PLAYER_SIDE, size);
-    GM_SetPowerTarget(trg, POWER_DECREASE, -1, GM_Vitality, 0, &DG_ZeroVector);
+    GM_SetPowerTarget(trg, POWER_DECREASE, -1, GM_SnakeCurrentHealth, 0, &DG_ZeroVector);
     GM_SetCaptureTarget(trg, 0, 0, &work->field_8F4, &work->field_8FC);
     GM_MoveTarget(trg, &work->control.mov);
 
-    work->field_A22_snake_current_health = GM_Vitality;
+    work->field_A22_snake_current_health = GM_SnakeCurrentHealth;
 
     InitPacks(work->field_950, 2, DG_GetTexture(PCX_EMPTY2));
 
@@ -8079,7 +8087,7 @@ static inline int GetResources(SnaInitWork *work, int scriptData, int scriptBind
     shadow.vz  = 12;
     shadow.pad = 15;
 
-    work->shadow = NewHumanShadow2(control, body, shadow, &work->enable_shadow);
+    work->shadow = NewShadow2(control, body, shadow, &work->enable_shadow);
 
     dword_800ABA1C = 0;
     GM_BombSeg = 0;
@@ -8147,11 +8155,13 @@ static const char aTrapCheckD[] = "trap check %d\n";
 static const char aPadX[] = "pad %x\n";
 static const char aKaze[] = "kaze \n";
 
+#define EXEC_LEVEL GV_ACTOR_USER
+
 void *NewSnake(int name, int where, int argc, char **argv)
 {
     SnaInitWork *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(SnaInitWork));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(SnaInitWork));
     if (!work)
     {
         return NULL;

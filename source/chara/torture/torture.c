@@ -1,16 +1,18 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-#include "game/over.h"          // for NewGameOver
-#include "game/vibrate.h"       // for NewPadVibration
+#include "info.h"
+#include "torture.h"
+
+#include "common.h"
+#include "chara/snake/sna_init.h"
+#include "libgcl/libgcl.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
+#include "linkvar.h"
+#include "game/over.h"
+#include "game/vibrate.h"
+#include "sound/g_sound.h"
 #include "strcode.h"
 
-#include "info.h"
-
-#include "chara/snake/sna_init.h"
 #include "takabe/fadeio.h"      // for NewFadeInOut
 #include "takabe/cineutil.h"    // for OpenCinemaScreen, etc.
 
@@ -74,6 +76,9 @@ typedef struct _Work
     GV_ACT        *f8FC;
     GV_ACT        *f900;
 } Work;
+
+extern GM_SnakeCameraWork GM_SnakeCamera;
+extern GM_CameraSystemWork       GM_Camera;
 
 // unused
 int s03b_dword_800C3290 = 0x027F0200;
@@ -139,13 +144,21 @@ char s03b_dword_800C32D8[] =
 
 char SECTION(".bss") s03b_dword_800D32F0[16];
 
-void *NewPlasma(OBJECT *, int, int, int, int, int);
+void *NewPlasma_800CD1A4(OBJECT *, int, int, int, int, int);
 void *NewBlurSet(int, int, int); /* in okajima/blur.c */
+
+void s03b_boxall_800C9328(void);
+int s03b_boxall_800C93AC(int arg0);
+void s03b_boxall_800C93F0(int, int);
+void s03b_boxall_800C9404(void);
+int  s03b_boxall_800C95EC(void);
+int  s03b_boxall_800C9654(int);
 
 void s03b_torture_800C4C48(Work *work, int);
 void s03b_torture_800C5AF8(Work *work, int);
 void s03b_torture_800C5E48(Work *work, int);
 
+#define EXEC_LEVEL GV_ACTOR_USER
 #define BODY_FLAG  ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_GBOUND | DG_FLAG_SHADE )
 
 void s03b_torture_800C3E80(Work *work)
@@ -532,7 +545,7 @@ void s03b_torture_800C46B8(Work *work, int arg1)
     if (arg1 == 0)
     {
         NewFadeInOut(FADEIO_MODE_TOBLACK, 28);
-        GM_VoxInit();
+        s03b_boxall_800C9328();
 
         work->f820 = 0;
 
@@ -601,13 +614,13 @@ void s03b_torture_800C4740(Work *work)
         break;
 
     case 1:
-        GM_VoxQueue(work->f87C[work->f820 + 3]);
+        s03b_boxall_800C93AC(work->f87C[work->f820 + 3]);
         work->f818 = 2;
         work->f820++;
         break;
 
     case 2:
-        if (GM_VoxEnd())
+        if (s03b_boxall_800C95EC())
         {
             if (work->f820 == 4)
             {
@@ -668,13 +681,13 @@ void s03b_torture_800C4740(Work *work)
 
         if (vox_stream >= 0)
         {
-            GM_VoxQueue(vox_stream);
+            s03b_boxall_800C93AC(vox_stream);
             work->f818 = 5;
         }
         break;
 
     case 5:
-        if (GM_VoxEnd())
+        if (s03b_boxall_800C95EC())
         {
             work->f81A -= 200;
             if (work->f81A < 1)
@@ -727,9 +740,9 @@ void s03b_torture_800C4AB0(Work *work, int arg1)
 
         GM_GameStatus |= STATE_PADRELEASE;
 
-        GM_VoxInit();
-        GM_VoxQueueDelay(work->f87C[2], 4);
-        GM_SetSound(SE_JOUCHUU_OFF, SD_ASYNC);
+        s03b_boxall_800C9328();
+        s03b_boxall_800C93F0(work->f87C[2], 4);
+        GM_SetSound(0xff0000fe, SD_ASYNC);
         OpenCinemaScreen(0, 10000);
 
         if (work->body.action != 2)
@@ -738,7 +751,7 @@ void s03b_torture_800C4AB0(Work *work, int arg1)
         }
     }
 
-    if (GM_VoxCodeEnd(work->f87C[2]))
+    if (s03b_boxall_800C9654(work->f87C[2]))
     {
         work->f808 = s03b_torture_800C4C48;
         work->f81A = 0;
@@ -756,7 +769,7 @@ void s03b_torture_800C4AB0(Work *work, int arg1)
         for (i = 0; i < work->f8B8; i++)
         {
             rnd = GV_RandU(64) % 15;
-            NewPlasma(&work->body, rnd, rnd + 1, 16, 0, 1000);
+            NewPlasma_800CD1A4(&work->body, rnd, rnd + 1, 16, 0, 1000);
         }
     }
 }
@@ -1098,14 +1111,14 @@ void s03b_torture_800C5420(Work *work, int arg1)
 
         GCL_ExecProc(work->f844, NULL);
 
-        GM_SetCameraTrack(work->f89C.vz);
-        GM_SetCameraRotate(&work->f8AC);
+        GM_CameraSetTrack(work->f89C.vz);
+        GM_CameraSetRotation(&work->f8AC);
 
         GM_SnakeCamera.position.vx = work->body.objs->objs[6].world.t[0];
         GM_SnakeCamera.position.vy = work->body.objs->objs[6].world.t[1];
         GM_SnakeCamera.position.vz = work->body.objs->objs[6].world.t[2];
 
-        GM_ResetSubjectCamera();
+        sub_8003081C();
 
         work->f81C = 0;
     }
@@ -1152,7 +1165,7 @@ void s03b_torture_800C5420(Work *work, int arg1)
             for (var_s0 = 0; var_s0 < work->f8B8; var_s0++)
             {
                 randval = GV_RandU(64) % 15;
-                NewPlasma(&work->body, randval, randval + 1, 16, 0, 1000);
+                NewPlasma_800CD1A4(&work->body, randval, randval + 1, 16, 0, 1000);
             }
         }
 
@@ -1187,7 +1200,7 @@ void s03b_torture_800C5420(Work *work, int arg1)
 
         if (arg1 == temp_s2 + 136 + work->f860[0][work->f85C])
         {
-            GM_SetSound(SE_JOUCHUU_OFF, SD_ASYNC);
+            GM_SetSound(0xff0000fe, SD_ASYNC);
             work->f800 = (unsigned short)work->f800 & ~0x2;
             if (work->f804 <= 0)
             {
@@ -1254,7 +1267,7 @@ void s03b_torture_800C5420(Work *work, int arg1)
             }
             break;
         }
-        GM_SetCameraRotate(&work->f8AC);
+        GM_CameraSetRotation(&work->f8AC);
         if (work->body.is_end != 0)
         {
             work->control.mov = work->f824;
@@ -1375,7 +1388,7 @@ void s03b_torture_800C5AF8(Work *work, int arg1)
             }
         }
 
-        if (GM_VoxEnd())
+        if (s03b_boxall_800C95EC())
         {
             work->f81A++;
         }
@@ -1395,7 +1408,7 @@ void s03b_torture_800C5AF8(Work *work, int arg1)
         {
             work->f800 |= 0x4;
 
-            GM_GameStatus |= STATE_LIFE_OFF;
+            GM_GameStatus |= STATE_LIFEBAR_OFF;
             TortureInfoKill();
 
             s03b_torture_800C447C(work, HASH_MODE, 2);
@@ -1461,7 +1474,7 @@ void s03b_torture_800C5CC8(Work *work, int arg1)
             GM_GameStatus &= ~STATE_PADRELEASE;
             GM_CallSystemCallbackProc(0, 0);
 
-            GM_GameStatus |= STATE_MENU_DISABLE | STATE_PAUSE_OFF | STATE_RADIO_OFF;
+            GM_GameStatus |= STATE_MENU_OFF | STATE_PAUSE_OFF | STATE_RADIO_OFF;
             NewGameOver(FALSE);
         }
         break;
@@ -1475,9 +1488,9 @@ void s03b_torture_800C5E48(Work *work, int arg1)
         work->f804 += work->f84A;
     }
 
-    if (work->f804 > GM_VitalityMax)
+    if (work->f804 > GM_SnakeMaxHealth)
     {
-        work->f804 = GM_VitalityMax;
+        work->f804 = GM_SnakeMaxHealth;
     }
 
     if (arg1 == work->f84C)
@@ -1512,7 +1525,7 @@ void s03b_torture_800C5EC4(Work *work)
     {
         switch (msg->message[0])
         {
-        case 0xE530: /* 回数 */
+        case 0xE530:
             work->f85C = 0;
             work->f85E = msg->message[1];
             work->f802 |= 0x40;
@@ -1524,7 +1537,7 @@ void s03b_torture_800C5EC4(Work *work)
             }
             work->f802 |= 0x40;
             break;
-        case 0xE314: /* ダメージ */
+        case 0xE314:
             for (i = 1; i < msg->message_len; i++)
             {
                 work->f860[1][i - 1] = msg->message[i];
@@ -1721,7 +1734,7 @@ void Torture_800C6400(Work *work)
         work->f81A = 0;
         work->f818 = 0;
         work->f80C = 0;
-        GM_GameStatus |= STATE_PADRELEASE | STATE_LIFE_OFF;
+        GM_GameStatus |= STATE_PADRELEASE | STATE_LIFEBAR_OFF;
         work->f802 |= 0x8;
     }
 
@@ -1787,7 +1800,7 @@ void Torture_800C64BC(Work *work)
         work->f7FE++;
     }
 
-    GM_VoxTick();
+    s03b_boxall_800C9404();
 
     sna_act_helper2_helper2_80033054(GV_StrCode("スネーク"), &work->adjust[6]);
 
@@ -1823,7 +1836,7 @@ void TortureAct_800C6600(Work *work)
     cam->position.vy = work->body.objs->objs[6].world.t[1];
     cam->position.vz = work->body.objs->objs[6].world.t[2];
 
-    GM_Vitality = (work->f804 > 0) ? work->f804 : 0;
+    GM_SnakeCurrentHealth = (work->f804 > 0) ? work->f804 : 0;
 
     work->control.height = work->body.height;
 
@@ -1832,11 +1845,11 @@ void TortureAct_800C6600(Work *work)
     f800 = work->f800;
     if (f800 & 0x1)
     {
-        GV_NearExp2PV((short *)&cam->subject_rotate, (short *)&work->f82C, 3);
+        GV_NearExp2PV((short *)&cam->rotate2, (short *)&work->f82C, 3);
     }
     else
     {
-        cam->subject_rotate = work->control.rot;
+        cam->rotate2 = work->control.rot;
     }
 }
 
@@ -1848,9 +1861,9 @@ void TortureDie_800C6774(Work *work)
     GM_PlayerStatus &= ~PLAYER_MENU_DISABLE;
 
     CloseCinemaScreen();
-    GM_VoxInit();
+    s03b_boxall_800C9328();
 
-    GM_Vitality = GM_VitalityMax;
+    GM_SnakeCurrentHealth = GM_SnakeMaxHealth;
 
     if (GM_PlayerControl == &work->control)
     {
@@ -1927,7 +1940,7 @@ void Torture_800C695C(Work *work)
     work->f7FE = 0;
     work->f800 = 0;
     work->f802 = 0;
-    work->f804 = GM_VitalityMax;
+    work->f804 = GM_SnakeMaxHealth;
     work->f810 = 0;
     work->f814 = 0;
     work->f81A = 0;
@@ -2079,7 +2092,7 @@ int TortureGetResources_800C6B3C(Work *work, int name, int map)
     GM_PlayerControl = control;
     GM_PlayerBody = body;
 
-    GM_SnakeCamera.subject_rotate = control->rot;
+    GM_SnakeCamera.rotate2 = control->rot;
     GM_SnakeCamera.position = control->mov;
 
     work->body.objs->objs[6].world.t[0] = GM_SnakeCamera.position.vx;
@@ -2089,7 +2102,7 @@ int TortureGetResources_800C6B3C(Work *work, int name, int map)
     GM_AlertMode = 10;
     GM_PlayerStatus |= PLAYER_MENU_DISABLE;
 
-    GM_VoxInit();
+    s03b_boxall_800C9328();
 
     GM_ActMotion(body);
 
@@ -2111,7 +2124,7 @@ void *NewTorture(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, TortureAct_800C6600, TortureDie_800C6774, "torture.c");

@@ -1,256 +1,346 @@
 #include "libdg.h"
+#include "common.h"
+#include "game/game.h"
 
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"       // for GM_GameStatus
+STATIC void DG_WriteObjClut(DG_OBJ *obj, int idx);
+STATIC void DG_WriteObjClutUV(DG_OBJ *obj, int idx);
+STATIC void DG_BoundIrTexture(DG_CHANL *chanl, int idx);
 
-static void UpdateThermalTexture( DG_CHANL *chanl, int index );
+static inline void copy_bounding_box_to_spad(DG_BOUND *bounds)
+{
+    DG_BOUND *bounding_box = (DG_BOUND *)SCRPAD_ADDR;
+    bounding_box->min.vx = bounds->min.vx;
+    bounding_box->min.vy = bounds->min.vy;
+    bounding_box->min.vz = bounds->min.vz;
 
-typedef struct {
-    VECTOREX bound_min;
-    VECTOREX bound_max;
-    SVECTOR  clip[ 3 ];
-    DVECTOR  vxy[ 4 ][ 3 ];
-    long     vzp[ 4 ][ 3 ];
-} ScrPad;
+    bounding_box->max.vx = bounds->max.vx;
+    bounding_box->max.vy = bounds->max.vy;
+    bounding_box->max.vz = bounds->max.vz;
+}
 
-#define SCRPAD      ((ScrPad *)SCRPAD_ADDR)
+static inline void set_svec_from_bounding_box(int i, SVECTOR *svec)
+{
+    svec->vx = i & 1 ? ((long *)SCRPAD_ADDR)[3] : ((long *)SCRPAD_ADDR)[0];
+    svec->vy = i & 2 ? ((long *)SCRPAD_ADDR)[4] : ((long *)SCRPAD_ADDR)[1];
+    svec->vz = i & 4 ? ((long *)SCRPAD_ADDR)[5] : ((long *)SCRPAD_ADDR)[2];
+}
 
-#define BOUND_MIN   (&(SCRPAD->bound_min))
-#define BOUND_MAX   (&(SCRPAD->bound_max))
-#define CLIP        (SCRPAD->clip)
-#define VXY         (SCRPAD->vxy)
-#define VZP         (SCRPAD->vzp)
-
-void DG_BoundStart( void )
+void DG_BoundStart(void)
 {
     /* do nothing */
 }
 
-static inline void MakeBoundVerts( int *bound )
+STATIC void DG_BoundObjs(DG_OBJS *objs, int idx, unsigned int flag, int in_bound_mode)
 {
-    int i, j;
-    SVECTOR *clip;
-    DVECTOR *vxy;
-    long *vzp;
+    int        i, i2, i3, a2, t0, a3, t1;
+    int        bound_mode;
+    int        n_models;
+    int        n_bounding_box_vec;
+    int        ret, extra;
+    long      *test;
+    DG_OBJ    *obj;
+    DVECTOR   *dvec;
+    SVECTOR   *svec;
+    DG_VECTOR *vec3_1;
+    DG_VECTOR *vec3_2;
+    DG_BOUND  *mdl_bounds;
 
-    BOUND_MIN->vx = bound[ 0 ];
-    BOUND_MIN->vy = bound[ 1 ];
-    BOUND_MIN->vz = bound[ 2 ];
-    BOUND_MAX->vx = bound[ 3 ];
-    BOUND_MAX->vy = bound[ 4 ];
-    BOUND_MAX->vz = bound[ 5 ];
+    n_models = objs->n_models;
+    obj = (DG_OBJ *)&objs->objs;
 
-    clip = CLIP;
-    vxy = VXY[ 0 ];
-    vzp = VZP[ 0 ];
-
-    for ( i = 9; i > 0; )
+    for (; n_models > 0; --n_models)
     {
-        for ( j = 3; j > 0; j-- )
+        bound_mode = 0;
+        if (in_bound_mode)
         {
-            clip->vx = ( i & 1 ) ? BOUND_MAX->vx : BOUND_MIN->vx;
-            clip->vy = ( i & 2 ) ? BOUND_MAX->vy : BOUND_MIN->vy;
-            clip->vz = ( i & 4 ) ? BOUND_MAX->vz : BOUND_MIN->vz;
-            clip++;
-            i--;
-        }
-
-        clip = CLIP;
-        gte_stsxy3c( vxy );
-        gte_stsz3c( vzp );
-
-        gte_ldv3c( CLIP );
-        vxy += 3;
-        vzp += 3;
-        gte_rtpt_b();
-    }
-
-    gte_stsxy3c( vxy );
-    gte_stsz3c( vzp );
-}
-
-static inline int BoundCheckDepth( int xl, int yl, int xh, int yh )
-{
-    int i, bound_flag;
-    long *depth;
-
-    if ( xh > 160 || xl < -160 || yh > 112 || yl < -112 )
-    {
-        /* prim partially on-screen */
-        bound_flag = 1;
-    }
-    else
-    {
-        /* prim entirely on-screen */
-        bound_flag = 2;
-    }
-
-    depth = VZP[ 1 ];
-    for ( i = 8; i > 0; i-- )
-    {
-        if ( *depth != 0 ) return bound_flag;
-        depth++;
-    }
-
-    /* clip prim with zero depth */
-    return 0;
-}
-
-static inline int BoundCheck( DVECTOR *verts )
-{
-    int i, bound_flag;
-    int xl, yl, xh, yh;
-
-    xh = xl = VXY[ 1 ][ 0 ].vx;
-    yh = yl = VXY[ 1 ][ 0 ].vy;
-
-    for ( i = 7; i > 0; i-- )
-    {
-        verts++;
-
-        if ( verts->vx < xl )
-        {
-            xl = verts->vx;
-        }
-        else if ( verts->vx > xh )
-        {
-            xh = verts->vx;
-        }
-
-        if ( verts->vy < yl )
-        {
-            yl = verts->vy;
-        }
-        else if ( verts->vy > yh )
-        {
-            yh = verts->vy;
-        }
-    }
-
-    if ( xl > 160 || xh < -160 || yl > 112 || yh < -112 )
-    {
-        /* prim completely off-screen */
-        bound_flag = 0;
-    }
-    else
-    {
-        /* prim on-screen, check against depth */
-        bound_flag = BoundCheckDepth( xl, yl, xh, yh );
-    }
-
-    return bound_flag;
-}
-
-static void BoundObjs( DG_OBJS *objs, int pack, int flag, int arg_flag )
-{
-    int n_models, bound_flag;
-    DG_OBJ *obj;
-
-    obj = objs->objs;
-    for ( n_models = objs->n_models; n_models > 0; n_models-- )
-    {
-        bound_flag = 0;
-
-        if ( arg_flag != 0 )
-        {
-            bound_flag = 2;
-
-            if ( flag & DG_FLAG_BOUND )
+            bound_mode = 2;
+            if (flag & DG_FLAG_BOUND)
             {
-                gte_SetRotMatrix( &obj->screen );
-                gte_SetTransMatrix( &obj->screen );
-                MakeBoundVerts( &obj->model->lx );
-                bound_flag = BoundCheck( VXY[ 1 ] );
+                gte_SetRotMatrix(&obj->screen);
+                gte_SetTransMatrix(&obj->screen);
+
+                svec = (SVECTOR *)(SCRPAD_ADDR + 0x18);
+                mdl_bounds = (DG_BOUND *)&obj->model->min;
+                copy_bounding_box_to_spad(mdl_bounds);
+                vec3_1 = (DG_VECTOR *)(SCRPAD_ADDR + 0x30);
+                vec3_2 = (DG_VECTOR *)(SCRPAD_ADDR + 0x60);
+                i = 9;
+
+                while (i > 0)
+                {
+                    n_bounding_box_vec = 3;
+                    do
+                    {
+                        set_svec_from_bounding_box(i, svec);
+                        ++svec;
+                        --i;
+                        --n_bounding_box_vec;
+                    } while (n_bounding_box_vec > 0);
+
+                    svec = (SVECTOR *)(SCRPAD_ADDR + 0x18);
+                    gte_stsxy3c(vec3_1);
+                    gte_stsz3c(vec3_2);
+
+                    gte_ldv3c((SVECTOR *)(SCRPAD_ADDR + 0x18));
+                    vec3_1++;
+                    vec3_2++;
+                    gte_rtpt_b();
+                }
+
+                gte_stsxy3c(vec3_1);
+                gte_stsz3c(vec3_2);
+
+                // probably start of another inline func
+                a2 = *(short *)(SCRPAD_ADDR + 0x3C);
+                t0 = *(short *)(SCRPAD_ADDR + 0x3E);
+                a3 = a2;
+                t1 = t0;
+                dvec = (DVECTOR *)(SCRPAD_ADDR + 0x3C);
+
+                for (i2 = 7; i2 > 0; --i2)
+                {
+                    dvec++;
+                    // loc_800187FC:
+                    if (dvec->vx < a2)
+                    {
+                        a2 = dvec->vx;
+                    }
+                    else
+                    {
+                        if (a3 < dvec->vx)
+                            a3 = dvec->vx;
+                    }
+                    if (dvec->vy < t0)
+                    {
+                        t0 = dvec->vy;
+                    }
+                    else
+                    {
+                        if (t1 < dvec->vy)
+                            t1 = dvec->vy;
+                    }
+                }
+                // loc_80018858
+                // this seems ridiculous but was the only way it matched
+                if ((a2 >= 0xA1) || (a3 < -0xA0) || (t0 >= 0x71) || (t1 < -0x70))
+                {
+                    extra = 0;
+                }
+                else
+                {
+                    ret = ((a3 >= 0xA1) || (a2 < -0xA0) || (t1 >= 0x71) || (t0 < -0x70)) ? 1 : 2;
+                    test = (long *)(SCRPAD_ADDR + 0x6C);
+                    i3 = 8;
+                    while (i3 > 0)
+                    {
+                        --i3;
+                        if (*test)
+                        {
+                            extra = ret;
+                            goto END;
+                        }
+                        test++;
+                    }
+                    extra = 0;
+                }
+            END:
+                ret = extra;
+                bound_mode = ret;
             }
         }
 
-        obj->bound_mode = bound_flag;
-        if ( bound_flag != 0 )
+        // loc_800188E4
+        obj->bound_mode = bound_mode;
+        if (bound_mode)
         {
             obj->free_count = 8;
-
-            if ( obj->packs[ pack ] == NULL && DG_MakeObjPacket( obj, pack, flag ) < 0 )
+            if (!obj->packs[idx])
             {
-                obj->bound_mode = 0;
-
-                if ( flag & DG_FLAG_GBOUND )
+                int res = DG_MakeObjPacket(obj, idx, flag);
+                if (res < 0)
                 {
-                    objs->bound_mode = 0;
-                    return;
+                    obj->bound_mode = 0;
+                    if (flag & DG_FLAG_GBOUND)
+                    {
+                        objs->bound_mode = 0;
+                        return;
+                    }
                 }
             }
         }
         else
         {
-            if ( obj->packs[ pack ] != NULL && --obj->free_count <= 0 )
+            if (obj->packs[idx])
             {
-                DG_FreeObjPacket( obj, pack );
+                --obj->free_count;
+                if (obj->free_count <= 0)
+                {
+                    DG_FreeObjPacket(obj, idx);
+                }
             }
         }
-
         obj++;
     }
 }
 
-void DG_BoundChanl( DG_CHANL *chanl, int index )
+void DG_BoundChanl(DG_CHANL *chanl, int idx)
 {
-    int group_id, n_objs, flag, bound_flag;
-    DG_OBJS **queue, *objs;
+    int          i, i2, i3, a2, t0, a3, t1;
+    int          n_objs;
+    int          bound_mode;
+    DG_OBJS    **objs;
+    int          local_group_id;
+    DVECTOR     *dvec;
+    SVECTOR     *svec;
+    DG_VECTOR   *vec3_1;
+    DG_VECTOR   *vec3_2;
+    DG_BOUND    *mdl_bounds;
+    int          n_bounding_box_vec;
+    long        *test;
+    unsigned int flag;
 
-    DG_Clip( &chanl->clip_rect, chanl->screen );
+    DG_Clip(&chanl->clip_rect, chanl->clip_distance);
 
-    queue = chanl->queue;
-    group_id = DG_CurrentGroupID;
-    for ( n_objs = chanl->objs_index; n_objs > 0; n_objs-- )
+    objs = chanl->queue;
+    n_objs = chanl->objs_index;
+    local_group_id = DG_CurrentGroupID;
+
+    for (; n_objs > 0; --n_objs)
     {
-        objs = *queue++;
-        flag = objs->flag;
-        bound_flag = 0;
+        DG_OBJS *current_objs = *objs;
+        objs++;
+        flag = current_objs->flag;
 
-        if ( !( flag & DG_FLAG_INVISIBLE ) && ( objs->group_id == 0 || ( objs->group_id & group_id ) ) )
+        bound_mode = 0;
+        if (!(flag & DG_FLAG_INVISIBLE))
         {
-            bound_flag = 2;
-
-            if ( flag & DG_FLAG_GBOUND )
+            if (!current_objs->group_id || (current_objs->group_id & local_group_id))
             {
-                gte_SetRotMatrix( &objs->objs[ 0 ].screen );
-                gte_SetTransMatrix( &objs->objs[ 0 ].screen );
-                MakeBoundVerts( &objs->def->lx );
-                bound_flag = BoundCheck( VXY[ 1 ] );
+                bound_mode = 2;
+                if (flag & DG_FLAG_GBOUND)
+                {
+                    gte_SetRotMatrix(&current_objs->objs->screen);
+                    gte_SetTransMatrix(&current_objs->objs->screen);
+
+                    svec = (SVECTOR *)(SCRPAD_ADDR + 0x18);
+                    mdl_bounds = (DG_BOUND *)&current_objs->def->min;
+                    copy_bounding_box_to_spad(mdl_bounds);
+                    vec3_1 = (DG_VECTOR *)(SCRPAD_ADDR + 0x30);
+                    vec3_2 = (DG_VECTOR *)(SCRPAD_ADDR + 0x60);
+                    i = 9;
+
+                    while (i > 0)
+                    {
+                        n_bounding_box_vec = 3;
+                        do
+                        {
+                            set_svec_from_bounding_box(i, svec);
+                            ++svec;
+                            --i;
+                            --n_bounding_box_vec;
+                        } while (n_bounding_box_vec > 0);
+
+                        svec = (SVECTOR *)(SCRPAD_ADDR + 0x18);
+                        gte_stsxy3c(vec3_1);
+                        gte_stsz3c(vec3_2);
+
+                        gte_ldv3c((SVECTOR *)(SCRPAD_ADDR + 0x18));
+                        vec3_1++;
+                        vec3_2++;
+                        gte_rtpt_b();
+                    }
+
+                    gte_stsxy3c(vec3_1);
+                    gte_stsz3c(vec3_2);
+
+                    // probably start of another inline func
+                    a2 = *(short *)(SCRPAD_ADDR + 0x3C);
+                    t0 = *(short *)(SCRPAD_ADDR + 0x3E);
+                    a3 = a2;
+                    t1 = t0;
+                    dvec = (DVECTOR *)(SCRPAD_ADDR + 0x3C);
+
+                    for (i2 = 7; i2 > 0; --i2)
+                    {
+                        dvec++;
+                        if (dvec->vx < a2)
+                        {
+                            a2 = dvec->vx;
+                        }
+                        else
+                        {
+                            if (a3 < dvec->vx)
+                                a3 = dvec->vx;
+                        }
+                        if (dvec->vy < t0)
+                        {
+                            t0 = dvec->vy;
+                        }
+                        else
+                        {
+                            if (t1 < dvec->vy)
+                                t1 = dvec->vy;
+                        }
+                    }
+
+                    if ((a2 >= 0xA1) || (a3 < -0xA0) || (t0 >= 0x71) || (t1 < -0x70))
+                    {
+                        bound_mode = 0;
+                    }
+                    else
+                    {
+                        bound_mode = ((a3 >= 0xA1) || (a2 < -0xA0) || (t1 >= 0x71) || (t0 < -0x70)) ? 1 : 2;
+                        test = (long *)(SCRPAD_ADDR + 0x6C);
+                        i3 = 8;
+                        while (i3 > 0)
+                        {
+                            --i3;
+                            if (*test)
+                            {
+                                goto END;
+                            }
+                            test++;
+                        }
+                        bound_mode = 0;
+                    }
+                END:
+                }
             }
         }
-
-        objs->bound_mode = bound_flag;
-        BoundObjs( objs, index, flag, bound_flag );
+        // loc_80018CE0:
+        current_objs->bound_mode = bound_mode;
+        DG_BoundObjs(current_objs, idx, flag, bound_mode);
     }
 
-    UpdateThermalTexture( chanl, index );
+    DG_BoundIrTexture(chanl, idx);
 }
 
-void DG_BoundEnd( void )
+void DG_BoundEnd(void)
 {
     /* do nothing */
 }
 
-static void SetThermalClut( DG_OBJ *obj, int index )
+// Possibly a different file.
+
+STATIC DG_TEX DG_UnknownTexture = {0};
+
+/* Replace the CLUT for this model with a plain white one for thermal goggles */
+STATIC void DG_WriteObjClut(DG_OBJ *obj, int idx)
 {
-    int n_packs;
-    u_short clut;
-    POLY_GT4 *packs;
-
-    packs = obj->packs[ index ];
-    clut = getClut( 1008, 255 );
-
-    if ( packs != NULL && packs->clut != clut )
+    int       n_packs;
+    POLY_GT4 *pPack = obj->packs[idx];
+    short     val = 0x3FFF;
+    if (pPack && pPack->clut != val)
     {
-        while ( obj != NULL )
+        while (obj)
         {
-            for ( n_packs = obj->n_packs; n_packs > 0; n_packs-- )
+            n_packs = obj->n_packs;
+            while (n_packs > 0)
             {
-                packs->clut = clut;
-                packs++;
+                pPack->clut = val;
+
+                ++pPack;
+                --n_packs;
             }
 
             obj = obj->extend;
@@ -258,65 +348,69 @@ static void SetThermalClut( DG_OBJ *obj, int index )
     }
 }
 
-static void RestoreThermalClut( DG_OBJ *obj, int index )
+/* Restore the CLUT for this model */
+STATIC void DG_WriteObjClutUV(DG_OBJ *obj, int idx)
 {
-    static DG_TEX EmptyTex = { 0 };
+    unsigned short id;
+    POLY_GT4      *pack;
+    int            n_packs;
+    short         *tex_ids;
+    DG_TEX        *texture;
+    unsigned short current_id;
 
-    int n_packs;
-    u_short id, next_id;
-    DG_TEX *tex;
-    POLY_GT4 *packs;
-    u_short *texids;
+    pack = obj->packs[idx];
 
-    packs = obj->packs[ index ];
-    if ( packs != NULL && packs->clut == getClut( 1008, 255 ) )
+    if (pack && pack->clut == 0x3FFF)
     {
-        tex = &EmptyTex;
+        texture = &DG_UnknownTexture;
         id = 0;
-
-        while ( obj != NULL )
+        while (obj)
         {
-            texids = obj->model->texids;
-
-            for ( n_packs = obj->n_packs; n_packs > 0; n_packs-- )
+            tex_ids = obj->model->materials;
+            for (n_packs = obj->n_packs; n_packs > 0; --n_packs)
             {
-                next_id = *texids++;
-
-                if ( next_id != id )
+                current_id = *tex_ids;
+                tex_ids++;
+                if ((current_id & 0xFFFF) != id)
                 {
-                    id = next_id;
-                    tex = DG_GetTexture( id );
+                    id = current_id;
+                    texture = DG_GetTexture(id);
                 }
-
-                packs->clut = tex->clut;
-                packs++;
+                pack->clut = texture->clut;
+                pack++;
             }
-
             obj = obj->extend;
         }
     }
 }
 
-static void UpdateThermalTexture( DG_CHANL *chanl, int index )
+// there must be a way to match this without the repetition
+STATIC void DG_BoundIrTexture(DG_CHANL *chanl, int idx)
 {
-    int n_objs, n_models;
-    DG_OBJS **queue, *objs;
-    DG_OBJ *obj;
+    DG_OBJS **queue;
+    int       n_objects;
+    DG_OBJS  *objs;
+    DG_OBJ   *obj;
+    int       n_models;
 
     queue = chanl->queue;
-    if ( GM_GameStatus & STATE_THERMG )
+    if (GM_GameStatus & STATE_THERMG)
     {
-        for ( n_objs = chanl->objs_index; n_objs > 0; n_objs-- )
+        for (n_objects = chanl->objs_index; n_objects > 0; n_objects--)
         {
             objs = *queue++;
 
-            if ( ( objs->flag & DG_FLAG_IRTEXTURE ) && objs->bound_mode != 0 )
+            if (objs->flag & DG_FLAG_IRTEXTURE && objs->bound_mode != 0)
             {
                 obj = objs->objs;
 
-                for ( n_models = objs->n_models; n_models > 0; n_models-- )
+                for (n_models = objs->n_models; n_models > 0; n_models--)
                 {
-                    if ( obj->bound_mode != 0 ) SetThermalClut( obj, index );
+                    if (obj->bound_mode != 0)
+                    {
+                        DG_WriteObjClut(obj, idx);
+                    }
+
                     obj++;
                 }
             }
@@ -324,17 +418,17 @@ static void UpdateThermalTexture( DG_CHANL *chanl, int index )
     }
     else
     {
-        for ( n_objs = chanl->objs_index; n_objs > 0; n_objs-- )
+        for (n_objects = chanl->objs_index; n_objects > 0; n_objects--)
         {
             objs = *queue++;
 
-            if ( ( objs->flag & DG_FLAG_IRTEXTURE ) && objs->bound_mode != 0 )
+            if (objs->flag & DG_FLAG_IRTEXTURE && objs->bound_mode != 0)
             {
                 obj = objs->objs;
 
-                for ( n_models = objs->n_models; n_models > 0; n_models-- )
+                for (n_models = objs->n_models; n_models > 0; n_models--)
                 {
-                    RestoreThermalClut( obj, index );
+                    DG_WriteObjClutUV(obj, idx);
                     obj++;
                 }
             }

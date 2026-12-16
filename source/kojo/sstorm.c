@@ -10,15 +10,21 @@
  * included
  */
 
+#include "sstorm.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
-#include "anime/animconv/anime.h"
 
 #include "common.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "anime/animconv/anime.h"
+#include "game/game.h"
+
+extern UnkCameraStruct2 gUnkCameraStruct2_800B7868;
 
 /******************************************************************************
  * definitions and typedefs and structures
@@ -27,25 +33,45 @@
 typedef struct tagSNOWSTORM
 {
     GV_ACT      actor;
-    int         nName;
-    int         nMap;
-    SVECTOR     svectMin;
-    SVECTOR     svectMax;
-    int         nDivisor;
-    int         nSStormRaise;
+    int         field_20;
+    int         field_24;
+    short       field_28;
+    short       field_2A;
+    short       field_2C;
+    short       field_2E;
+    short       field_30;
+    short       field_32;
+    short       field_34;
+    short       field_36;
+    int         field_38;
+    int         field_3C;
     BOOL        bActive;
-    int         nTime;
-    SVECTOR     svectPos;
-    ANIMATION   animation;
-    char        script[80];
-    PRESCRIPT   preScript;
-} SNOWSTORM, *PSNOWSTORM, *LPSNOWSTORM;
+    int         field_44;
+    SVECTOR     field_48;
+    ANIMATION   anime;
+    char        field_6C[21];
+    int         field_84;
+    int         field_88;
+    int         field_8C;
+    int         field_90;
+    int         field_94;
+    int         field_98;
+    int         field_9C;
+    int         field_A0;
+    int         field_A4;
+    int         field_A8;
+    int         field_AC;
+    int         field_B0;
+    int         field_B4;
+    int         field_B8;
+    PRESCRIPT   pre_script;
+} SNOWSTORM, *LPSNOWSTORM;
 
 /******************************************************************************
  * locals
  */
 
-static char sstorm_script[] = {
+static char s11i_dword_800C36B4[] = {
     0x00,0x10,0x01,0x00, 0x05,0x01,0xFE,0x0C,
     0x00,0x00,0x01,0xFF, 0x08,0x00,0x00,0x00,
     0x02,0x00,0x01,0x0D, 0x0F
@@ -57,114 +83,166 @@ static char sstorm_script[] = {
 
 static void Act(LPSNOWSTORM lpAct);
 static void Die(LPSNOWSTORM lpAct);
-static int CheckMessage(u_short name, int n_mes_list, u_short *mes_list);
+static int CheckMessage(unsigned short name, int nhashes, unsigned short *hashes);
 
 /******************************************************************************
  * publics
  */
 
-void* NewSnowStorm(int nName, int nMap)
+void *NewSnowStorm(int arg0, int arg1)
 {
     LPSNOWSTORM lpAct;
-    SVECTOR     svectPos;
-    SVECTOR     svectRotate;
-    char*       lpstrParam;
+    SVECTOR     svec1, svec2;
+    short       field_30;
+    int         xw, xw2;
+    char       *param;
 
-    if((lpAct = GV_NewActor(GV_ACTOR_USER, sizeof(SNOWSTORM))) == NULL)
+    lpAct = GV_NewActor(GV_ACTOR_USER, sizeof(SNOWSTORM));
+    if (lpAct == NULL)
+    {
         return NULL;
+    }
 
     GV_SetNamedActor(&lpAct->actor, Act, Die, "sstorm.c");
 
     lpAct->bActive = TRUE;
-    lpAct->nDivisor = 4;
-    lpAct->nName = nName;
-    lpAct->nMap = nMap;
-    lpAct->nSStormRaise = 2000;
+    lpAct->field_38 = 4;
+    lpAct->field_20 = arg0;
+    lpAct->field_24 = arg1;
+    lpAct->field_3C = 2000;
 
-    if(GCL_GetOption('a'))
+    if (GCL_GetOption('a'))
     {
-        if((lpstrParam = GCL_NextStr()) != NULL)
-            lpAct->svectMin.vx = GCL_StrToInt(lpstrParam);
-        if((lpstrParam = GCL_NextStr()) != NULL)
-            lpAct->svectMin.vy = GCL_StrToInt(lpstrParam);
-        if((lpstrParam = GCL_NextStr()) != NULL)
-            lpAct->svectMin.vz = GCL_StrToInt(lpstrParam);
-        if((lpstrParam = GCL_NextStr()) != NULL)
-            lpAct->svectMax.vx = GCL_StrToInt(lpstrParam);
-        if((lpstrParam = GCL_NextStr()) != NULL)
-            lpAct->svectMax.vy = GCL_StrToInt(lpstrParam);
-        if((lpstrParam = GCL_NextStr()) != NULL)
-            lpAct->svectMax.vz = GCL_StrToInt(lpstrParam);
-    }
-
-    if(GCL_GetOption('e'))
-    {
-        if((lpstrParam = GCL_NextStr()) != NULL)
-            lpAct->nDivisor = GCL_StrToInt(lpstrParam);
-        if((lpstrParam = GCL_NextStr()) != NULL)
-            lpAct->nSStormRaise = GCL_StrToInt(lpstrParam);
-    }
-
-    if(GCL_GetOption('p'))
-    {
-        if((lpstrParam = GCL_NextStr()) != NULL)
-            svectRotate.vx = GCL_StrToInt(lpstrParam) * 4096 / 360;
-        if((lpstrParam = GCL_NextStr()) != NULL)
-            svectRotate.vy = GCL_StrToInt(lpstrParam) * 4096 / 360;
-        if((lpstrParam = GCL_NextStr()) != NULL)
-            svectRotate.vz = GCL_StrToInt(lpstrParam) * 4096 / 360;
-        if((lpstrParam = GCL_NextStr()) != NULL)
+        param = GCL_NextStr();
+        if (param)
         {
-            svectPos.vx = 0;
-            svectPos.vy = 0;
-            svectPos.vz = 0;
-            DG_SetPos2(&svectPos, &svectRotate);
-            svectPos.vz = GCL_StrToInt(lpstrParam) / 3;
-            DG_PutVector(&svectPos, &svectPos, 1);
-            lpAct->svectPos.vx = svectPos.vx;
-            lpAct->svectPos.vy = svectPos.vy;
-            lpAct->svectPos.vz = svectPos.vz;
+            lpAct->field_28 = GCL_StrToInt(param);
+        }
+        param = GCL_NextStr();
+        if (param)
+        {
+            lpAct->field_2A = GCL_StrToInt(param);
+        }
+        param = GCL_NextStr();
+        if (param)
+        {
+            lpAct->field_2C = GCL_StrToInt(param);
+        }
+        param = GCL_NextStr();
+        if (param)
+        {
+            lpAct->field_30 = GCL_StrToInt(param);
+        }
+        param = GCL_NextStr();
+        if (param)
+        {
+            lpAct->field_32 = GCL_StrToInt(param);
+        }
+        param = GCL_NextStr();
+        if (param)
+        {
+            lpAct->field_34 = GCL_StrToInt(param);
         }
     }
 
-    lpAct->animation.size_w = lpAct->svectMax.vx - lpAct->svectMin.vx;
-    lpAct->animation.size_w = __max(lpAct->animation.size_w, lpAct->svectMax.vy - lpAct->svectMin.vy);
-    lpAct->animation.size_w = __max(lpAct->animation.size_w, lpAct->svectMax.vz - lpAct->svectMin.vz);
-    lpAct->animation.texdev_x = 1;
-    lpAct->animation.texdev_y = 1;
-    lpAct->animation.n_anime = 1;
-    lpAct->animation.unit_num = 1;
-    lpAct->animation.amb = 3;
-    lpAct->animation.v = 255;
-    lpAct->animation.pre_script = &lpAct->preScript;
-    lpAct->animation.script = lpAct->script;
-    lpAct->animation.raise = lpAct->nSStormRaise;
-    lpAct->animation.size_h = lpAct->animation.size_w;
+    if (GCL_GetOption('e'))
+    {
+        param = GCL_NextStr();
+        if (param)
+        {
+            lpAct->field_38 = GCL_StrToInt(param);
+        }
+        param = GCL_NextStr();
+        if (param)
+        {
+            lpAct->field_3C = GCL_StrToInt(param);
+        }
+    }
 
-    return (void*)lpAct;
+    if (GCL_GetOption('p'))
+    {
+        param = GCL_NextStr();
+        if (param)
+        {
+            svec2.vx = (GCL_StrToInt(param) << 12) / 360;
+        }
+        param = GCL_NextStr();
+        if (param)
+        {
+            svec2.vy = (GCL_StrToInt(param) << 12) / 360;
+        }
+        param = GCL_NextStr();
+        if (param)
+        {
+            svec2.vz = (GCL_StrToInt(param) << 12) / 360;
+        }
+        param = GCL_NextStr();
+        if (param)
+        {
+            svec1.vx = 0;
+            svec1.vy = 0;
+            svec1.vz = 0;
+            DG_SetPos2(&svec1, &svec2);
+            svec1.vz = GCL_StrToInt(param) / 3;
+            DG_PutVector(&svec1, &svec1, 1);
+            lpAct->field_48.vx = svec1.vx;
+            lpAct->field_48.vy = svec1.vy;
+            lpAct->field_48.vz = svec1.vz;
+        }
+    }
+
+    field_30 = lpAct->field_30;
+    xw = lpAct->field_32 - lpAct->field_2A;
+
+    lpAct->anime.size_w = field_30 - lpAct->field_28;
+    if (xw < lpAct->anime.size_w)
+    {
+        xw = lpAct->anime.size_w;
+    }
+    lpAct->anime.size_w = xw;
+
+    xw2 = lpAct->field_34 - lpAct->field_2C;
+    if (xw2 < lpAct->anime.size_w)
+    {
+        xw2 = lpAct->anime.size_w;
+    }
+    lpAct->anime.size_w = xw2;
+
+    lpAct->anime.texdev_x = 1;
+    lpAct->anime.texdev_y = 1;
+    lpAct->anime.n_anime = 1;
+    lpAct->anime.n_verts = 1;
+    lpAct->anime.amb = 3;
+    lpAct->anime.v = 0xFF;
+    lpAct->anime.pre_script = &lpAct->pre_script;
+    lpAct->anime.script = lpAct->field_6C;
+    lpAct->anime.raise = lpAct->field_3C;
+    lpAct->anime.size_h = lpAct->anime.size_w;
+
+    return (void *)lpAct;
 }
 
 /******************************************************************************
  * statics
  */
 
-static void Act(
-    LPSNOWSTORM lpAct)
+static void Act(LPSNOWSTORM lpAct)
 {
-    VECTOR  vectPos;
-    SVECTOR svectSpeed;
-    SVECTOR svectRotate;
-    u_short mes_list[2];
-    int     length, lo, hi;
-    u_int   xw;
+    VECTOR         vect;
+    SVECTOR        svect1;
+    SVECTOR        svect2;
+    unsigned short mesg_list[2];
+    int            div;
+    unsigned int   xw;
+    int            lhs, rhs;
 
-    GM_CurrentMap = lpAct->nMap;
-    lpAct->nTime++;
+    GM_CurrentMap = lpAct->field_24;
+    lpAct->field_44++;
 
-    mes_list[0] = GV_StrCode("run");
-    mes_list[1] = GV_StrCode("stop");
+    mesg_list[0] = GV_StrCode("run");
+    mesg_list[1] = GV_StrCode("stop");
 
-    switch(CheckMessage(lpAct->nName, 2, mes_list))
+    switch (CheckMessage(lpAct->field_20, COUNTOF(mesg_list), mesg_list))
     {
     case 0:
         lpAct->bActive = TRUE;
@@ -176,129 +254,146 @@ static void Act(
         break;
     }
 
-    if((lpAct->bActive == FALSE) || ((lpAct->nTime % lpAct->nDivisor) != 0))
+    if (lpAct->bActive == FALSE || lpAct->field_44 % lpAct->field_38 != 0)
+    {
         return;
-
-    if(GM_lpsvectWind == NULL)
-        lpAct->preScript.speed = lpAct->svectPos;
-    else
-        lpAct->preScript.speed = *GM_lpsvectWind;
-
-    vectPos.vx = lpAct->svectMin.vx + (rand() & 255) * (lpAct->svectMax.vx - lpAct->svectMin.vx) / 256;
-    vectPos.vy = lpAct->svectMin.vy + (rand() & 255) * (lpAct->svectMax.vy - lpAct->svectMin.vy) / 256;
-    vectPos.vz = lpAct->svectMin.vz + (rand() & 255) * (lpAct->svectMax.vz - lpAct->svectMin.vz) / 256;
-
-    svectSpeed = lpAct->preScript.speed;
-    svectSpeed.vx = ABS(svectSpeed.vx);
-    svectSpeed.vy = ABS(svectSpeed.vy);
-    svectSpeed.vz = ABS(svectSpeed.vz);
-
-    if((svectSpeed.vx > svectSpeed.vy) && (svectSpeed.vz < svectSpeed.vx))
-    {
-        if(lpAct->preScript.speed.vx < 0)
-            vectPos.vx = lpAct->svectMax.vx + lpAct->animation.size_w / 4;
-        else
-            vectPos.vx = lpAct->svectMin.vx - lpAct->animation.size_w / 4;
     }
-    else if((svectSpeed.vy > svectSpeed.vx) && (svectSpeed.vz < svectSpeed.vy))
+
+    if (GM_lpsvectWind == NULL)
     {
-        if(lpAct->preScript.speed.vy < 0)
-            vectPos.vy = lpAct->svectMax.vy + lpAct->animation.size_w / 4;
-        else
-            vectPos.vy = lpAct->svectMin.vy - lpAct->animation.size_w / 4;
+        lpAct->pre_script.speed = lpAct->field_48;
     }
     else
     {
-        if(lpAct->preScript.speed.vz < 0)
-            vectPos.vz = lpAct->svectMax.vz + lpAct->animation.size_w / 4;
-        else
-            vectPos.vz = lpAct->svectMin.vz - lpAct->animation.size_w / 4;
+        lpAct->pre_script.speed = *GM_lpsvectWind;
     }
+    vect.vx = lpAct->field_28 + (rand() & 0xFF) * (lpAct->field_30 - lpAct->field_28) / 256;
+    vect.vy = lpAct->field_2A + (rand() & 0xFF) * (lpAct->field_32 - lpAct->field_2A) / 256;
+    vect.vz = lpAct->field_2C + (rand() & 0xFF) * (lpAct->field_34 - lpAct->field_2C) / 256;
 
-    vectPos.vx += GM_PlayerPosition.vx;
-    vectPos.vy += GM_PlayerPosition.vy;
-    vectPos.vz += GM_PlayerPosition.vz;
+    svect1 = lpAct->pre_script.speed;
+    svect1.vx = svect1.vx < 0 ? -svect1.vx : svect1.vx;
+    svect1.vy = svect1.vy < 0 ? -svect1.vy : svect1.vy;
+    svect1.vz = svect1.vz < 0 ? -svect1.vz : svect1.vz;
 
-    if(GM_PlayerStatus & PLAYER_WATCH)
+    if (svect1.vx > svect1.vy && svect1.vz < svect1.vx)
     {
-        svectSpeed.vx = GM_RenderCamera.target.vx - GM_RenderCamera.position.vx;
-        svectSpeed.vy = GM_RenderCamera.target.vy - GM_RenderCamera.position.vy;
-        svectSpeed.vz = GM_RenderCamera.target.vz - GM_RenderCamera.position.vz;
-
-        svectRotate.vx = -ratan2(svectSpeed.vy, SquareRoot0(svectSpeed.vx * svectSpeed.vx + svectSpeed.vz * svectSpeed.vz));
-        svectRotate.vy = ratan2(svectSpeed.vx, svectSpeed.vz);
-        svectRotate.vz = 0;
-
-        memset(&svectSpeed, 0x00, sizeof(SVECTOR));
-        DG_SetPos2(&svectSpeed, &svectRotate);
-
-        svectSpeed.vz = lpAct->animation.size_w * 2 / 3;
-        DG_PutVector(&svectSpeed, &svectSpeed, 1);
-
-        vectPos.vx += svectSpeed.vx;
-        vectPos.vy += svectSpeed.vy;
-        vectPos.vz += svectSpeed.vz;
+        if (lpAct->pre_script.speed.vx < 0)
+        {
+            vect.vx = lpAct->field_30 + lpAct->anime.size_w / 4;
+        }
+        else
+        {
+            vect.vx = lpAct->field_28 - lpAct->anime.size_w / 4;
+        }
+    }
+    else if (svect1.vy > svect1.vx && svect1.vz < svect1.vy)
+    {
+        if (lpAct->pre_script.speed.vy < 0)
+        {
+            vect.vy = lpAct->field_32 + lpAct->anime.size_w / 4;
+        }
+        else
+        {
+            vect.vy = lpAct->field_2A - lpAct->anime.size_w / 4;
+        }
+    }
+    else
+    {
+        if (lpAct->pre_script.speed.vz < 0)
+        {
+            vect.vz = lpAct->field_34 + lpAct->anime.size_w / 4;
+        }
+        else
+        {
+            vect.vz = lpAct->field_2C - lpAct->anime.size_w / 4;
+        }
     }
 
-    vectPos.vx = __min(vectPos.vx, 32000);
-    vectPos.vx = __max(vectPos.vx, -32000);
-    vectPos.vy = __min(vectPos.vy, 32000);
-    vectPos.vy = __max(vectPos.vy, -32000);
-    vectPos.vz = __min(vectPos.vz, 32000);
-    vectPos.vz = __max(vectPos.vz, -32000);
+    vect.vx += GM_PlayerPosition.vx;
+    vect.vy += GM_PlayerPosition.vy;
+    vect.vz += GM_PlayerPosition.vz;
 
-    lpAct->preScript.pos.vx = vectPos.vx;
-    lpAct->preScript.pos.vy = vectPos.vy;
-    lpAct->preScript.pos.vz = vectPos.vz;
+    if (GM_PlayerStatus & PLAYER_WATCH)
+    {
+        svect1.vx = gUnkCameraStruct2_800B7868.target.vx - gUnkCameraStruct2_800B7868.position.vx;
+        svect1.vy = gUnkCameraStruct2_800B7868.target.vy - gUnkCameraStruct2_800B7868.position.vy;
+        svect1.vz = gUnkCameraStruct2_800B7868.target.vz - gUnkCameraStruct2_800B7868.position.vz;
 
-    length = SquareRoot0(
-        lpAct->preScript.speed.vx * lpAct->preScript.speed.vx +
-        lpAct->preScript.speed.vy * lpAct->preScript.speed.vy +
-        lpAct->preScript.speed.vz * lpAct->preScript.speed.vz);
+        svect2.vx = -ratan2(svect1.vy, SquareRoot0(svect1.vx * svect1.vx + svect1.vz * svect1.vz));
+        svect2.vy = ratan2(svect1.vx, svect1.vz);
+        svect2.vz = 0;
 
-    memcpy(lpAct->script, sstorm_script, sizeof(sstorm_script));
-    xw = lpAct->animation.size_w / length + 1;
-    lo = xw >> 8;
-    hi = (xw & 0xFF) << 8;
-    SSTOREL((lo & 0xFF) | hi, &lpAct->script[8]);
+        memset(&svect1, 0, sizeof(SVECTOR));
+        DG_SetPos2(&svect1, &svect2);
 
-    switch(rand() % 3)
+        svect1.vz = (lpAct->anime.size_w * 2) / 3;
+        DG_PutVector(&svect1, &svect1, 1);
+
+        vect.vx += svect1.vx;
+        vect.vy += svect1.vy;
+        vect.vz += svect1.vz;
+    }
+    vect.vx = MIN(vect.vx, 32000);
+    vect.vx = MAX(vect.vx, -32000);
+    vect.vy = MIN(vect.vy, 32000);
+    vect.vy = MAX(vect.vy, -32000);
+    vect.vz = MIN(vect.vz, 32000);
+    vect.vz = MAX(vect.vz, -32000);
+
+    lpAct->pre_script.pos.vx = vect.vx;
+    lpAct->pre_script.pos.vy = vect.vy;
+    lpAct->pre_script.pos.vz = vect.vz;
+
+    div = SquareRoot0(lpAct->pre_script.speed.vx * lpAct->pre_script.speed.vx +
+                      lpAct->pre_script.speed.vy * lpAct->pre_script.speed.vy +
+                      lpAct->pre_script.speed.vz * lpAct->pre_script.speed.vz);
+    memcpy(lpAct->field_6C, s11i_dword_800C36B4, 21);
+    xw = lpAct->anime.size_w / div + 1;
+
+    lhs = xw >> 8;
+    rhs = (xw & 0xFF) << 8;
+    *(short *)&lpAct->field_6C[8] = (lhs & 0xFF) | rhs;
+
+    switch (rand() % 3)
     {
     case 0:
-        lpAct->animation.tex = GV_StrCode("snow_ex1");
+        lpAct->anime.tex = GV_StrCode("snow_ex1");
         break;
     case 1:
-        lpAct->animation.tex = GV_StrCode("snow_ex2");
+        lpAct->anime.tex = GV_StrCode("snow_ex2");
         break;
     case 2:
-        lpAct->animation.tex = GV_StrCode("snow_ex3");
+        lpAct->anime.tex = GV_StrCode("snow_ex3");
         break;
     }
-
-    NewAnime(NULL, NULL, &lpAct->animation);
+    NewAnime(NULL, NULL, &lpAct->anime);
 }
 
-static void Die(
-    LPSNOWSTORM lpAct)
+static void Die(LPSNOWSTORM lpAct)
 {
     /* do nothing */
 }
 
-/******************************************************************************
- */
-static int CheckMessage( u_short name, int n_mes_list, u_short *mes_list )
+// Less optimized version of d03a_red_alrt_800C437C (lol)
+static int CheckMessage(unsigned short name, int nhashes, unsigned short *hashes)
 {
     GV_MSG *msg;
-    int found, n_msg, i;
+    int     nmsgs;
+    int     found;
+    int     i;
 
     found = -1;
-    n_msg = GV_ReceiveMessage( name, &msg );
+    nmsgs = GV_ReceiveMessage(name, &msg);
 
-    for ( ; n_msg > 0; n_msg--, msg++ )
+    for (; nmsgs > 0; nmsgs--, msg++)
     {
-        for ( i = 0; i < n_mes_list; i++ )
+        for (i = 0; i < nhashes; i++)
         {
-            if ( msg->message[ 0 ] == mes_list[ i ] ) found = i;
+            if (msg->message[0] == hashes[i])
+            {
+                found = i;
+            }
         }
     }
 

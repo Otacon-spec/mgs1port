@@ -1,11 +1,11 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "wall_spa.h"
 
-#include "takabe/spark2.h"      // for NewSpark2
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+
+#include "takabe/spark2.h"      // for NewSpark2_800CA714
 
 typedef struct _Work
 {
@@ -18,7 +18,9 @@ typedef struct _Work
 } Work;
 
 void *NewPlasma_800CD30C(SVECTOR *arg0, SVECTOR *arg1, int arg2, int arg3);
-void AN_BlackSmoke2(SVECTOR *pos, SVECTOR *speed, int index, int script);
+void AN_Smoke_800CE164(SVECTOR *pos, SVECTOR *speed, int index, int script);
+
+#define EXEC_LEVEL GV_ACTOR_PREV
 
 int WallSpaGetSvecs_800CB080(char *opt, SVECTOR *out)
 {
@@ -129,7 +131,7 @@ void WallSpaAct_800CB300(Work *work)
         scale.vx = scale.vy = scale.vz = GV_RandU(256) + 1024;
         ScaleMatrix(&world, &scale);
 
-        NewSpark2(&world);
+        NewSpark2_800CA714(&world);
     }
 
     if (GV_RandU(8) == 0)
@@ -142,7 +144,7 @@ void WallSpaAct_800CB300(Work *work)
         speed.vy = 10;
         speed.vz = 0;
 
-        AN_BlackSmoke2(&pos, &speed, 1, 0);
+        AN_Smoke_800CE164(&pos, &speed, 1, 0);
     }
 }
 
@@ -185,7 +187,7 @@ void *NewWallSpark(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, WallSpaAct_800CB300, WallSpaDie_800CB420, "wall_spa.c");

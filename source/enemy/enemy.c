@@ -1,16 +1,15 @@
 #include "enemy.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
 #include "anime/animconv/anime.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "strcode.h"
 
 #define SEGMENT_ATR ( HZD_SEG_NO_PLAYER )
+
+extern CONTROL *GM_WhereList[94];
 
 extern ENEMY_COMMAND EnemyCommand;
 

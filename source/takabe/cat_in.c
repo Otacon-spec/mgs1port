@@ -1,14 +1,15 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "cat_in.h"
 
-#include "strcode.h"
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 #include "takabe/thing.h"
+#include "strcode.h"
 
-typedef struct _Work {
+typedef struct ZoomCameraWork
+{
     GV_ACT  actor;
     SVECTOR eye;
     SVECTOR center;
@@ -16,24 +17,28 @@ typedef struct _Work {
     int     enable_input;
     int    *timer;
     int    *dead;
-} Work;
+} ZoomCameraWork;
 
-typedef struct _Work2 {
+typedef struct _ZoomWork
+{
     GV_ACT actor;
     int    name;
-    Work  *cam;
+    ZoomCameraWork   *cam;
     int    cam_dead;
     int    timer;
     int    proc;
-} Work2;
+} ZoomWork;
 
-static u_short mes_list[] = { HASH_KILL };
+unsigned short cat_in_mes_list[] = { HASH_KILL };
 
-static void Act( Work *cam )
+#define EXEC_LEVEL  GV_ACTOR_ASSIST
+#define EXEC_LEVEL2 GV_ACTOR_USER
+
+void ZoomCameraAct_800DF740( ZoomCameraWork *cam )
 {
-    DG_MakeCameraMatrix( DG_Chanl( 0 ), &cam->eye, &cam->center, cam->clip_distance );
+    DG_LookAt( DG_Chanl( 0 ), &cam->eye, &cam->center, cam->clip_distance );
 
-    GM_GameStatus |= STATE_CUT_IN;
+    GM_GameStatus |= GAME_FLAG_BIT_07;
     GM_PlayerStatus |= PLAYER_NOT_SIGHT;
 
     if ( GM_PlayerBody )
@@ -43,26 +48,26 @@ static void Act( Work *cam )
 
     if ( cam->enable_input == 1 )
     {
-        if ( ( GV_PadData[ 0 ].press & 0xFF ) != 0 )
+        if ( ( GV_PadData[0].press & 0xFF ) != 0 )
         {
             *cam->timer = 0;
         }
 
-        GV_PadData[ 0 ].status = 0;
-        GV_PadData[ 0 ].press = 0;
-        GV_PadData[ 0 ].release = 0;
-        GV_PadData[ 0 ].quick = 0;
-        GV_PadData[ 0 ].dir = -1;
-        GV_PadData[ 0 ].analog = 0;
+        GV_PadData[0].status = 0;
+        GV_PadData[0].press = 0;
+        GV_PadData[0].release = 0;
+        GV_PadData[0].quick = 0;
+        GV_PadData[0].dir = -1;
+        GV_PadData[0].analog = 0;
     }
 }
 
-static void Die( Work *cam )
+void ZoomCameraDie_800DF80C( ZoomCameraWork *cam )
 {
     *cam->dead = 1;
 }
 
-static int GetResources( Work *cam, int name, int where )
+int ZoomCameraGetResources_800DF81C( ZoomCameraWork *cam, int name, int where )
 {
     if ( !GCL_GetOption( 'c' ) )
     {
@@ -78,9 +83,9 @@ static int GetResources( Work *cam, int name, int where )
     return 0;
 }
 
-static void Act2( Work2 *work )
+void ZoomAct_800DF89C( ZoomWork *work )
 {
-    if ( !THING_Msg_CheckMessage( work->name, 1, mes_list ) )
+    if ( !THING_Msg_CheckMessage( work->name, 1, cat_in_mes_list ) )
     {
         work->timer = -1;
     }
@@ -96,14 +101,14 @@ static void Act2( Work2 *work )
     }
 }
 
-static void Die2( Work2 *work )
+void ZoomDie_800DF910( ZoomWork *work )
 {
     if ( !work->cam_dead )
     {
         GV_DestroyActorQuick( &work->cam->actor );
     }
 
-    GM_GameStatus &= ~STATE_CUT_IN;
+    GM_GameStatus &= ~GAME_FLAG_BIT_07;
     GM_PlayerStatus &= ~PLAYER_NOT_SIGHT;
 
     if ( GM_PlayerBody )
@@ -119,16 +124,16 @@ static void Die2( Work2 *work )
     }
 }
 
-static int NewCutInCamera( Work2 *work, int name, int where )
+int NewZoomCamera_800DF9BC( ZoomWork *work, int name, int where )
 {
-    Work *cam;
+    ZoomCameraWork *cam;
 
     work->name = name;
     work->cam_dead = 1;
     work->timer = THING_Gcl_GetInt( 't' );
     work->proc = THING_Gcl_GetInt( 'e' );
 
-    cam = GV_NewActor( GV_ACTOR_ASSIST, sizeof( Work ) );
+    cam = GV_NewActor( EXEC_LEVEL, sizeof( ZoomCameraWork ) );
     work->cam = cam;
 
     if ( cam == NULL )
@@ -136,9 +141,9 @@ static int NewCutInCamera( Work2 *work, int name, int where )
         return -1;
     }
 
-    GV_SetNamedActor( &( cam->actor ), Act, Die, "cat_in.c" );
+    GV_SetNamedActor( &( cam->actor ), ZoomCameraAct_800DF740, ZoomCameraDie_800DF80C, "cat_in.c" );
 
-    GetResources( cam, name, where );
+    ZoomCameraGetResources_800DF81C( cam, name, where );
     cam->timer = &work->timer;
     cam->dead = &work->cam_dead;
 
@@ -146,16 +151,16 @@ static int NewCutInCamera( Work2 *work, int name, int where )
     return 0;
 }
 
-void *NewCutInCameraSet( int name, int where, int argc, char **argv )
+void *NewZoom_800DFA88(int name, int where, int argc, char **argv)
 {
-    Work2 *work;
+    ZoomWork *work;
 
-    work = GV_NewActor( GV_ACTOR_USER, sizeof( Work2 ) );
+    work = GV_NewActor( EXEC_LEVEL2, sizeof( ZoomWork ) );
     if (work != NULL)
     {
-        GV_SetNamedActor( &work->actor, Act2, Die2, "cat_in.c" );
+        GV_SetNamedActor( &work->actor, ZoomAct_800DF89C, ZoomDie_800DF910, "cat_in.c" );
 
-        if ( NewCutInCamera( work, name, where ) < 0 )
+        if ( NewZoomCamera_800DF9BC( work, name, where ) < 0 )
         {
             GV_DestroyActor( &work->actor );
             return NULL;

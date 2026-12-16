@@ -1,11 +1,7 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
 #include "bullet/bakudan.h"
+#include "game/game.h"
 
 extern int      bakudan_count_8009F42C;
 extern int      counter_8009F448;
@@ -31,7 +27,7 @@ int THING_Gcl_GetInt(char param)
     return THING_Gcl_GetIntDefault(param, 0);
 }
 
-u_short THING_Gcl_GetShortDefault(char param, u_short def)
+unsigned short THING_Gcl_GetShortDefault(char param, unsigned short def)
 {
     char *param2;
 
@@ -44,7 +40,7 @@ u_short THING_Gcl_GetShortDefault(char param, u_short def)
     return def;
 }
 
-u_short THING_Gcl_GetShort(char param)
+unsigned short THING_Gcl_GetShort(char param)
 {
     return THING_Gcl_GetShortDefault(param, 0);
 }
@@ -69,7 +65,7 @@ void THING_Gcl_GetSVector(char param, SVECTOR *vec)
 
 /*---------------------------------------------------------------------------*/
 
-int THING_Msg_CheckMessage(u_short name, int hash_count, u_short *hashes)
+int THING_Msg_CheckMessage(unsigned short name, int hash_count, unsigned short *hashes)
 {
     GV_MSG *msg;
     int     msg_count;
@@ -102,7 +98,7 @@ int THING_Msg_GetResult(void)
     return THING_msg_result[0];
 }
 
-void THING_Msg_SendMessage(u_short address, u_short message)
+void THING_Msg_SendMessage(unsigned short address, unsigned short message)
 {
     GV_MSG msg;
 

@@ -1,3 +1,5 @@
+#include "game/camera.h"
+extern UnkCameraStruct2 gUnkCameraStruct2_800B7868;
 /******************************************************************************
  * System   : METALGEAR^3 for PlayStation
  * Computer : PlayStation
@@ -10,12 +12,11 @@
  * included
  */
 
-#include <stdio.h>
 #include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
+#include "game/game.h"
 
 /******************************************************************************
  * definitions and typedefs and structures
@@ -23,149 +24,149 @@
 
 typedef struct tagBLOODDRIP {
     GV_ACT   actor;
-    int      nMap;
-    DG_PRIM* lpPrim;
-    SVECTOR  verts[4];
-    SVECTOR  svectPos;
-    int      nSize;
-    int      nAccel;
-    int      nSpeed;
-} BLOODDRIP, *PBLOODDRIP, *LPBLOODDRIP;
+    int      map;
+    DG_PRIM *prim;
+    SVECTOR  verts[ 4 ];
+    SVECTOR  pos;
+    int      size;
+    int      accel;
+    int      speed;
+} BLOODDRIP, *LPBLOODDRIP;
 
-#define KETCHAP GV_StrCode("ketchap")
+#define KETCHAP GV_StrCode( "ketchap" )
 
-#define PACK0   (((POLY_FT4 *)lpAct->lpPrim->packs[0]) + 0)
-#define PACK1   (((POLY_FT4 *)lpAct->lpPrim->packs[0]) + 1)
+#define PACK0   ( ( (POLY_FT4 *)lpAct->prim->packs[ 0 ] ) + 0 )
+#define PACK1   ( ( (POLY_FT4 *)lpAct->prim->packs[ 0 ] ) + 1 )
 
 /******************************************************************************
  * functions
  */
 
-static void Act(LPBLOODDRIP lpAct);
-static void Die(LPBLOODDRIP lpAct);
+static void Act( LPBLOODDRIP lpAct );
+static void Die( LPBLOODDRIP lpAct );
 
 /******************************************************************************
  * publics
  */
 
-void* NewBloodDrip(
-    SVECTOR* lpsvectPos,
-    int      nSize,
-    int      nSpeed)
+void *NewBloodDrip( SVECTOR *pos, int size, int speed )
 {
     LPBLOODDRIP lpAct;
-    DG_TEX*     lpTex;
+    DG_TEX *tex;
 
-    if((lpAct = GV_NewActor(GV_ACTOR_USER, sizeof(BLOODDRIP))) == NULL)
-        return NULL;
+    lpAct = GV_NewActor( GV_ACTOR_USER, sizeof(BLOODDRIP) );
+    if ( lpAct == NULL ) return NULL;
 
-    GV_SetNamedActor(lpAct, Act, Die, "blooddrp.c");
+    GV_SetNamedActor( lpAct, Act, Die, "blooddrp.c" );
 
-    lpAct->nMap = GM_CurrentMap;
+    lpAct->map = GM_CurrentMap;
 
-    lpAct->svectPos = *lpsvectPos;
-    lpAct->svectPos.vy += nSpeed;
+    lpAct->pos = *pos;
+    lpAct->pos.vy += speed;
 
-    lpAct->nSize = nSize;
-    lpAct->nAccel = nSpeed;
-    lpAct->nSpeed = nSpeed;
+    lpAct->size = size;
+    lpAct->accel = speed;
+    lpAct->speed = speed;
 
-    lpAct->lpPrim = GM_MakePrim(DG_PRIM_POLY_FT4, 1, lpAct->verts, NULL);
-    lpTex = DG_GetTexture(KETCHAP);
+    lpAct->prim = GM_MakePrim( DG_PRIM_POLY_FT4, 1, lpAct->verts, NULL );
+    tex = DG_GetTexture( KETCHAP );
 
     {
         int x, y, w, h;
-        x = lpTex->off_x;
-        w = lpTex->w;
-        y = lpTex->off_y;
-        h = lpTex->h;
-        setUVWH(PACK0, x, y, w, h);
-        PACK0->tpage = lpTex->tpage;
-        PACK0->clut = lpTex->clut;
+        x = tex->off_x;
+        w = tex->w;
+        y = tex->off_y;
+        h = tex->h;
+
+        setUVWH( PACK0, x, y, w, h );
+        PACK0->tpage = tex->tpage;
+        PACK0->clut = tex->clut;
     }
+
     {
         int x, y, w, h;
-        x = lpTex->off_x;
-        w = lpTex->w;
-        y = lpTex->off_y;
-        h = lpTex->h;
-        setUVWH(PACK1, x, y, w, h);
-        PACK1->tpage = lpTex->tpage;
-        PACK1->clut = lpTex->clut;
+        x = tex->off_x;
+        w = tex->w;
+        y = tex->off_y;
+        h = tex->h;
+
+        setUVWH( PACK1, x, y, w, h );
+        PACK1->tpage = tex->tpage;
+        PACK1->clut = tex->clut;
     }
 
     PACK0->tpage = PACK0->tpage;
     PACK1->tpage = PACK1->tpage;
     
-    setPolyFT4(PACK0);
-    setPolyFT4(PACK1);
+    setPolyFT4( PACK0 );
+    setPolyFT4( PACK1 );
 
-    setRGB0(PACK0, 128, 128, 128);
-    setRGB0(PACK1, 128, 128, 128);
+    setRGB0( PACK0, 128, 128, 128 );
+    setRGB0( PACK1, 128, 128, 128 );
 
-    setSemiTrans(PACK0, 1);
-    setSemiTrans(PACK1, 1);
+    setSemiTrans( PACK0, 1 );
+    setSemiTrans( PACK1, 1 );
 
-    return (void*)lpAct;
+    return (void *)lpAct;
 }
 
 /******************************************************************************
  * statics
  */
 
-static void Act(
-    LPBLOODDRIP lpAct)
+void Act( LPBLOODDRIP lpAct )
 {
-    int         lFloor[2];
-    SVECTOR     diff;
-    SVECTOR     svectRot;
-    HZD_HDL*    lpHazard;
+    int levels[ 2 ];
+    SVECTOR  diff;
+    SVECTOR  rot;
+    HZD_HDL *hzd;
 
-    GM_CurrentMap = lpAct->nMap;
+    GM_CurrentMap = lpAct->map;
 
-    lpHazard = GM_GetMap(lpAct->nMap)->hzd;
-    if(HZD_LevelHazardCheck(lpHazard, &lpAct->svectPos, HZD_CHK_F_FLOOR) != 1)
-        lFloor[0] = 0;
+    hzd = GM_GetMap( lpAct->map )->hzd;
+    if ( HZD_LevelHazardCheck( hzd, &lpAct->pos, HZD_CHK_F_FLOOR ) != 1 )
+    {
+        levels[ 0 ] = 0;
+    }
     else
-        HZD_GetLevelHeight(lFloor);
+    {
+        HZD_GetLevelHeight( levels );
+    }
 
+    lpAct->pos.vy -= lpAct->speed;
+    lpAct->speed += lpAct->accel;
 
-    lpAct->svectPos.vy -= lpAct->nSpeed;
-    lpAct->nSpeed += lpAct->nAccel;
+    if ( levels[ 0 ] > lpAct->pos.vy ) GV_DestroyActor( lpAct );
 
-    if(lFloor[0] > lpAct->svectPos.vy)
-        GV_DestroyActor(lpAct);
+    lpAct->verts[ 0 ].vx = -( lpAct->size >> 3 );
+    lpAct->verts[ 0 ].vy = -( lpAct->size >> 1 );
+    lpAct->verts[ 0 ].vz = 0;
+    
+    lpAct->verts[ 1 ].vx = -( lpAct->size >> 3 );
+    lpAct->verts[ 1 ].vy = lpAct->size >> 1;
+    lpAct->verts[ 1 ].vz = 0;
+    
+    lpAct->verts[ 2 ].vx = lpAct->size >> 3;
+    lpAct->verts[ 2 ].vy = -( lpAct->size >> 1 );
+    lpAct->verts[ 2 ].vz = 0;
+    
+    lpAct->verts[ 3 ].vx = lpAct->size >> 3;
+    lpAct->verts[ 3 ].vy = lpAct->size >> 1;
+    lpAct->verts[ 3 ].vz = 0;
+    
+    diff.vx = ( lpAct->pos.vx - gUnkCameraStruct2_800B7868.position.vx ) >> 2;
+    diff.vy = ( lpAct->pos.vy - gUnkCameraStruct2_800B7868.position.vy ) >> 2;
+    diff.vz = ( lpAct->pos.vz - gUnkCameraStruct2_800B7868.position.vz ) >> 2;
 
-    lpAct->verts[0].vx = -(lpAct->nSize >> 3);
-    lpAct->verts[0].vy = -(lpAct->nSize >> 1);
-    lpAct->verts[0].vz = 0;
+    rot.vx = -ratan2( diff.vy, SquareRoot0( diff.vx * diff.vx + diff.vz * diff.vz ) );
+    rot.vy = ratan2( diff.vx, diff.vz );
+    rot.vz = 0;
 
-    lpAct->verts[1].vx = -(lpAct->nSize >> 3);
-    lpAct->verts[1].vy = lpAct->nSize >> 1;
-    lpAct->verts[1].vz = 0;
-
-    lpAct->verts[2].vx = lpAct->nSize >> 3;
-    lpAct->verts[2].vy = -(lpAct->nSize >> 1);
-    lpAct->verts[2].vz = 0;
-
-    lpAct->verts[3].vx = lpAct->nSize >> 3;
-    lpAct->verts[3].vy = lpAct->nSize >> 1;
-    lpAct->verts[3].vz = 0;
-
-    diff.vx = (lpAct->svectPos.vx - GM_RenderCamera.position.vx) >> 2;
-    diff.vy = (lpAct->svectPos.vy - GM_RenderCamera.position.vy) >> 2;
-    diff.vz = (lpAct->svectPos.vz - GM_RenderCamera.position.vz) >> 2;
-
-    svectRot.vx = -ratan2(diff.vy, SquareRoot0(diff.vx * diff.vx + diff.vz * diff.vz));
-    svectRot.vy = ratan2(diff.vx, diff.vz);
-    svectRot.vz = 0;
-
-    DG_SetPos2(&lpAct->svectPos, &svectRot);
-    DG_PutVector(lpAct->verts, lpAct->verts, 4);
+    DG_SetPos2( &lpAct->pos, &rot );
+    DG_PutVector( lpAct->verts, lpAct->verts, 4 );
 }
 
-static void Die(
-    LPBLOODDRIP lpAct)
+static void Die( LPBLOODDRIP lpAct )
 {
-    GM_FreePrim(lpAct->lpPrim);
+    GM_FreePrim( lpAct->prim );
 }

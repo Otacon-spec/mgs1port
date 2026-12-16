@@ -1,16 +1,21 @@
 #include "weapon.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
 #include "anime/animconv/anime.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "okajima/bullet.h"
+#include "sound/g_sound.h"
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL      GV_ACTOR_AFTER
 
 #define FAMAS_MODEL     GV_StrCode("famas")
 #define MP5SD_MODEL     GV_StrCode("mpfive")
@@ -185,7 +190,7 @@ static void *InitFAMAS(CONTROL *root_ctrl, OBJECT *root_obj, int unit, u_long *f
 {
     int mag_size;
 
-    Work *work = GV_NewActor(GV_ACTOR_AFTER, sizeof(Work));
+    Work *work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "famas.c");
@@ -231,5 +236,5 @@ static void *InitFAMAS(CONTROL *root_ctrl, OBJECT *root_obj, int unit, u_long *f
 
 void *NewFAMAS(CONTROL *root_ctrl, OBJECT *root_obj, int unit, u_long *flags, int side)
 {
-    return InitFAMAS(root_ctrl, root_obj, unit, flags, GM_GameLevel < 0);
+    return InitFAMAS(root_ctrl, root_obj, unit, flags, GM_DifficultyFlag < 0);
 }

@@ -1,12 +1,6 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
 #include "equip/equip.h"
-#include "okajima/plasma.h"     // for NewPlasma_800CD268
+#include "game/game.h"
+#include "okajima/plasma.h"
 
 /*---------------------------------------------------------------------------*/
 

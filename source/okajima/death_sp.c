@@ -1,11 +1,11 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "death_sp.h"
 
-#include "takabe/spark2.h"   // for NewSpark2
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+
+#include "takabe/spark2.h"   // for NewSpark2_800CA714
 
 typedef struct _Work
 {
@@ -22,9 +22,11 @@ typedef struct _Work
     int    time;
 } Work;
 
-void AN_BlackSmoke2(SVECTOR *pos, SVECTOR *speed, int index, int script);
+void AN_Smoke_800CE164(SVECTOR *pos, SVECTOR *speed, int index, int script);
 
 void *NewPlasma_800CD30C(SVECTOR *arg0, SVECTOR *arg1, int arg2, int arg3);
+
+#define EXEC_LEVEL GV_ACTOR_PREV
 
 void DeathSp_800CFDBC(SVECTOR *out, int index)
 {
@@ -94,7 +96,7 @@ void DeathSpAct_800CFE1C(Work *work)
         scale.vx = scale.vy = scale.vz = GV_RandU(512) + 1024;
         ScaleMatrix(&world, &scale);
 
-        NewSpark2(&world);
+        NewSpark2_800CA714(&world);
     }
 
     index = GV_RandU(16);
@@ -106,7 +108,7 @@ void DeathSpAct_800CFE1C(Work *work)
     speed.vy = 10;
     speed.vz = 0;
 
-    AN_BlackSmoke2(&pos, &speed, 1, 0);
+    AN_Smoke_800CE164(&pos, &speed, 1, 0);
 
     if (--work->s_time < 0)
     {
@@ -198,7 +200,7 @@ void *NewDeathSpark(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, DeathSpAct_800CFE1C, DeathSpDie_800D00EC, "death_sp.c");

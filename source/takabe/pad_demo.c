@@ -1,10 +1,12 @@
+#include "pad_demo.h"
+
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-#include "mts.h"    // for mts_read_pad
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "mts/mts.h"
+#include "mts/mts_pad.h"
 
 extern void MENU_ResetItemPos(void);
 extern void MENU_ResetWeaponPos(void);
@@ -26,6 +28,8 @@ typedef struct _Work
     int             proc;
     int             f44;
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_MANAGER
 
 /*---------------------------------------------------------------------------*/
 
@@ -205,7 +209,7 @@ void *NewPadDemo(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_MANAGER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "pad_demo.c");

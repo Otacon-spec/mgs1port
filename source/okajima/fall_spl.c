@@ -1,9 +1,9 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "fall_spl.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 
 typedef struct _Work
 {
@@ -13,6 +13,8 @@ typedef struct _Work
     int     dir;
     SVECTOR limit[2];
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 void *NewSplash3_800C83D0(int dir, SVECTOR *pos);
 
@@ -71,7 +73,7 @@ void *NewFallSplash(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, s15b_fall_spl_800C7B60,

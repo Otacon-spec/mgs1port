@@ -1,9 +1,4 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "game/game.h"
 #include "strcode.h"
 
 typedef struct _Work
@@ -13,6 +8,8 @@ typedef struct _Work
     MATRIX  *root;
     DG_PRIM *prim;
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_AFTER2
 
 SVECTOR lamp_falloff = {0, 0, 4096};
 RECT lamp_rect = {200, 200, 400, 400};
@@ -135,7 +132,7 @@ void *NewJeepLamp2(MATRIX *root)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_AFTER2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work)
     {
         GV_SetNamedActor(work, Act, Die, "jlamp2.c");

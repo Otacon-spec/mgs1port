@@ -1,17 +1,16 @@
 #include "equip.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "common.h"
+#include "game/game.h"
+#include "linkvar.h"
 
 extern short snake_weapon_idx_800BDCBA;
 extern short snake_weapon_max_ammo_800BDCBC;
 extern short snake_mag_size_800BDCB8;
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_AFTER2
 
 typedef struct _Work
 {
@@ -55,7 +54,7 @@ static void Act(Work *work)
 
     if (snake_weapon_idx_800BDCBA >= 0)
     {
-        ammo = GM_Weapons[ GM_Weapon ];
+        ammo = GM_CurrentWeapon;
         if (ammo < snake_weapon_max_ammo_800BDCBC)
         {
             GM_Weapons[snake_weapon_idx_800BDCBA] = snake_weapon_max_ammo_800BDCBC;
@@ -78,7 +77,7 @@ static void Die(Work *work)
 
 void *NewBandana(CONTROL *control, OBJECT *parent, int num_parent)
 {
-    Work *work = GV_NewActor(GV_ACTOR_AFTER2, sizeof(Work));
+    Work *work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "bandana.c");

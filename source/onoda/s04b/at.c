@@ -1,14 +1,21 @@
+#include "at.h"
+
 #include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "okajima/blood.h"
 
 /*---------------------------------------------------------------------------*/
 
+#define EXEC_LEVEL      GV_ACTOR_USER
 #define BODY_FLAG       ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_GBOUND \
                         | DG_FLAG_SHADE | DG_FLAG_AMBIENT | DG_FLAG_IRTEXTURE )
 
@@ -167,7 +174,7 @@ static void Act(Work *work)
             work->state = 4;
             GM_ConfigObjectAction(&work->body, 4, 0, 0);
 
-            if (GM_Vitality > 0)
+            if (GM_SnakeCurrentHealth > 0)
             {
                 printf("GameOver!\n");
                 GCL_ExecProc(work->end_proc, 0);
@@ -311,7 +318,7 @@ void *NewArmsTechPresident(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "at.c");

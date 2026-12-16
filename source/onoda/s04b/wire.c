@@ -1,10 +1,10 @@
+#include "linkvar.h"
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 #include "game/vibrate.h"
 #include "bullet/blast.h"
 #include "takabe/thing.h"
@@ -94,9 +94,9 @@ static void CheckWireCut(Work *work)
                             printf("Wire Cut!!\n");
                             GM_GameOverTimer = -2;
 
-                            if (GM_Item == IT_Camera || GM_Item == IT_Scope)
+                            if (GM_CurrentItemId == IT_Camera || GM_CurrentItemId == IT_Scope)
                             {
-                                GM_Item = IT_None;
+                                GM_CurrentItemId = IT_None;
                             }
                         }
 
@@ -119,9 +119,9 @@ static void CheckWireCut(Work *work)
                             printf("Wire Cut!!\n");
                             GM_GameOverTimer = -2;
 
-                            if (GM_Item == IT_Camera || GM_Item == IT_Scope)
+                            if (GM_CurrentItemId == IT_Camera || GM_CurrentItemId == IT_Scope)
                             {
-                                GM_Item = IT_None;
+                                GM_CurrentItemId = IT_None;
                             }
                         }
 
@@ -144,9 +144,9 @@ static void CheckWireCut(Work *work)
                             printf("Wire Cut!!\n");
                             GM_GameOverTimer = -2;
 
-                            if (GM_Item == IT_Camera || GM_Item == IT_Scope)
+                            if (GM_CurrentItemId == IT_Camera || GM_CurrentItemId == IT_Scope)
                             {
-                                GM_Item = IT_None;
+                                GM_CurrentItemId = IT_None;
                             }
                         }
 
@@ -169,9 +169,9 @@ static void CheckWireCut(Work *work)
                             printf("Wire Cut!!\n");
                             GM_GameOverTimer = -2;
 
-                            if (GM_Item == IT_Camera || GM_Item == IT_Scope)
+                            if (GM_CurrentItemId == IT_Camera || GM_CurrentItemId == IT_Scope)
                             {
-                                GM_Item = IT_None;
+                                GM_CurrentItemId = IT_None;
                             }
                         }
 
@@ -194,9 +194,9 @@ static void CheckWireCut(Work *work)
                             printf("Wire Cut!!\n");
                             GM_GameOverTimer = -2;
 
-                            if (GM_Item == IT_Camera || GM_Item == IT_Scope)
+                            if (GM_CurrentItemId == IT_Camera || GM_CurrentItemId == IT_Scope)
                             {
-                                GM_Item = IT_None;
+                                GM_CurrentItemId = IT_None;
                             }
                         }
 
@@ -217,9 +217,9 @@ static void CheckWireCut(Work *work)
                         printf("Wire Cut!!\n");
                         GM_GameOverTimer = -2;
 
-                        if (GM_Item == IT_Camera || GM_Item == IT_Scope)
+                        if (GM_CurrentItemId == IT_Camera || GM_CurrentItemId == IT_Scope)
                         {
-                            GM_Item = IT_None;
+                            GM_CurrentItemId = IT_None;
                         }
                     }
 
@@ -244,9 +244,9 @@ static void CheckWireCut(Work *work)
                 printf("Wire Cut by HOFUKU!!\n");
                 GM_GameOverTimer = -2;
 
-                if (GM_Item == IT_Camera || GM_Item == IT_Scope)
+                if (GM_CurrentItemId == IT_Camera || GM_CurrentItemId == IT_Scope)
                 {
-                    GM_Item = IT_None;
+                    GM_CurrentItemId = IT_None;
                 }
             }
 
@@ -311,9 +311,9 @@ static void CheckWireCut(Work *work)
             printf("Wire Cut by BAKUFUU!!\n");
             GM_GameOverTimer = -2;
 
-            if (GM_Item == IT_Camera || GM_Item == IT_Scope)
+            if (GM_CurrentItemId == IT_Camera || GM_CurrentItemId == IT_Scope)
             {
-                GM_Item = IT_None;
+                GM_CurrentItemId = IT_None;
             }
         }
 

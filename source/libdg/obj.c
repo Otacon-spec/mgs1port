@@ -3,88 +3,104 @@
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
+#include "common.h"
 
-static int GetRaise( DG_MDL *mdl )
+STATIC int DG_MakeObjs_helper( DG_MDL *mdl )
 {
-    int raise;
+    int          val;
+    int          mask;
+    unsigned int flags;
 
-    raise = 0;
-    if ( mdl->flag & 0x300 )
+    flags = mdl->flags;
+    val = 0;
+
+    if ((flags & 0x300) != 0)
     {
-        raise = ( 4 - ( ( mdl->flag >> 12 ) & 3 ) ) * 250;
-        if ( !( mdl->flag & 0x100 ) ) raise *= -1;
+        mask = 4 - (flags >> 12 & 3);
+        val = mask * 0xfa;
+        if ((flags & 0x100) == 0)
+        {
+            val = mask * -0xfa;
+        }
     }
-    return raise;
+
+    return val;
 }
 
 DG_OBJS *DG_MakeObjs( DG_DEF *def, int flag, int chanl )
 {
-    DG_OBJS *objs;
-    DG_OBJ *obj;
-    DG_MDL *mdl;
-    int i, buf_size;
+    DG_MDL *model = (DG_MDL *)&def[1];
 
-    mdl = def->models;
+    const int objs_size = sizeof(DG_OBJS) + (sizeof(DG_OBJ) * def->n_models);
+    DG_OBJS  *objs_buf = (DG_OBJS *)GV_Malloc(objs_size);
 
-    buf_size = sizeof( DG_OBJS ) + sizeof( DG_OBJ ) * def->n_x_models;
-    if ( ( objs = (DG_OBJS *)GV_Malloc( buf_size ) ) == NULL ) return NULL;
-
-    GV_ZeroMemory( objs, buf_size );
-
-    objs->world = DG_ZeroMatrix;
-    objs->def = def;
-    objs->n_models = def->n_models;
-    objs->flag = flag;
-    objs->chanl = chanl;
-    objs->light = &DG_LightMatrix;
-
-    obj = objs->objs;
-    for ( i = def->n_x_models; i > 0; i-- )
+    if (!objs_buf)
     {
-        obj->model = mdl;
-
-        if ( mdl->extend < 0 )
-        {
-            obj->extend = 0;
-        }
-        else
-        {
-            obj->extend = &objs->objs[ mdl->extend ];
-        }
-
-        obj->raise = GetRaise( mdl );
-        obj->n_packs = mdl->n_faces;
-        obj++;
-        mdl++;
+        return 0;
     }
-        
-    return objs;
+    else
+    {
+        int     numMesh;
+        DG_OBJ *obj;
+
+        GV_ZeroMemory(objs_buf, objs_size);
+        objs_buf->world = DG_ZeroMatrix;
+
+        objs_buf->def = def;
+
+        objs_buf->n_models = def->n_visible;
+
+        objs_buf->flag = flag;
+        objs_buf->chanl = chanl;
+        objs_buf->light = &DG_LightMatrix;
+
+        obj = &objs_buf->objs[0];
+        for (numMesh = def->n_models; numMesh > 0; numMesh--)
+        {
+            obj->model = model;
+            if (model->extend < 0)
+            {
+                obj->extend = 0;
+            }
+            else
+            {
+                obj->extend = &objs_buf->objs[model->extend];
+            }
+
+            obj->raise = DG_MakeObjs_helper(model);
+            obj->n_packs = model->n_faces;
+            obj++;
+            model++;
+        }
+        return objs_buf;
+    }
 }
 
 void DG_FreeObjs( DG_OBJS *objs )
 {
+    int     n_models;
     DG_OBJ *obj;
-    int i;
 
+    n_models = objs->n_models;
     obj = objs->objs;
-    for ( i = objs->n_models; i > 0; i-- )
+    while (n_models > 0)
     {
-        DG_FreeObjPacket( obj, 0 );
-        DG_FreeObjPacket( obj, 1 );
-        obj++;
+        DG_FreeObjPacket(obj, 0);
+        DG_FreeObjPacket(obj, 1);
+        --n_models;
+        ++obj;
     }
-
     DG_FreePreshade(objs);
     GV_Free(objs);
 }
 
-void DG_SetJointFrame( DG_OBJS *objs, SVECTOR *rots )
+void DG_SetObjsRots( DG_OBJS *objs, SVECTOR *rot )
 {
-    objs->rots = rots;
+    objs->rots = rot;
 }
 
-void DG_SetSlideFrame( DG_OBJS *objs, SVECTOR *movs )
+void DG_SetObjsMovs( DG_OBJS *objs, SVECTOR *mov )
 {
-    objs->movs = movs;
+    objs->movs = mov;
 }
 

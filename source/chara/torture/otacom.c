@@ -1,19 +1,18 @@
-// "It stands for Otaku Comvention."
-
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-#include "game/navi.h"
-
 #include "johnny2.h"
+#include "otacom.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "game/navi.h"
 #include "chara/snake/sna_init.h"
 #include "chara/snake/shadow.h"
 #include "equip/equip.h"
+#include "sound/g_sound.h"
 
+// "It stands for Otaku Comvention."
 typedef struct _Work
 {
     GV_ACT         actor;
@@ -36,7 +35,13 @@ typedef struct _Work
     int            procs[3];
 } Work;
 
+#define EXEC_LEVEL GV_ACTOR_USER
+
 int s03c_dword_800C33D8 = 0;
+
+void s03b_boxall_800C9404(void);
+int  s03b_boxall_800C93AC(int arg0);
+int  s03b_boxall_800C95EC(void);
 
 void OtacomSendMessage_800CB3E0(int address, int message)
 {
@@ -127,7 +132,7 @@ void Otacom_800CB494(Work *work, int timer)
             }
 
             work->control.turn.vy = -1024;
-            GM_VoxQueue(work->field_810[0]);
+            s03b_boxall_800C93AC(work->field_810[0]);
 
             work->timer = 0;
             work->mode++;
@@ -135,9 +140,9 @@ void Otacom_800CB494(Work *work, int timer)
         break;
 
     case 2:
-        GM_VoxTick();
+        s03b_boxall_800C9404();
 
-        if (GM_VoxEnd() != 0)
+        if (s03b_boxall_800C95EC() != 0)
         {
             GV_SubVec3(&work->control.mov, &GM_PlayerPosition, &svec4);
             GM_PlayerControl->turn.vy = GV_VecDir2(&svec4);
@@ -167,7 +172,7 @@ void Otacom_800CB494(Work *work, int timer)
             indices.vy = 6;
             indices.vz = 12;
             indices.pad = 15;
-            work->shadow = NewHumanShadow(control, object, indices);
+            work->shadow = NewShadow(control, object, indices);
         }
 
         if (timer == 64)
@@ -216,7 +221,7 @@ void Otacom_800CB838(Work *work, int timer)
     switch (work->mode)
     {
     case 0:
-        GM_VoxTick();
+        s03b_boxall_800C9404();
         if (timer == 0)
         {
             GM_ConfigControlAttribute(control, 1);
@@ -225,7 +230,7 @@ void Otacom_800CB838(Work *work, int timer)
             indices.vy = 6;
             indices.vz = 12;
             indices.pad = 15;
-            work->shadow = NewHumanShadow(control, object, indices);
+            work->shadow = NewShadow(control, object, indices);
 
             GCL_ExecProc(work->procs[1], NULL);
 
@@ -234,13 +239,13 @@ void Otacom_800CB838(Work *work, int timer)
                 GM_ConfigObjectAction(object, 1, 0, 0);
             }
 
-            GM_VoxQueue(work->field_810[1]);
+            s03b_boxall_800C93AC(work->field_810[1]);
             NewJohnny2();
         }
 
         GM_GameStatus |= STATE_PADRELEASE | STATE_RADIO_OFF;
 
-        if (GM_VoxEnd())
+        if (s03b_boxall_800C95EC())
         {
             GM_GameStatus &= ~STATE_PADRELEASE;
 
@@ -255,12 +260,12 @@ void Otacom_800CB838(Work *work, int timer)
         break;
 
     case 1:
-        GM_VoxTick();
+        s03b_boxall_800C9404();
 
         if (timer == 32)
         {
             GCL_ExecProc(work->procs[2], NULL);
-            GM_VoxQueue(work->field_810[2]);
+            s03b_boxall_800C93AC(work->field_810[2]);
         }
 
         if (timer == 96)
@@ -531,7 +536,7 @@ void *NewPrisonOtacon(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work == NULL)
     {
         return NULL;

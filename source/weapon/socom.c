@@ -1,17 +1,24 @@
 #include "weapon.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
 #include "anime/animconv/anime.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "okajima/bullet.h"
+#include "sound/g_sound.h"
 #include "strcode.h"
 
+extern GM_CameraSystemWork GM_Camera;
+
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL      GV_ACTOR_AFTER
 
 #define SOCOM_MODEL     GV_StrCode("socom")     /* no suppressor */
 #define SOCOM_MODEL2    GV_StrCode("socom2")    /* w/ suppressor */
@@ -116,7 +123,7 @@ static void socom_act_helper_8006528C(Work *work)
         primsOrig = 10240;
     }
 
-    if (GM_FirstPerson && GM_Camera.first_person)
+    if (GM_UnkFlagBE && GM_Camera.first_person)
     {
         primsOrig += 515;
     }
@@ -241,7 +248,7 @@ static void Act( Work *work )
 
     flags = *work->flags;
 
-    if ( !GM_FirstPerson )
+    if ( !GM_UnkFlagBE )
     {
         word_800AB824 = -215;
 
@@ -385,9 +392,9 @@ static int GetResources( Work *actor, OBJECT *root_obj, int unit )
         GM_InitObjectNoRots(obj, SOCOM_MODEL2, BODY_FLAG, 0);
         actor->supressor = 1;
         GM_SilencerFlag = 0;
-        if ( GM_Item == IT_Suppressor )
+        if ( GM_CurrentItemId == IT_Suppressor )
         {
-            GM_Item = IT_None;
+            GM_CurrentItemId = IT_None;
         }
     }
     if ( obj->objs )
@@ -431,7 +438,7 @@ void *NewSOCOM( CONTROL *root_ctrl, OBJECT *root_obj, int unit, u_long *flags, i
     int mag_size;
     int ammo;
 
-    work = GV_NewActor( GV_ACTOR_AFTER, sizeof( Work ) );
+    work = GV_NewActor( EXEC_LEVEL, sizeof( Work ) );
     if ( work )
     {
         GV_SetNamedActor( &work->actor, Act, Die, "socom.c" );

@@ -10,17 +10,16 @@
  * included
  */
 
+#include "demo.h"
+
 #include <stdio.h>
 #include <libsn.h>
 
-#include "mgstype.h"
-#include "libgv.h"
-#include "libdg.h"
-#include "libfs.h"
-#include "libgcl.h"
-
-#include "demo.h"
-#include "demo_.h"
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libfs/libfs.h"
+#include "libgcl/libgcl.h"
 
 extern int demodebug_finish_proc;
 
@@ -37,57 +36,56 @@ static void DieFile(LPMGSDEMOACT lpAct);
  * publics
  */
 
-/******************************************************************************
- */
-int DM_ThreadStream(
-    DWORD dwStyle,
-    int   unused)
+int DM_ThreadStream(int flag, int unused)
 {
     LPMGSDEMOACT lpAct;
 
-    if((lpAct = GV_NewActor(GV_ACTOR_MANAGER, sizeof(MGSDEMOACT))) == NULL)
+    lpAct = GV_NewActor(GV_ACTOR_MANAGER, sizeof(MGSDEMOACT));
+    if (!lpAct)
+    {
         return 0;
+    }
 
-    lpAct->dwStyle = dwStyle;
-    lpAct->nTime = -1;
+    lpAct->flag = flag;
+    lpAct->frame = -1;
 
     GV_SetNamedActor(&lpAct->actor, &ActStream, &DieStream, "demothrd.c");
 
-    lpAct->nMap = GM_CurrentMap;
+    lpAct->map = GM_CurrentMap;
     FS_StreamOpen();
     return 1;
 }
 
-/******************************************************************************
- */
-int DM_ThreadFile(
-    DWORD dwStyle,
-    char* lpstrFileName)
+int DM_ThreadFile(int flag, char *filename)
 {
     LPMGSDEMOACT lpAct;
     int         fd;
     char       *buffer;
     int         fsize, length;
 
-    if((lpAct = GV_NewActor(GV_ACTOR_MANAGER, sizeof(MGSDEMOACT))) == NULL)
-        return 0;
+    lpAct = GV_NewActor(GV_ACTOR_MANAGER, sizeof(MGSDEMOACT));
 
-    lpAct->dwStyle = dwStyle;
-    lpAct->nTime = -1;
+    if ( !lpAct )
+    {
+        return 0;
+    }
+
+    lpAct->flag = flag;
+    lpAct->frame = -1;
 
     GV_SetNamedActor(&lpAct->actor, &ActFile, &DieFile, "demothrd.c");
-    lpAct->nMap = GM_CurrentMap;
 
+    lpAct->map = GM_CurrentMap;
     FS_EnableMemfile(0, 0);
-    lpAct->lpExtMemory = (void*)0x80200000;
+    lpAct->stream = (void *)0x80200000;
 
-    MakeFullPath(lpstrFileName, lpAct->szPath);
-    printf("Demo file = \"%s\"\n", lpAct->szPath);
+    MakeFullPath(filename, (char *)&lpAct->chain.used);
+    printf("Demo file = \"%s\"\n", (char *)&lpAct->chain.used);
 
-    fd = PCopen(lpAct->szPath, 0, 0);
-    if(fd < 0)
+    fd = PCopen((char *)&lpAct->chain.used, 0, 0);
+    if ( fd < 0 )
     {
-        printf("\"%s\" not found\n", lpAct->szPath);
+        printf("\"%s\" not found\n", (char *)&lpAct->chain.used);
         GV_DestroyActor(&lpAct->actor);
         return 0;
     }
@@ -95,16 +93,16 @@ int DM_ThreadFile(
     fsize = PClseek(fd, 0, 2);
     PClseek(fd, 0, 0);
 
-    buffer = (char*)lpAct->lpExtMemory;
+    buffer = (char *)lpAct->stream;
 
-    while(fsize > 0)
+    while ( fsize > 0 )
     {
         length = (fsize <= 0x8000) ? fsize : 0x8000;
         length = PCread(fd, buffer, length);
 
         fsize -= length;
 
-        if(length < 0)
+        if ( length < 0 )
         {
             PCclose(fd);
             GV_DestroyActor(&lpAct->actor);
@@ -122,149 +120,166 @@ int DM_ThreadFile(
  * statics
  */
 
-/******************************************************************************
- */
-static void ActStream(
-    LPMGSDEMOACT lpAct)
+static void ActStream(LPMGSDEMOACT lpAct)
 {
     int      ticks;
     char    *data;
-    BOOL     bStatus;
-    BOOL     bTemp;
-    LPMGSDEMO lpDemo;
+    int      status;
+    int      temp;
+    DMO_DEF *def;
 
     ticks = FS_StreamGetTick();
 
-    if(lpAct->nTime == -1)
+    if (lpAct->frame == -1)
     {
-        if((data = FS_StreamGetData(5)) != NULL)
+        data = FS_StreamGetData(5);
+
+        if (data)
         {
-            lpDemo = (MGSDEMO *)(data - 4);
-            bStatus = CreateDemo(lpAct, lpDemo);
+            def = (DMO_DEF *)(data - 4);
+            status = CreateDemo(lpAct, def);
 
             FS_StreamClear(data);
 
-            if(bStatus == FALSE)
+            if (status == 0)
             {
                 GV_DestroyActor(&lpAct->actor);
             }
 
-            lpAct->nTime = 0;
+            lpAct->frame = 0;
         }
 
         return;
     }
 
-    if(lpAct->nVSync == 0)
-        lpAct->nVSync = ticks - 2;
-
-    lpAct->nTime = (ticks - lpAct->nVSync) / 2;
-    bStatus = FALSE;
-    bTemp = FALSE;
-
-    if(lpAct->nTime <= lpAct->lpDemo->nFrameCount)
+    if (lpAct->start_time == 0)
     {
-        while(1)
+        lpAct->start_time = ticks - 2;
+    }
+
+    lpAct->frame = (ticks - lpAct->start_time) / 2;
+    status = 0;
+    temp = 0;
+
+    if (lpAct->frame <= lpAct->header->n_frames)
+    {
+        while (1)
         {
-            if((data = FS_StreamGetData(5)) == NULL)
+            data = FS_StreamGetData(5);
+
+            if (!data)
             {
-                if(FS_StreamGetEndFlag() == 1)
+                if (FS_StreamGetEndFlag() == 1)
+                {
                     GV_DestroyActor(&lpAct->actor);
+                }
 
                 return;
             }
 
-            lpDemo = (LPMGSDEMO)(data - 4);
-            if(lpDemo->nTime >= lpAct->nTime)
+            def = (DMO_DEF *)(data - 4);
+            if (def->frame >= lpAct->frame)
+            {
                 break;
+            }
 
             FS_StreamClear(data);
         }
 
-        bStatus = FrameRunDemo(lpAct, (LPMGSDEMOFRAME)lpDemo);
+        status = FrameRunDemo(lpAct, (DMO_DAT *)def);
 
-        if(bStatus == FALSE)
+        if (status == 0)
+        {
             FS_StreamStop();
+        }
         else
+        {
             FS_StreamClear(data);
+        }
     }
 
-    if (bStatus == bTemp)
+    if (status == temp)
+    {
         GV_DestroyActor(&lpAct->actor);
+    }
 }
 
-/******************************************************************************
- */
-static void DieStream(
-    LPMGSDEMOACT lpAct)
+static void DieStream(LPMGSDEMOACT lpAct)
 {
     DestroyDemo(lpAct);
     FS_StreamClose();
     DG_UnDrawFrameCount = 0x7fff0000;
 }
 
-/******************************************************************************
- */
-static void ActFile(
-    LPMGSDEMOACT lpAct)
+static void ActFile(LPMGSDEMOACT lpAct)
 {
-    int nVSync;
-    int nTime;
-    BOOL bNext;
+    int time;
+    int new_time;
+    int success;
 
-    nVSync = VSync(-1);
+    time = VSync(-1);
 
-    if(lpAct->nTime == -1)
+    if (lpAct->frame == -1)
     {
-        if(CreateDemo(lpAct, (MGSDEMO *)lpAct->lpExtMemory) == 0)
+        if (!CreateDemo(lpAct, (DMO_DEF *)lpAct->stream))
         {
             printf("Error:Initialize demo\n");
             GV_DestroyActor(&lpAct->actor);
         }
 
-        lpAct->nTime = 0;
+        lpAct->frame = 0;
         return;
     }
 
-    if(lpAct->nVSync == 0)
+    if (lpAct->start_time == 0)
     {
-        lpAct->nVSync = nVSync - 2;
+        lpAct->start_time = time - 2;
         printf("PlayDemoSound\n");
     }
 
-    if(lpAct->dwStyle & DMT_WRITEFILEAVI)
-        nTime = lpAct->nTime + 1;
-    else
-        nTime = (nVSync - lpAct->nVSync) / 2;
-
-    lpAct->nTime = nTime;
-
-    if(lpAct->lpDemo->nFrameCount < lpAct->nTime)
-        bNext = FALSE;
+    if (lpAct->flag & 4)
+    {
+        new_time = lpAct->frame + 1;
+    }
     else
     {
-        while(lpAct->nTime != lpAct->lpExtMemory->nTime)
-        {
-            lpAct->lpExtMemory = (MGSDEMO *)((char *)lpAct->lpExtMemory + lpAct->lpExtMemory->nSize);
-        }
-        bNext = FrameRunDemo(lpAct, (MGSDEMOFRAME *)lpAct->lpExtMemory);
+        new_time = (time - lpAct->start_time) / 2;
     }
 
-    if(GV_PadData[1].status & PAD_CROSS)
-        bNext = FALSE;
+    lpAct->frame = new_time;
 
-    if(bNext == FALSE)
+    if (lpAct->header->n_frames < lpAct->frame)
+    {
+        success = 0;
+    }
+    else
+    {
+        while (lpAct->frame != lpAct->stream->frame)
+        {
+            lpAct->stream = (DMO_DEF *)((char *)lpAct->stream + lpAct->stream->tag);
+        }
+
+        success = FrameRunDemo(lpAct, (DMO_DAT *)lpAct->stream);
+    }
+
+    if (GV_PadData[1].status & PAD_CROSS)
+    {
+        success = 0;
+    }
+
+    if (success == 0)
+    {
         GV_DestroyActor(&lpAct->actor);
+    }
 }
 
-/******************************************************************************
- */
-static void DieFile(
-    LPMGSDEMOACT lpAct)
+static void DieFile(LPMGSDEMOACT lpAct)
 {
     DestroyDemo(lpAct);
     FS_EnableMemfile(1, 1);
 
-    if(demodebug_finish_proc != -1)
+    if (demodebug_finish_proc != -1)
+    {
         GCL_ExecProc(demodebug_finish_proc, NULL);
+    }
 }

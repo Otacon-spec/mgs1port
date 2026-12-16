@@ -1,19 +1,17 @@
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
 #include <libcd.h>
 
-#include "mts.h"
-#include "taskid.h"
-#include "mgstype.h"
+#include "common.h"
+#include "mts/mts.h"
+#include "mts/taskid.h"
 #include "libfs.h"
 
-#define CDBIOS_STACK_SIZE 1024
+extern CDBIOS_TASK cd_bios_task_800B4E58;
 
-static CDBIOS_TASK  SECTION(".bss") cdbios_task;
-char                SECTION(".bss") gap_800B4E7C[ 12 ]; // TODO
-static char         SECTION(".bss") cdbios_stack[ CDBIOS_STACK_SIZE ];
+#define CDBIOS_STACK_SIZE 1024
+extern char cd_bios_stack_800B4E88[CDBIOS_STACK_SIZE];
 
 STATIC int cdbios_next_state = CDBIOS_STATE_INVALID;
 STATIC int cdbios_start_flag = 0;
@@ -72,9 +70,9 @@ static void CDBIOS_Stop(void)
 
 static void CDBIOS_Error(void)
 {
-    if (cdbios_task.ticks == 0)
+    if (cd_bios_task_800B4E58.ticks == 0)
     {
-        cdbios_task.ticks = mts_get_tick_count();
+        cd_bios_task_800B4E58.ticks = mts_get_tick_count();
     }
 
     cdbios_next_state = CDBIOS_STATE_ERROR;
@@ -104,7 +102,7 @@ static void CDBIOS_ReadyCallback(u_char status, u_char *result)
 
     if (status == 1)
     {
-        task = &cdbios_task;
+        task = &cd_bios_task_800B4E58;
 
         CdGetSector(loc, 3);
 
@@ -138,7 +136,7 @@ static void CDBIOS_ReadyCallback(u_char status, u_char *result)
 
             if (task->callback)
             {
-                callback_status = task->callback(&cdbios_task);
+                callback_status = task->callback(&cd_bios_task_800B4E58);
 
                 if (callback_status == 0)
                 {
@@ -186,7 +184,7 @@ static void CDBIOS_Main(void)
 
     mts_set_vsync_task();
 
-    task = &cdbios_task;
+    task = &cd_bios_task_800B4E58;
 
     last_ticks = 0;
     last_sector = 0;
@@ -328,28 +326,28 @@ static void CDBIOS_Main(void)
 
 void CDBIOS_TaskStart(void)
 {
-    cdbios_task.state = CDBIOS_STATE_IDLE;
+    cd_bios_task_800B4E58.state = CDBIOS_STATE_IDLE;
 
     cdbios_next_state = CDBIOS_STATE_INVALID;
     cdbios_stop_flag = 0;
 
-    mts_start_task(MTSID_CDBIOS, CDBIOS_Main, STACK_BOTTOM(cdbios_stack), CDBIOS_STACK_SIZE);
+    mts_start_task(MTSID_CDBIOS, CDBIOS_Main, STACK_BOTTOM(cd_bios_stack_800B4E88), CDBIOS_STACK_SIZE);
 }
 
 void CDBIOS_ReadRequest(void *buffer, unsigned int sector, unsigned int size, void *callback)
 {
-    cdbios_task.buffer = buffer;
+    cd_bios_task_800B4E58.buffer = buffer;
 
     if (size == 0)
     {
         size = 0x7fff0000;
     }
 
-    cdbios_task.remaining = (size + 3) >> 2;
-    cdbios_task.size = (size + 3) >> 2;
-    cdbios_task.sector = sector;
-    cdbios_task.callback = callback;
-    cdbios_task.sectors_delivered = 0;
+    cd_bios_task_800B4E58.remaining = (size + 3) >> 2;
+    cd_bios_task_800B4E58.size = (size + 3) >> 2;
+    cd_bios_task_800B4E58.sector = sector;
+    cd_bios_task_800B4E58.callback = callback;
+    cd_bios_task_800B4E58.sectors_delivered = 0;
 
     cdbios_stop_flag = 0;
     cdbios_start_flag = 1;
@@ -357,12 +355,12 @@ void CDBIOS_ReadRequest(void *buffer, unsigned int sector, unsigned int size, vo
 
 int CDBIOS_ReadSync(void)
 {
-    return cdbios_task.remaining * 4;
+    return cd_bios_task_800B4E58.remaining * 4;
 }
 
 void CDBIOS_ForceStop(void)
 {
-    if (cdbios_task.state != CDBIOS_STATE_IDLE)
+    if (cd_bios_task_800B4E58.state != CDBIOS_STATE_IDLE)
     {
         cdbios_stop_flag = 1;
     }
@@ -370,5 +368,5 @@ void CDBIOS_ForceStop(void)
 
 int CDBIOS_TaskState(void)
 {
-    return cdbios_task.state;
+    return cd_bios_task_800B4E58.state;
 }

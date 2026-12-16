@@ -1,13 +1,11 @@
+#include "game/homing.h"
+#define DG_COPY_VEC(a,b) ((a)->vx=(b)->vx,(a)->vy=(b)->vy,(a)->vz=(b)->vz)
+#include "linkvar.h"
 #include "psyco.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
 #include "anime/animconv/anime.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 #include "okajima/spark.h"
 
 /*---------------------------------------------------------------------------*/
@@ -93,10 +91,10 @@ static int GetRaise( DG_MDL *mdl )
     int raise;
 
     raise = 0;
-    if ( mdl->flag & 0x300 )
+    if ( mdl->flags & 0x300 )
     {
-        raise = ( 4 - ( ( mdl->flag >> 12 ) & 3 ) ) * 250;
-        if ( !( mdl->flag & 0x100 ) ) raise *= -1;
+        raise = ( 4 - ( ( (unsigned int)mdl->flags >> 12 ) & 3 ) ) * 250;
+        if ( !( mdl->flags & 0x100 ) ) raise *= -1;
     }
     return raise;
 }
@@ -119,9 +117,9 @@ static int s07b_800D2E14( Work *work )
     }
 
     def = objs->def = GV_GetCache( GV_CacheID( GV_StrCode( "07b_o11" ), 'k' ) );
-    model = def->models;
+    model = def->model;
     obj = objs->objs;
-    for ( i = def->n_x_models; i > 0; i-- )
+    for ( i = def->n_models; i > 0; i-- )
     {
         obj->model = model;
     
@@ -372,7 +370,7 @@ static void Die( Work *work )
 
     if ( work->flag & 0x4 )
     {
-        if ( work->hom != NULL ) GM_ResetHomingTarget( work->hom );
+        if ( work->hom != NULL ) GM_FreeHomingTarget( work->hom );
     }
 
     GM_FreeControl( &work->control );
@@ -450,7 +448,7 @@ static int InitTarget( Work *work )
 
     if ( work->flag & 0x4 )
     {
-        work->hom = GM_SetHomingTarget( &work->body.objs->world, &work->control );
+        work->hom = GM_AllocHomingTarget( &work->body.objs->world, &work->control );
         work->hom->flag = 0;
     }
     else
@@ -469,7 +467,7 @@ static int InitTarget( Work *work )
 
     if ( GCL_GetOption( 'x' ) )
     {
-        level = GM_GameLevel;
+        level = GM_DifficultyFlag;
         if ( level < 0 ) level = 0;
 
         for ( i = 0; i < level; i++ )

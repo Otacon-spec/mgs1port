@@ -4,17 +4,21 @@
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
+#include "common.h"
 
-typedef struct ITEM_INFO {
+typedef struct Item_Info
+{
     const char *message;
     short       type;
     short       id;
     short       num;
     short       time;
-} ITEM_INFO;
+} Item_Info;
+
+typedef Item_Info ITEM_INFO; // upstream name
 
 void *NewItem(int name, int where, int argc, char **argv);
-void *NewItemPut(SVECTOR *pos, SVECTOR *step, ITEM_INFO *info);
+void *NewItemPut(SVECTOR *pos, SVECTOR *step, Item_Info *info);
 
 void disable_equipment(void);
 void enable_equipment(void);

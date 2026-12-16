@@ -3,7 +3,8 @@
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "libgv.h"
+#include "common.h"
+#include "libgv/libgv.h"
 
 /*** data *******************************************************/
 
@@ -486,7 +487,7 @@ STATIC void MakePrimsFreePacks( DG_PRIM *prim )
     packs = (POLY_FT4 *)prim->packs[GV_Clock];
 
     _RotTransPers(prim->pos, prim->n_prims);
-    prim->callback(prim, packs, prim_count);
+    prim->handler(prim, packs, prim_count);
 }
 
 //todo: this is dumb, must be something else
@@ -520,7 +521,7 @@ void DG_PrimChanl( DG_CHANL *chanl, int idx )
         return;
     }
 
-    DG_Clip( clip_rect, chanl->screen );
+    DG_Clip( clip_rect, chanl->clip_distance );
 
     group_id = DG_CurrentGroupID;
     eye = &chanl->eye_inv;

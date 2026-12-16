@@ -1,13 +1,13 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "kiken.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "enemy/enemy.h"
 #include "strcode.h"
-#include "enemy.h"
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_PREV
 
 typedef struct _Work
 {
@@ -71,7 +71,7 @@ void *NewKikenKun(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "kiken.c");

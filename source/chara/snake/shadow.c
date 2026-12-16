@@ -1,13 +1,17 @@
 #include "shadow.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL      GV_ACTOR_USER
 
 #define SHADOW_FLAG     ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_SHADE \
                         | DG_FLAG_GBOUND  | DG_FLAG_ONEPIECE | DG_FLAG_AMBIENT )
@@ -15,13 +19,13 @@
 typedef struct _Work
 {
     GV_ACT         actor;
-    CONTROL       *root_ctrl;
-    OBJECT        *root_obj;
+    CONTROL       *control;
+    OBJECT        *parent;
     OBJECT_NO_ROTS object;
     MATRIX         light[2];
     int            color;       // Unused
     int            enabled;
-    SVECTOR        units;
+    SVECTOR        indices;
 } Work;
 
 typedef struct _SCRPAD_DATA
@@ -57,31 +61,31 @@ static void RotateShadow(Work *work)
     SCRPAD_DATA *pScratch = (SCRPAD_DATA *)getScratchAddr(0);
 
     SVECTOR *iter1 = pScratch->iter;
-    short *iter2 = (short *)&work->units;
+    short *iter2 = (short *)&work->indices;
 
     int i;
 
     for (i = 4; i > 0; i--, iter1++, iter2++)
     {
-        pMatrix = &work->root_obj->objs->objs[*iter2].world;
+        pMatrix = &work->parent->objs->objs[*iter2].world;
         iter1->vx = pMatrix->t[0];
 
-        pMatrix = &work->root_obj->objs->objs[*iter2].world;
+        pMatrix = &work->parent->objs->objs[*iter2].world;
         iter1->vy = pMatrix->t[1];
 
-        pMatrix = &work->root_obj->objs->objs[*iter2].world;
+        pMatrix = &work->parent->objs->objs[*iter2].world;
         iter1->vz = pMatrix->t[2];
     }
 
-    pScratch->mtx = work->root_obj->objs->world;
+    pScratch->mtx = work->parent->objs->world;
 
-    pScratch->mtx.t[0] = work->root_obj->objs[0].objs[0].world.t[0];
+    pScratch->mtx.t[0] = work->parent->objs[0].objs[0].world.t[0];
     lVar9 = pScratch->mtx.t[0];
 
-    pScratch->mtx.t[1] = work->root_obj->objs[0].objs[0].world.t[1];
+    pScratch->mtx.t[1] = work->parent->objs[0].objs[0].world.t[1];
     lVar5 = pScratch->mtx.t[1];
 
-    pScratch->mtx.t[2] = work->root_obj->objs[0].objs[0].world.t[2];
+    pScratch->mtx.t[2] = work->parent->objs[0].objs[0].world.t[2];
     lVar4 = pScratch->mtx.t[2];
 
     DG_TransposeMatrix(&pScratch->mtx, &pScratch->mtx);
@@ -149,12 +153,12 @@ static void MoveShadow(Work *work)
 {
     DG_OBJS *objs = work->object.objs;
 
-    RotMatrixY(work->root_ctrl->rot.vy, &objs->world);
-    objs->world.t[0] = work->root_obj->objs->world.t[0];
-    objs->world.t[2] = work->root_obj->objs->world.t[2];
-    objs->world.t[1] = work->root_ctrl->levels[0];
+    RotMatrixY(work->control->rot.vy, &objs->world);
+    objs->world.t[0] = work->parent->objs->world.t[0];
+    objs->world.t[2] = work->parent->objs->world.t[2];
+    objs->world.t[1] = work->control->levels[0];
 
-    if ((work->root_ctrl->mov.vy - work->root_ctrl->levels[0]) < 450)
+    if ((work->control->mov.vy - work->control->levels[0]) < 450)
     {
         objs->objs[0].raise = -500;
     }
@@ -166,7 +170,7 @@ static void MoveShadow(Work *work)
 
 static void Act(Work *work)
 {
-    if ((work->root_obj->objs->flag & DG_FLAG_INVISIBLE) || !work->enabled)
+    if ((work->parent->objs->flag & DG_FLAG_INVISIBLE) || !work->enabled)
     {
         DG_InvisibleObjs(work->object.objs);
     }
@@ -175,7 +179,7 @@ static void Act(Work *work)
         DG_VisibleObjs(work->object.objs);
         RotateShadow(work);
         MoveShadow(work);
-        DG_GroupObjs(work->object.objs, work->root_obj->map_name);
+        DG_GroupObjs(work->object.objs, work->parent->map_name);
     }
 }
 
@@ -184,12 +188,12 @@ static void Die(Work *work)
     GM_FreeObject((OBJECT *)&work->object);
 }
 
-static int GetResources(Work *work, CONTROL *root_ctrl, OBJECT *root_obj, SVECTOR units)
+static int GetResources(Work *work, CONTROL *control, OBJECT *parent, SVECTOR indices)
 {
     GM_InitObjectNoRots(&work->object, GV_StrCode("kage"), SHADOW_FLAG, 0);
     GM_ConfigObjectLight((OBJECT *)&work->object, work->light);
 
-    DG_GroupObjs(work->object.objs, root_obj->map_name);
+    DG_GroupObjs(work->object.objs, parent->map_name);
 
     work->light[0].m[1][1] = -0x1000;
     work->light[1].m[0][1] = 0x480;
@@ -199,13 +203,13 @@ static int GetResources(Work *work, CONTROL *root_ctrl, OBJECT *root_obj, SVECTO
     work->light[0].t[1] = 0;
     work->light[0].t[2] = 0;
 
-    work->object.objs->objs->model->flag |= DG_MODEL_TRANS;
-    work->object.objs->objs->model->texids[0] = GV_StrCode("shadow");
+    work->object.objs->objs->model->flags |= DG_MODEL_TRANS;
+    work->object.objs->objs->model->materials[0] = GV_StrCode("shadow");
 
-    work->root_ctrl = root_ctrl;
-    work->root_obj = root_obj;
-    work->units = units;
-    work->color = MAKE_RGBA(72, 72, 72, GPU_CODE_POLY_FT4);
+    work->control = control;
+    work->parent = parent;
+    work->indices = indices;
+    work->color = MAKE_RGBA(72,72,72, GPU_CODE_POLY_FT4);
     work->enabled = TRUE;
 
     return 0;
@@ -213,15 +217,15 @@ static int GetResources(Work *work, CONTROL *root_ctrl, OBJECT *root_obj, SVECTO
 
 /*---------------------------------------------------------------------------*/
 
-void *NewHumanShadow(CONTROL *root_ctrl, OBJECT *root_obj, SVECTOR units)
+void *NewShadow(CONTROL *control, OBJECT *parent, SVECTOR indices)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "shadow.c");
-        if (GetResources(work, root_ctrl, root_obj, units) >= 0)
+        if (GetResources(work, control, parent, indices) >= 0)
         {
             return (void *)work;
         }
@@ -230,11 +234,11 @@ void *NewHumanShadow(CONTROL *root_ctrl, OBJECT *root_obj, SVECTOR units)
     return NULL;
 }
 
-void *NewHumanShadow2(CONTROL *root_ctrl, OBJECT *root_obj, SVECTOR units, int **enabled)
+void *NewShadow2(CONTROL *control, OBJECT *parent, SVECTOR indices, int **enabled)
 {
     Work *work;
 
-    work = (Work *)NewHumanShadow(root_ctrl, root_obj, units);
+    work = (Work *)NewShadow(control, parent, indices);
     if (work != NULL && enabled != NULL)
     {
         *enabled = &work->enabled;

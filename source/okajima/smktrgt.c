@@ -1,9 +1,9 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "smktrgt.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 
 typedef struct _Work
 {
@@ -27,6 +27,8 @@ SVECTOR s13a_800C36FC = {200, 200, 200, 0};
 SVECTOR s13a_800C3704 = {300, 300, 300, 0};
 
 void AN_Unknown_800DC5B4(SVECTOR *pos, SVECTOR *speed, int script);
+
+#define EXEC_LEVEL GV_ACTOR_PREV
 
 int s13a_smktrgt_800DBBC0(Work *work)
 {
@@ -310,7 +312,7 @@ void *NewSmokeTarget(int name, int map)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, SmktrgtAct_800DC19C, SmktrgtDie_800DC408, "smktrgt.c");

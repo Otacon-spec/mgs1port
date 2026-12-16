@@ -3,8 +3,9 @@
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
-#include "thing.h"
+#include "game/game.h"
+#include "takabe/pfall.h"       // for NewPaperFall
+#include "takabe/thing.h"       // for THING_Gcl_GetSVector
 
 // clang-format off
 
@@ -64,7 +65,6 @@ static void Act( Work *work )
             if (work->count == 0)
             {
                 MATRIX world;
-                extern void *NewPaperFall(MATRIX *world);
 
                 GM_SeSet(&work->set, SE_PAPER);
 
@@ -120,11 +120,13 @@ static int GetResources(Work *work, int name, int where)
 
 /*----------------------------------------------------------------*/
 
+#define EXEC_LEVEL GV_ACTOR_USER
+
 void *NewPaper(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(work, Act, Die, "paper.c");

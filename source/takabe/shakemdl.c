@@ -1,14 +1,15 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "shakemdl.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
 #include "takabe/thing.h"
 #include "strcode.h"
 
 /*----------------------------------------------------------------*/
+
+#define EXEC_LEVEL  GV_ACTOR_USER
 
 #define ROT_GROUP   16
 
@@ -150,13 +151,13 @@ static int GetResources( Work *work, int model )
 
 /*----------------------------------------------------------------*/
 
-void *NewShakeModelSet( int name, int where, int argc, char **argv )
+void *NewShakeModelGCL( int name, int where, int argc, char **argv )
 {
     Work   *work;
     int     model;
     int     scale;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "shakemdl.c");
@@ -184,7 +185,7 @@ void *NewShakeModel( int model, int axis, int scale )
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "shakemdl.c");
@@ -218,10 +219,10 @@ static int AllocVertsMemory( Work *work )
     SVECTOR *src;
 
     def = work->def;
-    mdl = def->models;
+    mdl = def->model;
     n_verts = 0;
 
-    for (n_models = def->n_x_models; n_models > 0; mdl++, n_models--)
+    for (n_models = def->n_models; n_models > 0; mdl++, n_models--)
     {
         n_verts += mdl->n_verts;
     }
@@ -234,11 +235,11 @@ static int AllocVertsMemory( Work *work )
         return -1;
     }
 
-    mdl = def->models;
+    mdl = def->model;
 
-    for (n_models = def->n_x_models; n_models > 0; mdl++, n_models--)
+    for (n_models = def->n_models; n_models > 0; mdl++, n_models--)
     {
-        src = (SVECTOR *)((short *)mdl->verts + work->move_axis);
+        src = (SVECTOR *)((short *)mdl->vertices + work->move_axis);
 
         for (n_verts = mdl->n_verts; n_verts > 0; n_verts--)
         {
@@ -260,14 +261,14 @@ static int MoveVerts( Work *work, short *scrpad )
     int      n_verts;
     int      ret;
 
-    mdl = work->def->models;
+    mdl = work->def->model;
     src = work->points;
     index = 0;
     ret = 0;
 
-    for (n_models = work->def->n_x_models; n_models > 0; n_models--, mdl++)
+    for (n_models = work->def->n_models; n_models > 0; n_models--, mdl++)
     {
-        vertex = (SVECTOR *)((short *)mdl->verts + work->move_axis);
+        vertex = (SVECTOR *)((short *)mdl->vertices + work->move_axis);
 
         for (n_verts = mdl->n_verts; n_verts > 0; n_verts--)
         {
@@ -288,12 +289,12 @@ static int RestoreVerts( Work *work )
     SVECTOR *vertex;
     int      n_verts;
 
-    mdl = work->def->models;
+    mdl = work->def->model;
     src = work->points;
 
-    for (n_models = work->def->n_x_models; n_models > 0; n_models--, mdl++)
+    for (n_models = work->def->n_models; n_models > 0; n_models--, mdl++)
     {
-        vertex = (SVECTOR *)((short *)mdl->verts + work->move_axis);
+        vertex = (SVECTOR *)((short *)mdl->vertices + work->move_axis);
 
         for (n_verts = mdl->n_verts; n_verts > 0; n_verts--)
         {

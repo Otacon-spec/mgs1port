@@ -1,12 +1,12 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "flr_spa.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 
 #include "okajima/plasma_h.h"   // for NewPlasmaH
-#include "takabe/spark2.h"      // for NewSpark2
+#include "takabe/spark2.h"      // for NewSpark2_800CA714
 
 typedef struct _Work
 {
@@ -21,6 +21,8 @@ typedef struct _Work
     int     timer;
     int     reload;
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_PREV
 
 int FlrSpaGetSvecs_800D09A4(char *opt, SVECTOR *out)
 {
@@ -153,7 +155,7 @@ void FlrSpaMain_800D0A90(Work *work)
             world.t[1] = work->pos1.vy;
             world.t[2] = LERP(work->pos1.vz, work->pos2.vz, GV_RandU(4096));
 
-            NewSpark2(&world);
+            NewSpark2_800CA714(&world);
         }
     }
 }
@@ -236,7 +238,7 @@ void *NewFloorSpark(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, FlrSpaAct_800D0E24, FlrSpaDie_800D0EC0, "flr_spa.c");

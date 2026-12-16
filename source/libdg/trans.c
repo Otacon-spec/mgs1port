@@ -1,15 +1,8 @@
 #include "libdg.h"
-
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
+#include "common.h"
 #include "inline_n.h"
-#include <gtemac.h>
-
 #include "inline_x.h"
-#include "libgv.h"      // for GV_Clock
+#include "libgv/libgv.h" // for GV_Clock
 
 typedef struct _SCRATCH
 {
@@ -218,7 +211,7 @@ static inline void DG_BoundCheck( DVECTOR *vert )
     *((char *)(vert + 128) + 3) = clip;
 }
 
-static inline void DG_TransVerticesBound( PVECTOR *verts, int n_verts )
+static inline void DG_TransVerticesBound( DG_PVECTOR *verts, int n_verts )
 {
     SCRATCH     *scratch;
     DVECTOR     *xy;
@@ -290,7 +283,7 @@ static inline void DG_TransVerticesBound( PVECTOR *verts, int n_verts )
     DG_BoundCheck( xy - 1 );
 }
 
-static inline void DG_TransVertices( PVECTOR *verts, int n_verts )
+static inline void DG_TransVertices( DG_PVECTOR *verts, int n_verts )
 {
     SCRATCH *scratch;
     DVECTOR *xy;
@@ -360,14 +353,14 @@ STATIC void DG_TransObj( DG_OBJ *obj, int idx )
 {
     POLY_GT4   *packs;
     DG_MDL     *model;
-    PVECTOR    *vertices;
+    DG_PVECTOR *vertices;
 
     packs = obj->packs[idx];
 
     while ( obj )
     {
         model = obj->model;
-        vertices = (PVECTOR *)model->verts;
+        vertices = (DG_PVECTOR *)model->vertices;
 
         if ( SPAD->flags & 0x1 )
         {
@@ -378,7 +371,7 @@ STATIC void DG_TransObj( DG_OBJ *obj, int idx )
             DG_TransVertices( vertices, model->n_verts );
         }
 
-        SPAD->bothface = model->flag & DG_MODEL_BOTHFACE;
+        SPAD->bothface = model->flags & DG_MODEL_BOTHFACE;
 
         packs = DG_WriteObjVertices( ( unsigned int * ) model->vindices, packs, obj->n_packs );
         obj = obj->extend;
@@ -399,7 +392,7 @@ void DG_TransChanl( DG_CHANL *chanl, int idx )
 
     work = (SCRATCH *)getScratchAddr(0);
 
-    DG_Clip(&chanl->clip_rect, chanl->screen);
+    DG_Clip(&chanl->clip_rect, chanl->clip_distance);
 
     queue = (DG_OBJS **)chanl->queue;
     for (n_objects = chanl->objs_index; n_objects > 0; n_objects--)
@@ -426,7 +419,7 @@ void DG_TransChanl( DG_CHANL *chanl, int idx )
 
 
             work->parent_packs = parent->packs[GV_Clock];
-            work->vertices = model->verts;
+            work->vertices = model->vertices;
 
             gte_SetRotMatrix(&obj->screen);
             gte_SetTransMatrix(&obj->screen);

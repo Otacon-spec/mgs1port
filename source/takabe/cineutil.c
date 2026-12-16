@@ -1,10 +1,6 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
+#include <stddef.h>
 
-#include "mgstype.h"
+#include "common.h"
 #include "takabe/cinema.h"      // for NewCinemaScreen, NewCinemaScreenClose
 
 static int   cinema_screen_alive = FALSE;

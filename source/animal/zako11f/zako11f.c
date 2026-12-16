@@ -1,43 +1,15 @@
-#define __ZAKO_HACK__
-
-#include "zako.h"
-
+#include "enemy/enemy.h"
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "mts/mts.h" // for fprintf
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "libhzd/libhzd.h"
 #include "strcode.h"
 
-#include "mts.h" // for fprintf
-#include "chara/snake/shadow.h" // for NewHumanShadow2
-#include "enemy/glight.h" // for NewGunLight
-#include "equip/equip.h" // for NewKogaku2
+#include "chara/snake/shadow.h" // for NewShadow2
+#include "enemy/glight.h"       // for NewGunLight
 
-#ifdef __ZAKO_HACK__
-// BUG: Should be void GM_ConfigControlRadarparam( CONTROL *, u_short, u_short, u_short, u_short );
-extern void GM_ConfigControlRadarparam( CONTROL *ctrl, u_short dir, u_short dis, int range, u_short r );
-#endif
-
-/*---------------------------------------------------------------------------*/
-
-#define BODY_FLAG   ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_SHADE \
-                    | DG_FLAG_GBOUND | DG_FLAG_AMBIENT | DG_FLAG_IRTEXTURE )
-#define WEAPON_FLAG ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_SHADE \
-                    | DG_FLAG_GBOUND | DG_FLAG_ONEPIECE )
-
-static int dist_data[] = {
-    3000, 4000, 4000, 8000, 8000, 8000, 8000, 8000
-};
-
-static u_short time_data[] = {
-    300, 15, 30, 60, 90, 0, 32001, 30000
-};
-
-/*---------------------------------------------------------------------------*/
-
-void RootFlagCheck_800C86F0( Work *work )
+void RootFlagCheck_800C86F0( Zako11FWork *work )
 {
     /* do nothing */
 }
@@ -53,30 +25,32 @@ void s11i_zako11f_800C86F8( DG_OBJS* objs, DG_DEF* def )
     obj = objs->objs;
     for ( i = 0 ; i < 16 ; i++ )
     {
-        obj->model   = &def->models[ i ];
-        obj->n_packs =  def->models[ i ].n_faces;
+        obj->model   = &def->model[ i ];
+        obj->n_packs =  def->model[ i ].n_faces;
         obj++;
     }
 }
 
-void s11i_zako11f_800C8774( Work *work )
+extern GM_CameraSystemWork GM_Camera;
+
+void s11i_zako11f_800C8774( Zako11FWork *work )
 {
     if ( work->visible )
     {
         if ( work->param.low_poly == 1 )
         {
-            if ( GM_GameStatus & STATE_CAM_CHANGE || GM_Camera.first_person )
+            if ( GM_GameStatus & (GAME_FLAG_BIT_07 | STATE_BEHIND_CAMERA) || GM_Camera.first_person )
             {
-                if ( work->lod != work->param.low_poly )
+                if ( work->has_kmd != work->param.low_poly )
                 {
-                    work->lod = work->param.low_poly;
-                    s11i_zako11f_800C86F8( work->body.objs, work->lod_models[ 1 ] );
+                    work->has_kmd = work->param.low_poly;
+                    s11i_zako11f_800C86F8( work->body.objs, work->def );
                 }
             }
-            else if ( work->lod )
+            else if ( work->has_kmd )
             {
-                work->lod = 0;
-                s11i_zako11f_800C86F8( work->body.objs, work->lod_models[ 0 ] );
+                work->has_kmd = 0;
+                s11i_zako11f_800C86F8( work->body.objs, work->kmd );
             }
         }
         DG_VisibleObjs( work->body.objs );
@@ -93,7 +67,13 @@ void s11i_zako11f_800C8774( Work *work )
     }
 }
 
-static void Act( Work *work )
+extern int ZAKO11F_GameFlag_800D5C4C;
+extern ZAKO11F_COMMAND Zako11FCommand_800D5AF8;
+
+extern void Zako11FPushMove_800CDFAC( Zako11FWork *work );
+extern void Zako11FActionMain_800CDF40( Zako11FWork *work );
+
+void ZAKO11FAct_800C88AC( Zako11FWork *work )
 {
     VECTOR   vec;
     TARGET  *trgt;
@@ -110,14 +90,14 @@ static void Act( Work *work )
     RootFlagCheck_800C86F0( work );
     if ( !work->faseout )
     {
-        Zako11FPushMove( work );
+        Zako11FPushMove_800CDFAC( work );
         GM_ActControl( ctrl );
         GM_ActObject2( &( work->body ) );
         GM_ActObject2( &( work->weapon ) );
 
         DG_GetLightMatrix2( &( ctrl->mov ), work->light );
 
-        Zako11FActionMain( work );
+        Zako11FActionMain_800CDF40( work );
         trgt = work->target;
         GM_MoveTarget( trgt, &( ctrl->mov ) );
 
@@ -125,15 +105,15 @@ static void Act( Work *work )
 
         if ( trgt->class & TARGET_TOUCH )
         {
-            trgt2 = &work->touch;
+            trgt2 = &work->field_94C;
             if ( trgt2->class & TARGET_TOUCH )
             {
                 if ( trgt2->damaged & TARGET_TOUCH )
                 {
                     trgt2->damaged &= ~TARGET_TOUCH;
                 }
-                GM_MoveTarget( &( work->touch ), &( ctrl->mov ) );
-                GM_TouchTarget( &( work->touch ) );
+                GM_MoveTarget( &( work->field_94C ), &( ctrl->mov ) );
+                GM_TouchTarget( &( work->field_94C ) );
             }
         }
 
@@ -143,13 +123,23 @@ static void Act( Work *work )
 
     s11i_zako11f_800C8774( work );
 
-    if ( ZAKO11F_GameFlag == 0xF && ZAKO11FCommand.watchers[work->param.index].field_4 == 1 )
+    if ( ZAKO11F_GameFlag_800D5C4C == 0xF && Zako11FCommand_800D5AF8.watchers[work->param.index].field_04 == 1 )
     {
          GV_DestroyActor( &( work->actor ) );
     }
 }
 
-void InitTarget_800C8A10( Work *work )
+extern SVECTOR ZAKO11F_TARGET_SIZE_800C365C;
+extern SVECTOR ZAKO11F_TARGET_FORCE_800C3664;
+extern SVECTOR ZAKO11F_ATTACK_SIZE_800C366C;
+extern SVECTOR ZAKO11F_ATTACK_FORCE_800C3674;
+extern SVECTOR ZAKO11F_TOUCH_SIZE_800C367C;
+extern SVECTOR ZAKO11F_TOUCH_FORCE_800C3684;
+extern SVECTOR ZAKO11F_NO_POINT_800C368C;
+
+extern int ZAKO11F_EYE_LENGTH_800C3694;
+
+void InitTarget_800C8A10( Zako11FWork *work )
 {
     TARGET *target;
     TARGET *target2;
@@ -160,41 +150,44 @@ void InitTarget_800C8A10( Work *work )
     life   = work->param.life;
     faint  = work->param.faint;
 
-    GM_SetTarget( target, TARGET_FLAG, ENEMY_SIDE, &ZAKO11F_TARGET_SIZE );
-    GM_SetPowerTarget( target, POWER_DECREASE, -1, life, faint, &ZAKO11F_TARGET_FORCE );
+    GM_SetTarget( target, TARGET_FLAG, ENEMY_SIDE, &ZAKO11F_TARGET_SIZE_800C365C );
+    GM_SetPowerTarget( target, POWER_DECREASE, -1, life, faint, &ZAKO11F_TARGET_FORCE_800C3664 );
     GM_SetCaptureTarget( target, -1, faint, NULL, NULL);
 
-    GM_SetC4Target( target, &( work->body.objs->objs[1].world ) );
+    GM_TargetBody( target, &( work->body.objs->objs[1].world ) );
 
-    target2 = &work->attack;
-    GM_SetTarget( target2, TARGET_POWER, PLAYER_SIDE, &ZAKO11F_ATTACK_SIZE );
-    GM_SetPowerTarget( target2, POWER_CONST | POWER_EXPLODE, 5, 0, 3, &ZAKO11F_ATTACK_FORCE );
+    target2 = &work->field_904;
+    GM_SetTarget( target2, TARGET_POWER, PLAYER_SIDE, &ZAKO11F_ATTACK_SIZE_800C366C );
+    GM_SetPowerTarget( target2, POWER_CONST | POWER_EXPLODE, 5, 0, 3, &ZAKO11F_ATTACK_FORCE_800C3674 );
 
-    target2 = &work->touch;
-    GM_SetTarget( target2, ( TARGET_TOUCH ), ENEMY_SIDE, &ZAKO11F_TOUCH_SIZE );
-    GM_SetPowerTarget( target2, POWER_CONST | POWER_EXPLODE, 5, 0, 0, &ZAKO11F_TOUCH_FORCE );
+    target2 = &work->field_94C;
+    GM_SetTarget( target2, ( TARGET_TOUCH ), ENEMY_SIDE, &ZAKO11F_TOUCH_SIZE_800C367C );
+    GM_SetPowerTarget( target2, POWER_CONST | POWER_EXPLODE, 5, 0, 0, &ZAKO11F_TOUCH_FORCE_800C3684 );
 }
 
-void s11i_zako11f_800C8B3C( Work* work )
+void s11i_zako11f_800C8B3C( Zako11FWork* work )
 {
-    ACT *act;
+    WatcherUnk *s;
+    s = &work->unknown;
 
-    act = &work->act;
-    GV_ZeroMemory(act, sizeof(ACT));
-    act->field_00 = 0;
-    act->field_1C = 450;
-    act->field_1E = 1;
+    GV_ZeroMemory(s, 0x24);
+    s->field_00 = 0;
+    s->field_1C = 450;
+    s->field_1E = 1;
 
-    work->action = NULL;
-    work->action2 = NULL;
+    work->action = 0;
+    work->action2 = 0;
     work->time = 0;
     work->time2 = 0;
 }
 
-int s11i_zako11f_800C8B98( Work* work, int name, int where )
+extern void *NewKogaku2(CONTROL *pCtrl, OBJECT *pObj, int unit);
+extern void ZAKO11F_SetPutChar_800CD700( Zako11FWork *work, int put );
+
+int s11i_zako11f_800C8B98( Zako11FWork* work, int name, int where )
 {
     int i;
-    int lod;
+    int has_kmd;
     char *opt, *opt2;
     CONTROL *ctrl;
     OBJECT  *body;
@@ -217,7 +210,7 @@ int s11i_zako11f_800C8B98( Work* work, int name, int where )
     body  = &work->body;
     arm = &work->weapon;
 
-    GM_InitObject( body, KMD_IPPANHEI, BODY_FLAG, OAR_ENEMY ) ;
+    GM_InitObject( body, KMD_IPPANHEI, 0x32D, OAR_ENEMY ) ;
     GM_ConfigObjectJoint( body ) ;
     GM_ConfigMotionControl( body, &work->m_ctrl, OAR_ENEMY, work->m_segs1, work->m_segs2, ctrl, work->rots );
     GM_ConfigObjectLight( body, work->light );
@@ -226,58 +219,60 @@ int s11i_zako11f_800C8B98( Work* work, int name, int where )
 
     opt2 = GCL_GetOption( 'y' );
     if ( opt2 ) {
-        work->param.low_poly = GCL_StrToInt( opt2 );
+        work->param.low_poly = GCL_StrToInt( (char*)opt2 );
     }
 
-    lod = work->param.low_poly;
-    if ( lod == 1 )
+    has_kmd = work->param.low_poly;
+    if ( has_kmd == 1 )
     {
-        work->lod_models[1] = body->objs->def;
-        work->lod_models[0] = GV_GetCache( GV_CacheID( KMD_LOPRYHEI, 'k' ) );
-        work->lod = lod;
+        work->def = body->objs->def;
+        work->kmd = GV_GetCache( GV_CacheID( HASH_LOPRYHEI, 'k' ) );
+        work->has_kmd = has_kmd;
     }
 
-    work->hom = GM_SetHomingTarget( &body->objs->objs[6].world, ctrl );
-    GM_InitObject( arm, KMD_FAMAS, WEAPON_FLAG, 0 );
+    work->hom = GM_AllocHomingTarget( &body->objs->objs[6].world, ctrl );
+    GM_InitObject( arm, KMD_FAMAS, 0x6D, 0 );
     GM_ConfigObjectLight( arm, work->light ) ;
     GM_ConfigObjectRoot( arm, body, 4 );
 
     for ( i = 0 ; i < 0 ; i++ )
     {
-        work->putchar[i] = NULL;
+        work->field_B00[i] = 0;
     }
     shadow.vy  = 6;
     shadow.vz  = 12;
     shadow.pad = 15;
     shadow.vx  = 0;
 
-    work->shadow = NewHumanShadow2( ctrl, body, shadow,  &work->shadow_enable ) ;
+    work->shadow = NewShadow2( ctrl, body, shadow,  &work->shadow_enable ) ;
     work->glight = NewGunLight( &( body->objs->objs[4].world ), &work->glight_enable ) ;
 
-    ZAKO11F_SetPutChar( work, 0 );
+    ZAKO11F_SetPutChar_800CD700( work, 0 );
     s11i_zako11f_800C8B3C( work );
 
     return 0;
 }
 
-void s11i_zako11f_800C8DB8( Work* work )
+extern void s11i_zk11fcom_800D0C38( int );
+
+void s11i_zako11f_800C8DB8( Zako11FWork* work )
 {
-    ZAKO11FResetWorkID( work->param.index );
+    s11i_zk11fcom_800D0C38( work->param.index );
     GM_FreeControl( &( work->control ) );
     GM_FreeObject( &( work->body ) );
     GM_FreeObject( &( work->weapon ) );
     GM_FreeTarget( work->target );
     GV_DestroyActor( work->glight );
     GV_DestroyActor( work->shadow );
-    GM_ResetHomingTarget( work->hom );
+    GM_FreeHomingTarget( work->hom );
 }
 
-static void Die( Work* work )
+void ZAKO11FDie_800C8E2C( Zako11FWork* work )
 {
     s11i_zako11f_800C8DB8( work );
 }
 
-int ReadNodes_800C8E4C( Work* work )
+int ReadNodes_800C8E4C( Zako11FWork* work )
 {
     int i;
     HZD_PAT *patrol;
@@ -330,7 +325,17 @@ int s11i_zako11f_800C8F40( char *opt, int* l )
     return i;
 }
 
-int s11i_zako11f_800C8F98( Work *work )
+int s11i_dword_800C32F0[8] =
+{
+    3000, 4000, 4000, 8000, 8000, 8000, 8000, 8000
+};
+
+unsigned short s11i_dword_800C3310[8] =
+{
+    300, 15, 30, 60, 90, 0, 32001, 30000
+};
+
+int s11i_zako11f_800C8F98( Zako11FWork *work )
 {
     int i;
     char *opt;
@@ -338,13 +343,13 @@ int s11i_zako11f_800C8F98( Work *work )
 
     for ( i = 0 ; i < 8 ; i++ )
     {
-        work->set_time[i] = time_data[i];
+        work->field_BB0[i] = s11i_dword_800C3310[i];
     }
 
     opt = GCL_GetOption( 't' );
     if ( opt )
     {
-        ret = s11i_zako11f_800C8F40( opt, &work->set_time[1] );
+        ret = s11i_zako11f_800C8F40( opt, &work->field_BB0[1] );
         if ( ret > 4 )
         {
             printf( "Err Err Err  Set time Over\n" ) ;
@@ -354,14 +359,14 @@ int s11i_zako11f_800C8F98( Work *work )
 
     for ( i = 0 ; i < 4 ; i++ )
     {
-        work->set_dir[i] = i * 1024;
+        work->field_BD0[i] = i * 1024;
     }
 
     opt = GCL_GetOption( 'i' );
 
     if ( opt )
     {
-        ret = s11i_zako11f_800C8EE8( opt, work->set_dir );
+        ret = s11i_zako11f_800C8EE8( opt, work->field_BD0 );
         if ( ret > 4 )
         {
             printf( "Err Err Err  Set Dir Over\n" ) ;
@@ -372,7 +377,9 @@ int s11i_zako11f_800C8F98( Work *work )
     return 0;
 }
 
-static void GetResources( Work *work, int name, int where )
+extern int s11i_zk11fcom_800D0BF4( Zako11FWork *work );
+
+void Zako11FGetResources_800C9070( Zako11FWork *work, int name, int where )
 {
     int addr;
     char *opt;
@@ -380,7 +387,7 @@ static void GetResources( Work *work, int name, int where )
     SVECTOR svec;
 
     s11i_zako11f_800C8B98( work, name, where ) ;
-    work->param.index = ZAKO11FSetWorkID( work ) ;
+    work->param.index = s11i_zk11fcom_800D0BF4( work ) ;
 
     if ( work->param.index  << 24 < 0  )
     {
@@ -413,19 +420,20 @@ static void GetResources( Work *work, int name, int where )
         work->param.faint = GCL_StrToInt( ( char* )opt );
     }
 
-    work->param.damage = 64;
+    work->field_B84 = 64;
     opt = GCL_GetOption( 'z' );
     if ( opt )
     {
-        work->param.damage = GCL_StrToInt( ( char* )opt );
+        work->field_B84 = GCL_StrToInt( ( char* )opt );
     }
 
-    work->param.damage2 = 96;
+    work->field_B86 = 96;
     opt = GCL_GetOption( 'w' );
     if ( opt )
     {
-        work->param.damage2 = GCL_StrToInt( ( char* )opt );
+        work->field_B86 = GCL_StrToInt( ( char* )opt );
     }
+
 
     work->param.blood = 65;
     opt = GCL_GetOption( 'b' );
@@ -435,21 +443,21 @@ static void GetResources( Work *work, int name, int where )
     }
 
     printf( " low[pory=%d\n", work->param.low_poly ) ;
-    work->param.reset = 0xFF;
+    work->param.field_B81 = 0xFF;
 
     opt = GCL_GetOption('g');
     if ( opt )
     {
-        work->param.reset = GCL_StrToInt( ( char* )opt );
+        work->param.field_B81 = GCL_StrToInt( ( char* )opt );
     }
     if ( work->param.blood == 'Z' )
     {
-        work->param.reset = 0;
+        work->param.field_B81 = 0;
     }
 
-    work->chase_dis = dist_data[ work->param.index ];
-    work->chase_index = work->param.index;
-    work->param.next = 0xFF;
+    work->field_BFC = s11i_dword_800C32F0[ work->param.index ];
+    work->field_C00 = work->param.index;
+    work->param.field_B7C = 0xFF;
 
     opt = GCL_GetOption( 'n' );
     if ( opt )
@@ -457,11 +465,11 @@ static void GetResources( Work *work, int name, int where )
         GCL_StrToSV( ( char* )opt, (short *)&svec );
         if ( svec.vy < 0x7530 )
         {
-            work->param.next = HZD_GetAddress( work->control.map->hzd, &svec, -1 );
+            work->param.field_B7C = HZD_GetAddress( work->control.map->hzd, &svec, -1 );
         }
         else
         {
-            work->param.next = 0xFF;
+            work->param.field_B7C = 0xFF;
         }
     }
 
@@ -472,7 +480,7 @@ static void GetResources( Work *work, int name, int where )
         work->param.area = GCL_StrToInt( ( char* )opt );
     }
 
-    if ( work->param.area == 'S' ) ZAKO11F_SetPutChar( work, PUTBREATH ) ; /* 白い息はく */
+    if ( work->param.area == 'S' ) ZAKO11F_SetPutChar_800CD700( work, PUTBREATH ) ; /* 白い息はく */
     work->scale = 4096 ;            /* スケール */
 
     if ( ( opt = GCL_GetOption( 's' ) ) != NULL ) work->scale += GCL_StrToInt( ( char* )opt );
@@ -507,19 +515,19 @@ static void GetResources( Work *work, int name, int where )
     work->target_map  = GM_CurrentMap;
     work->alert_level = 0;
     work->visible = 1;
-    work->vision.range = 0x200;
+    work->vision.angle = 0x200;
     work->vision.facedir = 0;
     work->field_B94 = 0;
     work->pad.sound = 0;
     work->pad.time  = 0;
-    work->vision.length = ZAKO11F_EYE_LENGTH;
-    work->player_pos = ZAKO11F_NO_POINT;
+    work->vision.length = ZAKO11F_EYE_LENGTH_800C3694;
+    work->field_BA4 = ZAKO11F_NO_POINT_800C368C;
     work->subweapon = NULL;
 
     work->control.mov = work->nodes[ 0 ] ;
     work->field_C40 = 0;
     work->param.c_root = work->param.root;
-    work->param.c_next = work->param.next;
+    work->param.field_B7F = work->param.field_B7C;
 
     for ( i = 0 ; i <= 7 ; i++ )
     {
@@ -536,26 +544,28 @@ static void GetResources( Work *work, int name, int where )
         work->modetime[7] |= 0x10;
     }
 
-    GM_ConfigControlRadarparam( &work->control , 0, 0x200, ZAKO11F_EYE_LENGTH, 0 );
+    GM_ConfigControlRadarparam( &work->control , 0, 0x200, ZAKO11F_EYE_LENGTH_800C3694, 0 );
     work->start_pos = work->nodes[ 0 ] ;
     work->start_map = GM_CurrentMap;
     addr = HZD_GetAddress( work->control.map->hzd, &( work->control.mov ), -1 );
 
     work->start_addr = addr;
-    work->next_addr  = addr;
-    work->last_addr  = addr;
+    work->field_C10  = addr;
+    work->field_BF0  = addr;
 
-    work->next_pos = work->start_pos;
+    work->field_C1C = work->start_pos;
 }
+
+#define EXEC_LEVEL GV_ACTOR_PREV
 
 void *NewZako11F( int name, int where, int argc, char **argv )
 {
-    Work *work ;
+    Zako11FWork *work ;
 
-    work = GV_NewActor( GV_ACTOR_PREV, sizeof( Work ) ) ;
+    work = GV_NewActor( EXEC_LEVEL, sizeof( Zako11FWork ) ) ;
     if ( work != NULL ) {
-        GV_SetNamedActor( &( work->actor ), Act, Die, "zako11f.c" );
-        GetResources( work, name, where );
+        GV_SetNamedActor( &( work->actor ), ZAKO11FAct_800C88AC, ZAKO11FDie_800C8E2C, "zako11f.c" );
+        Zako11FGetResources_800C9070( work, name, where );
     }
     return (void *)work ;
 }

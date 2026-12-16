@@ -1,13 +1,11 @@
+#include "loader.h"
+
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-
-#include "libgv.h"
-#include "libdg.h"
-#include "libfs.h"
-#include "game.h"
-
-/* ---------------------------------------------------------------- */
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libfs/libfs.h"
+#include "game/game.h"
 
 typedef struct _Work
 {
@@ -18,54 +16,64 @@ typedef struct _Work
     int     time;
 } Work;
 
-static void Act( Work *work )
+#define EXEC_LEVEL GV_ACTOR_ASSIST
+
+static void Act(Work *work)
 {
     work->time++;
 
-    if ( work->type != 2 ){
-        if ( work->type == 3 ){
-            DG_OffsetDispEnv( work->time & 2 );
+    if (work->type != 2)
+    {
+        if (work->type == 3)
+        {
+            DG_OffsetDispEnv(work->time & 2);
             GM_PadVibration2 = 100;
         }
     }
 
-    if ( work->reading ){
-        if ( !FS_LoadStageSync( work->info ) ){
+    if (work->reading)
+    {
+        if (!FS_LoadStageSync(work->info))
+        {
             work->reading = FALSE;
         }
-    } else {
-        GV_DestroyActor( work );
+    }
+    else
+    {
+        GV_DestroyActor(&work->actor);
     }
 }
 
-static void Die( Work *work )
+static void Die(Work *work)
 {
-    printf( "LoadEnd\n" );
-    FS_LoadStageComplete( work->info );
+    printf("LoadEnd\n");
+    FS_LoadStageComplete(work->info);
     GM_LoadComplete = -1;
 }
 
-void *GM_StartLoader( const char *dir )
+void *NewLoader(const char *dir)
 {
     Work *work;
 
 #ifdef DEV_EXE
-    // force load the stage select
-    if ( strcmp( dir, "title" ) == 0 ){
+    // force load some overlay in dev variant
+    if (strcmp(dir, "title") == 0)
+    {
         dir = "select1";
     }
 #endif
 
-    work = GV_NewActor( GV_ACTOR_ASSIST, sizeof( Work ) );
-    ASSERT( work != NULL );
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
 
-    printf( "LoadReq\n" );
+    printf("LoadReq\n");
+    work->info = FS_LoadStageRequest(dir);
 
-    if ( ( work->info = FS_LoadStageRequest( dir ) ) == NULL ){
-        printf( "NOT FOUND STAGE %s\n", dir );
-        HANGUP();
+    if (!work->info)
+    {
+        printf("NOT FOUND STAGE %s\n", dir);
     }
-    GV_SetNamedActor( work, Act, Die, "loader.c" );
+
+    GV_SetNamedActor(&work->actor, Act, Die, "loader.c");
 
     work->reading = TRUE;
     work->type = (GM_LoadRequest & 0x0f);

@@ -1,11 +1,14 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "emitter.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 typedef struct _Work
 {
@@ -29,7 +32,9 @@ static void ShadePacks( POLY_FT4 *packs, int n_packs, DG_TEX *unused, char shade
         setPolyFT4( packs );
         setSemiTrans( packs, 1 );
         setRGB0( packs, shade, shade, shade );
-        DG_SetPacketTexture4( packs, tex ) ;
+        DG_SetPacketTexture( packs, tex ) ;
+        packs->tpage = tex->tpage;
+        packs->clut = tex->clut;
         packs++;
     }
 }
@@ -100,7 +105,7 @@ void *NewEmitter( int name, int where, int argc, char **argv )
     Work *work;
     int   count;
 
-    work = GV_NewActor( GV_ACTOR_USER, sizeof( Work ) );
+    work = GV_NewActor( EXEC_LEVEL, sizeof( Work ) );
     if (work != NULL)
     {
         GV_SetNamedActor( &( work->actor ), NULL, Die, "emitter.c" );

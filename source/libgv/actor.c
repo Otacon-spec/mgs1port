@@ -10,13 +10,10 @@
  */
 
 #define __LIBGV_ACTOR_C__
-#include "libgv.h"
-
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-
-#include "mts.h"        // for cprintf
+#include <libsn.h>
+#include "libgv.h"
+#include "mts/mts.h"    // for cprintf
 
 // 0x0 No pause
 // 0x1 codec
@@ -24,14 +21,7 @@
 int SECTION(".sbss") GV_PauseLevel;
 STATIC int SECTION(".sbss") dword_800AB92C; //maybe unused
 
-typedef struct {
-    GV_ACT start;
-    GV_ACT end;
-    short  pause_level;
-    short  kill_level;
-} AList;
-
-static AList SECTION(".bss") ActorList[ GV_ACTOR_LEVEL ];
+extern AList ActorList[ GV_ACTOR_LEVEL ];
 
 // initialization structure for the actor lists
 // the pause and kill levels are set for each list

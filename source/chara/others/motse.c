@@ -1,11 +1,13 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "motse.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_AFTER
 
 typedef struct MotseElem
 {
@@ -32,7 +34,7 @@ static void Act(Work *work)
     {
         for (i = 0, elem = work->elems; i < work->n_elems; i++, elem++)
         {
-            if (elem->param1 == GM_PlayerFrame)
+            if (elem->param1 == dword_800AB9D4)
             {
                 GM_SeSetMode(&GM_PlayerControl->mov, elem->sound, GM_SEMODE_BOMB);
                 return;
@@ -73,7 +75,7 @@ void *NewMotionSoundEffect(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_AFTER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "motse.c");

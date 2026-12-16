@@ -1,14 +1,16 @@
 #include "stgfd_io.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "libgv.h"
-#include "libdg.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_PREV2
 
 typedef struct _PRIM_WORK
 {
@@ -149,7 +151,7 @@ void *NewStnFade(void)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work)
     {
         GV_SetNamedActor(&work->actor, &Act, &Die, "stgfd_io.c");

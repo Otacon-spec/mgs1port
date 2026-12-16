@@ -1,15 +1,14 @@
 #include "wt_view.h"
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
 
-#include "mgstype.h"
-#include "libgv.h"
-#include "libdg.h"
-#include "libgcl.h"
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
 
 // XXX SetPriority & DR_PRIO are undocumented APIs.
 // XXX They were previously public until their removal from libgpu.h
@@ -24,7 +23,11 @@ typedef struct {
 extern void SetPriority(DR_PRIO *p, int pbc, int pbw);
 // clang-format on
 
+extern DG_CHANL DG_Chanls[3];
+
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_PREV2
 
 typedef struct _WaterViewPrims
 {
@@ -186,7 +189,7 @@ static void Die(Work *work)
 
 /*---------------------------------------------------------------------------*/
 
-static int GetResources_S(Work *work, int name, int map)
+static int GetResources(Work *work, int name, int map)
 {
     work->color.r = 100;
     work->color.g = 128;
@@ -211,7 +214,7 @@ static int GetResources_S(Work *work, int name, int map)
     return 0;
 }
 
-static int GetResources_P(Work *work, SVECTOR *bounds, CVECTOR *color)
+static int GetResources2(Work *work, SVECTOR *bounds, CVECTOR *color)
 {
     work->bound[0] = bounds[0];
     work->bound[1] = bounds[1];
@@ -226,16 +229,16 @@ static int GetResources_P(Work *work, SVECTOR *bounds, CVECTOR *color)
 
 /*---------------------------------------------------------------------------*/
 
-void *NewWaterViewSet(int name, int where, int argc, char **argv)
+void *NewWaterView(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "wt_view.c");
 
-        if (GetResources_S(work, name, where) < 0)
+        if (GetResources(work, name, where) < 0)
         {
             GV_DestroyActor(&work->actor);
             return NULL;
@@ -248,16 +251,16 @@ void *NewWaterViewSet(int name, int where, int argc, char **argv)
     return (void *)work;
 }
 
-void *NewWaterView(int name, int where, SVECTOR *bounds, CVECTOR *color)
+void *NewWaterView2(int name, int where, SVECTOR *bounds, CVECTOR *color)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "wt_view.c");
 
-        if (GetResources_P(work, bounds, color) < 0)
+        if (GetResources2(work, bounds, color) < 0)
         {
             GV_DestroyActor(&work->actor);
             return NULL;

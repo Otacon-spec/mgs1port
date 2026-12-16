@@ -1,14 +1,16 @@
 #include "menuman.h"
 
-#include "mgstype.h"
+#include "common.h"
 #include "radio.h"
-#include "game.h"
-#include "libgv.h"
-#include "libdg.h"
-#include "mts.h"
+#include "game/game.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "mts/mts.h"
+#include "mts/mts_pad.h"
 
-extern M_Sys MemorySystems[ MAX_MEMSYS ];
+extern GV_HEAP MemorySystems_800AD2F0[ MAX_MEMSYS ];
 extern DG_TEX  TexSets[DG_MAX_TEXTURES];
+extern unsigned short gOldRootCnt_800B1DC8[32];
 
 unsigned char SECTION(".sbss") menu_current_debug_screen_800ABB20;
 unsigned char SECTION(".sbss") dword_800ABB21;
@@ -17,23 +19,23 @@ DG_TEX       *SECTION(".sbss") dword_800ABB24;
 
 STATIC int menu_draw_mem_debug(MenuWork *work, u_long *ot)
 {
-    M_Sys   *sys;
-    LINE_F2 *pLine;
-    int     i;
-    M_Unit  *unit;
-    int     heap_size;
-    char    *alloc_start;
-    LINE_G4 *pLine2;
-    int     alloc_len;
-    int     alloc_len2;
-    int     used;
-    int     n_units;
-    int     color;
-    int     allocated;
-    int     size;
-    int     x1;
+    GV_HEAP             *pHeap;
+    LINE_F2             *pLine;
+    int                  i;
+    GV_ALLOC *pAlloc;
+    int                  heap_size;
+    char                *alloc_start;
+    LINE_G4             *pLine2;
+    int                  alloc_len;
+    int                  alloc_len2;
+    int                  used;
+    int                  units;
+    int                  color;
+    int                  allocated;
+    int                  size;
+    int                  x1;
 
-    sys = MemorySystems;
+    pHeap = MemorySystems_800AD2F0;
 
     NEW_PRIM(pLine, work);
     setXY2(pLine, 272, 120, 272, 168);
@@ -44,10 +46,10 @@ STATIC int menu_draw_mem_debug(MenuWork *work, u_long *ot)
     addPrim(ot, pLine);
 
     used = 1;
-    for (i = 0; i < 3; i++, sys++)
+    for (i = 0; i < 3; i++, pHeap++)
     {
-        size = sys->end - sys->start;
-        unit = sys->units;
+        size = pHeap->end - pHeap->start;
+        pAlloc = pHeap->units;
         heap_size = size;
 
         if (heap_size == 0)
@@ -57,44 +59,44 @@ STATIC int menu_draw_mem_debug(MenuWork *work, u_long *ot)
 
         allocated = 0;
 
-        for (n_units = sys->n_units; n_units > 0; n_units--, unit++)
+        for (units = pHeap->used; units > 0; units--, pAlloc++)
         {
-            alloc_start = unit->addr;
+            alloc_start = pAlloc->start;
 
-            if (unit->addr_ptr == FREE_UNIT)
+            if (pAlloc->state == 0)
             {
                 continue;
             }
 
-            if (unit->addr_ptr == VOID_UNIT)
+            if (pAlloc->state == 1)
             {
                 color = 0xFFFFFF;
 
-                while (unit[1].addr_ptr == VOID_UNIT && n_units > 2)
+                while (pAlloc[1].state == 1 && units > 2)
                 {
-                    unit++;
-                    n_units--;
+                    pAlloc++;
+                    units--;
                 }
             }
             else
             {
                 color = 0xFF00;
 
-                while (unit[1].addr_ptr >= USED_UNIT && n_units > 2)
+                while (pAlloc[1].state >= 2 && units > 2)
                 {
-                    unit++;
-                    n_units--;
+                    pAlloc++;
+                    units--;
                 }
             }
 
-            alloc_len = (alloc_start - (char *)sys->start) * 240;
+            alloc_len = (alloc_start - (char *)pHeap->start) * 240;
             alloc_len = (alloc_len / heap_size) + 32;
 
             x1 = 120 + i * 16;
 
-            size = (char *)unit[1].addr - alloc_start;
+            size = (char *)pAlloc[1].start - alloc_start;
 
-            alloc_len2 = ((char *)unit[1].addr - (char *)sys->start) * 240;
+            alloc_len2 = ((char *)pAlloc[1].start - (char *)pHeap->start) * 240;
             alloc_len2 = (alloc_len2 / heap_size) + 32;
 
             if (used < 256)
@@ -139,7 +141,7 @@ STATIC int menu_draw_pow_debug(MenuWork *work, u_long *ot)
 
     prims_used = 0;
 
-    pCount = DG_ChanlTime;
+    pCount = gOldRootCnt_800B1DC8;
     first_count = *pCount++;
 
     left = 0;
@@ -182,11 +184,11 @@ STATIC int menu_draw_pow_debug(MenuWork *work, u_long *ot)
 
     if (dword_800AB668 == 0)
     {
-        delta = DG_ChanlTime[N_ChanlPerfMax - 1] - DG_ChanlTime[1];
+        delta = gOldRootCnt_800B1DC8[N_ChanlPerfMax - 1] - gOldRootCnt_800B1DC8[1];
     }
     else
     {
-        delta = DG_ChanlTime[dword_800AB668] - DG_ChanlTime[dword_800AB668 - 1];
+        delta = gOldRootCnt_800B1DC8[dword_800AB668] - gOldRootCnt_800B1DC8[dword_800AB668 - 1];
         menu_number_draw(work, ot, 270, 168, dword_800AB668, 1);
     }
 
@@ -199,7 +201,7 @@ STATIC int menu_draw_pow_debug(MenuWork *work, u_long *ot)
     }
 
     menu_number_draw(work, ot, 300, 168, word_800AB662, 1);
-    dword_800AB670 += (unsigned short)(DG_ChanlTime[N_ChanlPerfMax - 1] - first_count);
+    dword_800AB670 += (unsigned short)(gOldRootCnt_800B1DC8[N_ChanlPerfMax - 1] - first_count);
 
     if (++word_800AB66C >= 128)
     {
@@ -210,9 +212,9 @@ STATIC int menu_draw_pow_debug(MenuWork *work, u_long *ot)
 
     menu_number_draw(work, ot, 240, 168, word_800AB66E, 1);
     menu_number_draw(work, ot, 300, 144,
-                     (unsigned short)(DG_ChanlTime[N_ChanlPerfMax - 1] - first_count), 1);
+                     (unsigned short)(gOldRootCnt_800B1DC8[N_ChanlPerfMax - 1] - first_count), 1);
 
-    right = (unsigned short)(DG_EndTime - first_count);
+    right = (unsigned short)(word_800AB982 - first_count);
     if (right > 511)
     {
         right = 511;
@@ -237,7 +239,7 @@ STATIC int menu_draw_pow_debug(MenuWork *work, u_long *ot)
     addPrim(ot, pLine);
     prims_used++;
 
-    menu_number_draw(work, ot, 300, 156, (unsigned short)(DG_EndTime - first_count), 1);
+    menu_number_draw(work, ot, 300, 156, (unsigned short)(word_800AB982 - first_count), 1);
 
     // Draw vertical bars
     for (i = 0; i <= 240; i += 24)
@@ -599,7 +601,7 @@ char *menu_debug_screen_labels_8009E744[] = {
 void menu_viewer_act(MenuWork *work, u_long *ot)
 {
     mts_read_pad(2);
-    if (GM_GameStatus & STATE_VIEW_LOAD)
+    if (GM_GameStatus & STATE_DEMO_VERBOSE)
     {
         menu_draw_pow_debug(work, ot);
         return;

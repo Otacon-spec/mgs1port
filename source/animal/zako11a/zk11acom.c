@@ -1,14 +1,9 @@
-#define __ANIMAL_ZAKO11A_ZAKOCOM_C__
 #include "zako.h"
 
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
-#include "mts.h"          // for fprintf
+#include "mts/mts.h"      // for fprintf
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 #include "game/vibrate.h" // for NewPadVibration
 
 /*---------------------------------------------------------------------------*/
@@ -25,7 +20,7 @@ int     ZAKO11A_EYE_LENGTH = 4000;
 SVECTOR SECTION(".bss") ZAKO11A_PlayerPosition;
 COMMANDER SECTION(".bss") ZAKO11ACommand;
 TOP SECTION(".bss") ZAKO11ATOPCOMMAND;
-int SECTION(".bss") ZAKO11A_GameStatus;
+int SECTION(".bss") ZAKO11A_Unknown;
 int SECTION(".bss") ZAKO11A_GameFlag;
 int SECTION(".bss") ZAKO11A_PlayerAddress;
 int SECTION(".bss") ZAKO11A_PlayerMap;
@@ -87,17 +82,17 @@ void ZAKO11ASetGopointNoise( void )
     ZAKO11ACommand.target_map = GM_PlayerMap;
 }
 
-int ZAKO11AGetMapJointZone( int from, int to )
+int ZAKO11AFindRoute( int map, int id )
 {
-    JOINT_DATA *data;
+    JDATA *list;
     int i;
 
-    data = &ZAKO11ACommand.joint_data;
-    if ( data->map == from )
+    list = &ZAKO11ACommand.jdata;
+    if ( list->map == map )
     {
-        for ( i = 0; i < data->n_joints; i++ )
+        for ( i = 0; i < list->count; i++ )
         {
-            if ( data->joints[ i ].map == to ) return data->joints[ i ].zone;
+            if ( list->data[ i ][ 0 ] == id ) return list->data[ i ][ 1 ];
         }
 
         goto not_found;
@@ -111,18 +106,18 @@ not_found:
 
 /*---------------------------------------------------------------------------*/
 
-static int ReadMapJdata( char *opt, JOINT_DATA *data )
+static int ReadMapJdata( char *opt, JDATA *list )
 {
-    int i;
+    int count;
 
-    i = 0;
+    count = 0;
     do {
-        data->joints[ i ].map = GCL_StrToInt( GCL_NextStr() );
-        data->joints[ i ].zone = GCL_StrToInt( GCL_NextStr() );
-        i++;
+        list->data[ count ][ 0 ] = GCL_StrToInt( GCL_NextStr() );
+        list->data[ count ][ 1 ] = GCL_StrToInt( GCL_NextStr() );
+        count++;
     } while ( GCL_NextStr() != NULL );
 
-    return i;
+    return count;
 }
 
 static int ReadZones( char *opt, short *zones )
@@ -144,7 +139,7 @@ static int ReadZones( char *opt, short *zones )
 static void ResetPlayerZone( void )
 {
     ZAKO11ACommand.zones[ 0 ] = HZD_Zone1( GM_PlayerAddress );
-    ZAKO11ACommand.c_reset_pos = 0;
+    ZAKO11ACommand.far_zone = 0;
 }
 
 static int GetTime( int mod )
@@ -747,22 +742,22 @@ static void GetResources( CommanderWork *work, int name, int where )
         fprintf( 1, "zone=%d ", ZAKO11ACommand.zones[ i ] );
     }
 
-    ZAKO11ACommand.c_reset_pos = 0;
-    ZAKO11A_GameStatus = 0;
+    ZAKO11ACommand.far_zone = 0;
+    ZAKO11A_Unknown = 0;
 
     opt = GCL_GetOption( 'j' );
     if ( opt )
     {
-        ZAKO11ACommand.joint_data.n_joints = ReadMapJdata( opt, &ZAKO11ACommand.joint_data );
+        ZAKO11ACommand.jdata.count = ReadMapJdata( opt, &ZAKO11ACommand.jdata );
     }
     else
     {
-        ZAKO11ACommand.joint_data.n_joints = 1;
-        ZAKO11ACommand.joint_data.joints[ 0 ].map = 0;
-        ZAKO11ACommand.joint_data.joints[ 0 ].zone = 0;
+        ZAKO11ACommand.jdata.count = 1;
+        ZAKO11ACommand.jdata.data[ 0 ][ 0 ] = 0;
+        ZAKO11ACommand.jdata.data[ 0 ][ 1 ] = 0;
     }
 
-    ZAKO11ACommand.joint_data.map = where;
+    ZAKO11ACommand.jdata.map = where;
 
     if ( GCL_GetOption( 'e' ) )
     {

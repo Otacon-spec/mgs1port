@@ -1,12 +1,5 @@
 #include "zako.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
 #include "enemy/asiato.h"
 
 /*---------------------------------------------------------------------------*/
@@ -261,7 +254,7 @@ void Zako11AActionMain( Work *work )
         ZAKO11A_ExecPutChars( work );
     }
 
-    ZAKO11A_Action( work );
+    ZAKO11A_ActionUpdate( work );
 }
 
 void Zako11APushMove( Work *work )

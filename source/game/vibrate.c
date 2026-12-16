@@ -1,9 +1,9 @@
 #include "vibrate.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include "game.h"
+#include "common.h"
+#include "game/game.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
 #include "strcode.h"
 
 extern unsigned char *next_str_ptr;
@@ -93,13 +93,15 @@ static void Act(Work *work)
 
 /*---------------------------------------------------------------------------*/
 
+#define EXEC_LEVEL GV_ACTOR_USER
+
 void *NewPadVibrationGcl(int pan)
 {
     Work *work;
     char flags;
     unsigned char *data;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work)
     {
         GV_SetNamedActor(&work->actor, Act, NULL, "vibrate.c");
@@ -121,7 +123,7 @@ void *NewPadVibration(unsigned char *data, int flags)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work)
     {
         GV_SetNamedActor(&work->actor, Act, NULL, "vibrate.c");

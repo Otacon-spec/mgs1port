@@ -1,57 +1,28 @@
-#include "zako.h"
-
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
+#include "enemy/enemy.h"
 #include "anime/animconv/anime.h"
-#include "enemy/l_sight.h"
 #include "game/item.h"
+#include "linkvar.h"
 #include "okajima/blood.h"
 #include "okajima/bullet.h"
 
-/*---------------------------------------------------------------------------*/
+extern SVECTOR s11i_800C33B4;
+extern SVECTOR s11i_800C33BC;
+extern SVECTOR s11i_800C33C4;
+extern SVECTOR s11i_800C33CC;
+extern SVECTOR s11i_800C33F4;
+extern SVECTOR s11i_800C33FC;
 
-extern void *AN_Breath( MATRIX *world );
-extern void *AN_PunchFog( SVECTOR *pos );
-extern void *AN_HeadMark( MATRIX* world, int mark );
+extern const char *s11i_dword_800C33D4[3];
+extern void       *PutFuncList_800C33E0[5];
 
-/*---------------------------------------------------------------------------*/
+extern ZAKO11F_COMMAND Zako11FCommand_800D5AF8;
 
-static void PutSound( Work *work );
-static void PutBreath( Work *work );
-static void PutLaserSight( Work *work );
-static void PutBullet( Work *work );
-static void PutBulletEx( Work *work );
+void AN_Breath( MATRIX *world );
+void NewLSight( SVECTOR *from, SVECTOR *to, int color );
 
-static SVECTOR s11i_800C33B4 = {0, 0, 100};
-static SVECTOR s11i_800C33BC = {-1024, 0, 0};
-static SVECTOR s11i_800C33C4 = {0, 0, 100};
-static SVECTOR s11i_800C33CC = {-1024, 0, 0};
+int ZAKO11F_ClearPutChar_800CD748( Zako11FWork *work, void *func );
 
-static char *ItemText[] = {
-    "RATION",
-    "SOCOM/BULLET * 12",
-    "FA-MAS/BULLET * 25"
-};
-
-static void *PutChars[] = {
-    PutSound,
-    PutBreath,
-    PutLaserSight,
-    PutBullet,
-    PutBulletEx
-};
-
-static SVECTOR s11i_800C33F4 = {5, -500, 80, 0};
-static SVECTOR s11i_800C33FC = {5, -500, 80, 0};
-
-/*---------------------------------------------------------------------------*/
-
-void ZAKO11F_PutBlood(Work *work, int unit, int count)
+void ZAKO11F_PutBlood_800CCFD4(Zako11FWork *work, int unit, int count)
 {
     MATRIX world;
 
@@ -62,7 +33,7 @@ void ZAKO11F_PutBlood(Work *work, int unit, int count)
     NewBlood(&world, count);
 }
 
-void ZAKO11F_PutFog(Work *work)
+void ZAKO11F_PutFog_800CD044(Zako11FWork *work)
 {
     MATRIX  world;
     SVECTOR pos;
@@ -76,17 +47,17 @@ void ZAKO11F_PutFog(Work *work)
     pos.vy = world.t[ 1 ];
     pos.vz = world.t[ 2 ];
 
-    AN_PunchFog( &pos );
+    AN_Fog( &pos );
 }
 
-void ZAKO11F_PutItem( Work *work )
+void ZAKO11F_PutItem_800CD0A8( Zako11FWork *work )
 {
     int rand;
     SVECTOR svec;
     CONTROL *ctrl;
-    ITEM_INFO item;
+    Item_Info item;
 
-    svec = work->act.field_0C;
+    svec = work->unknown.field_0C;
     rand = 10;
     ctrl = &work->control;
     svec.vx += GV_RandU( rand );
@@ -102,7 +73,7 @@ void ZAKO11F_PutItem( Work *work )
         item.type   = 4;
         item.id     = IT_Ration;
         item.num = 1;
-        item.message  = ItemText[0];
+        item.message  = s11i_dword_800C33D4[0];
         break;
     case 2:
         //socom
@@ -111,7 +82,7 @@ void ZAKO11F_PutItem( Work *work )
             item.type   = 4;
             item.id     = IT_Ration;
             item.num = 1;
-            item.message  = ItemText[0];
+            item.message  = s11i_dword_800C33D4[0];
         }
         else
         {
@@ -119,7 +90,7 @@ void ZAKO11F_PutItem( Work *work )
             item.type = 2;
             item.id = WP_Socom;
             item.num = 12;
-            item.message  = ItemText[1];
+            item.message  = s11i_dword_800C33D4[1];
         }
         break;
     case 3:
@@ -129,14 +100,14 @@ void ZAKO11F_PutItem( Work *work )
             item.type   = 4;
             item.id     = IT_Ration;
             item.num = 1;
-            item.message  = ItemText[0];
+            item.message  = s11i_dword_800C33D4[0];
         }
         else
         {
             item.id     = WP_Famas;
             item.type   = 2;
             item.num = 25;
-            item.message  = ItemText[2];
+            item.message  = s11i_dword_800C33D4[2];
         }
         break;
     }
@@ -144,7 +115,7 @@ void ZAKO11F_PutItem( Work *work )
     NewItemPut( &ctrl->mov, &svec, &item );
 }
 
-void ZAKO11F_PutMark( Work *work, int mark )
+void ZAKO11F_PutMark_800CD224( Zako11FWork *work, int mark )
 {
     MATRIX *world;
 
@@ -165,24 +136,22 @@ void ZAKO11F_PutMark( Work *work, int mark )
         GV_DestroyActor(work->mark);
     }
 
-    work->mark = AN_HeadMark(world, mark);
+    work->mark = AN_Unknown_800CA1EC(world, mark);
     work->mark_time = 30;
 }
 
-/*---------------------------------------------------------------------------*/
-
-static void PutSound( Work *work )
+void ZAKO11F_PutSound_800CD2C0( Zako11FWork *work )
 {
     int action;
     int frame;
     int step1, step2;
 
-    action = work->act.motion1;
+    action = work->unknown.last_set;
     frame = work->m_ctrl.info1.frame;
     step1 = 160 + (work->param.index % 4) * 2;
     step2 = 160 + (work->param.index % 4) * 2 + 1;
 
-    if (action == 1)
+    if (action == ACTION1)
     {
         if (frame == 22)
         {
@@ -193,7 +162,7 @@ static void PutSound( Work *work )
             GM_SeSet(&work->control.mov, step1);
         }
     }
-    else if (action == 2)
+    else if (action == ACTION2)
     {
         if (frame == 16)
         {
@@ -206,11 +175,11 @@ static void PutSound( Work *work )
     }
 }
 
-static void PutBreath( Work *work )
+void ZAKO11F_PutBreath_800CD358( Zako11FWork *work )
 {
     int frame;
 
-    if ( ZAKO11FCommand.alert_mode == TOP_COMM_ALERT )
+    if ( Zako11FCommand_800D5AF8.mode == TOP_COMM_ALERT )
     {
         return;
     }
@@ -220,7 +189,7 @@ static void PutBreath( Work *work )
         return;
     }
 
-    if ( work->act.motion2 == 20 )
+    if ( work->unknown.last_unset == ACTION20 )
     {
         frame = work->m_ctrl.info2.frame;
         if ( frame == 31 )
@@ -228,7 +197,7 @@ static void PutBreath( Work *work )
             AN_Breath( &work->body.objs->objs[6].world );
         }
     }
-    else if ( work->act.motion2 == 22 )
+    else if ( work->unknown.last_unset == ACTION22 )
     {
         frame = work->m_ctrl.info2.frame;
         if ( ( frame == 15 ) || ( frame == 35 ) || ( frame == 50 ) || ( frame == 60 ) ||
@@ -237,7 +206,7 @@ static void PutBreath( Work *work )
             AN_Breath( &work->body.objs->objs[6].world );
         }
     }
-    else if ( work->act.motion2 == 19 )
+    else if ( work->unknown.last_unset == ACTION19 )
     {
         frame = work->m_ctrl.info2.frame;
         if ( ( frame == 30  ) || ( frame == 40  ) || ( frame == 50 ) || ( frame == 60 ) ||
@@ -256,15 +225,15 @@ static void PutBreath( Work *work )
     }
 }
 
-static void PutLaserSight( Work *work )
+void ZAKO11F_PutLSight_800CD4A0( Zako11FWork *work )
 {
-    if ( work->vision.pad == 2 )
+    if ( work->vision.field_B92 == 2 )
     {
         NewLSight( &GM_PlayerPosition, &work->control.mov, 0x00008F );
     }
 }
 
-static void PutBullet( Work *work )
+void ZAKO11F_PutBulletEx_800CD4DC( Zako11FWork *work )
 {
     SVECTOR rot;
     MATRIX  local;
@@ -287,11 +256,11 @@ static void PutBullet( Work *work )
 
     if ( GV_Time & 3 )
     {
-        NewBulletEx(BULLET_RECOILSPARK, &local, ENEMY_SIDE, 1, 0, 0xA, work->param.damage, 10000, 750);
+        NewBulletEx(BULLET_RECOILSPARK, &local, ENEMY_SIDE, 1, 0, 0xA, work->field_B84, 10000, 750);
     }
     else
     {
-        NewBulletEx(BULLET_RECOILSPARK | BULLET_NO_HZD, &local, ENEMY_SIDE, 1, 0, 0xA, work->param.damage, 10000, 750);
+        NewBulletEx(BULLET_RECOILSPARK | BULLET_NO_HZD, &local, ENEMY_SIDE, 1, 0, 0xA, work->field_B84, 10000, 750);
     }
 
     GM_SeSetMode( &work->control.mov, SE_ENEMY_SHOT, GM_SEMODE_BOMB );
@@ -299,10 +268,10 @@ static void PutBullet( Work *work )
     AN_BulletSmoke( world, 0 );
     AN_FamasFlash( &local );
 
-    ZAKO11F_ClearPutChar( work, PutBullet );
+    ZAKO11F_ClearPutChar_800CD748( work, ZAKO11F_PutBulletEx_800CD4DC );
 }
 
-static void PutBulletEx( Work *work )
+void ZAKO11F_PutBulletEx2_800CD618( Zako11FWork *work )
 {
     SVECTOR rot;
     MATRIX  local;
@@ -319,27 +288,25 @@ static void PutBulletEx( Work *work )
     DG_RotatePos( &rot );
     ReadRotMatrix( &local );
 
-    NewBulletEx(BULLET_FLASH | BULLET_RECOILSPARK | BULLET_BLAST, &local, ENEMY_SIDE, 1, 0, 0x1E, work->param.damage2, 40000, 1500);
+    NewBulletEx(BULLET_FLASH | BULLET_RECOILSPARK | BULLET_BLAST, &local, ENEMY_SIDE, 1, 0, 0x1E, work->field_B86, 40000, 1500);
 
     GM_SeSetMode( &work->control.mov, SE_ENEMY_SHOT, GM_SEMODE_BOMB );
 
     AN_BulletSmoke( world, 0 );
     AN_FamasFlash( &local );
 
-    ZAKO11F_ClearPutChar( work, PutBulletEx );
+    ZAKO11F_ClearPutChar_800CD748( work, ZAKO11F_PutBulletEx2_800CD618 );
 }
 
-/*---------------------------------------------------------------------------*/
-
-int ZAKO11F_SetPutChar( Work *work, int idx )
+int ZAKO11F_SetPutChar_800CD700( Zako11FWork *work, int idx )
 {
     int i;
 
     for ( i = 0 ; i < 8 ; i++ )
     {
-        if ( work->putchar[ i ] == NULL )
+        if ( work->field_B00[ i ] == NULL )
         {
-            work->putchar[ i ] = PutChars[ idx ];
+            work->field_B00[ i ] = PutFuncList_800C33E0[ idx ];
             return 1;
         }
     }
@@ -347,15 +314,15 @@ int ZAKO11F_SetPutChar( Work *work, int idx )
     return 0;
 }
 
-int ZAKO11F_ClearPutChar( Work *work, void *func )
+int ZAKO11F_ClearPutChar_800CD748( Zako11FWork *work, void *func )
 {
     int i;
 
     for ( i = 0 ; i < 8 ; i++ )
     {
-        if ( work->putchar[ i ] == func )
+        if ( work->field_B00[ i ] == func )
         {
-            work->putchar[ i ] = NULL;
+            work->field_B00[ i ] = NULL;
             return 1;
         }
     }
@@ -363,16 +330,15 @@ int ZAKO11F_ClearPutChar( Work *work, void *func )
     return 0;
 }
 
-void ZAKO11F_ExecPutChars( Work *work )
+void ZAKO11F_ExecPutChar_800CD77C( Zako11FWork *work )
 {
     int i;
-    void ( *func )( Work * );
 
     for ( i = 0 ; i < 8 ; i++ )
     {
-        if ( work->putchar[i] )
+        if ( work->field_B00[i] )
         {
-            func = work->putchar[i];
+            ZAKO11FPUTFUNC func = work->field_B00[i];
             func( work );
         }
     }

@@ -1,9 +1,4 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "game/game.h"
 
 typedef struct _DemocameUnk
 {
@@ -46,6 +41,11 @@ typedef struct _Work
     int          field_90;
     char         pad1[0x18];
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_AFTER
+
+extern GM_CameraSystemWork        GM_Camera;
+extern UnkCameraStruct2 gUnkCameraStruct2_800B7868;
 
 void s19b_democame_800DB578(SVECTOR *in, SVECTOR *out, SVECTOR *angle, int *length);
 void s19b_democame_800DB5C4(SVECTOR *out, SVECTOR *in, SVECTOR *angle, int *length);
@@ -218,8 +218,174 @@ void s19b_democame_800DB790(Work *work, DemocameUnk *unk)
     work->field_80 = s19b_dword_800C3B00[index];
 }
 
-#pragma INCLUDE_ASM("asm/overlays/s19b/s19b_democame_800DB968.s")
-void s19b_democame_800DB968(Work *);
+void s19b_democame_800DB968(Work *work)
+{
+    int count;
+    int flags;
+
+    if (work->field_88 != 0)
+    {
+        return;
+    }
+
+    count = work->field_70 - 1;
+    flags = work->field_74;
+
+    if (flags & 1)
+    {
+        SVECTOR *svec = work->field_40;
+        SVECTOR *dst = &work->eye;
+        if (svec == 0)
+        {
+            svec = &work->field_50;
+        }
+
+        if (count == 0)
+        {
+            *dst = *svec;
+        }
+        else
+        {
+            work->field_7C(dst, svec, count);
+        }
+    }
+
+    if (flags & 2)
+    {
+        SVECTOR *svec = work->field_44;
+        SVECTOR *dst = &work->center;
+        if (svec == 0)
+        {
+            svec = &work->field_58;
+        }
+
+        if (count == 0)
+        {
+            *dst = *svec;
+        }
+        else
+        {
+            work->field_7C(dst, svec, count);
+        }
+    }
+
+    if (flags & 4)
+    {
+        SVECTOR *svec = work->field_48;
+        SVECTOR *dst = &work->rotate;
+        if (svec == 0)
+        {
+            svec = &work->field_60;
+        }
+
+        if (count == 0)
+        {
+            *dst = *svec;
+        }
+        else
+        {
+            work->field_80(dst, svec, count);
+        }
+    }
+
+    if (flags & 8)
+    {
+        int *track = work->field_4C;
+        if (track == 0)
+        {
+            track = &work->field_68;
+        }
+
+        if (count == 0)
+        {
+            work->track = *track;
+        }
+        else
+        {
+            work->track = work->field_78(work->track, *track, count);
+        }
+    }
+
+    if (flags & 0x10)
+    {
+        SVECTOR *svec = work->field_40;
+        if (svec == 0)
+        {
+            svec = &work->field_50;
+        }
+        work->eye = *svec;
+    }
+
+    if (flags & 0x20)
+    {
+        SVECTOR *svec = work->field_44;
+        if (svec == 0)
+        {
+            svec = &work->field_58;
+        }
+        work->center = *svec;
+    }
+
+    if (flags & 0x40)
+    {
+        SVECTOR *svec = work->field_48;
+        if (svec == 0)
+        {
+            svec = &work->field_60;
+        }
+        work->rotate = *svec;
+    }
+
+    if (flags & 0x80)
+    {
+        int *track = work->field_4C;
+        if (track == 0)
+        {
+            track = &work->field_68;
+        }
+        work->track = *track;
+    }
+
+    if (flags & 0x100)
+    {
+        work->eye = GM_Camera.position;
+    }
+
+    if (flags & 0x200)
+    {
+        work->center = GM_Camera.target;
+    }
+
+    if (flags & 0x400)
+    {
+        work->rotate = GM_Camera.rotate;
+    }
+
+    if (flags & 0x800)
+    {
+        work->track = GM_Camera.track;
+    }
+
+    work->field_70--;
+    if (work->field_70 <= 0)
+    {
+        s19b_democame_800DB470(work);
+        s19b_democame_800DB790(work, work->field_84);
+        work->field_84++;
+        work->field_8C++;
+
+        if (work->field_6C == -1)
+        {
+            work->field_88 = 1;
+        }
+        else
+        {
+            work->field_70 -= work->field_84[-2].f4;
+        }
+    }
+
+    work->field_90++;
+}
 
 void s19b_democame_800DBD38(void)
 {
@@ -230,16 +396,16 @@ void *NewDemoCamera(DemocameUnk *unk)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_AFTER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work)
     {
         GV_SetNamedActor(work, s19b_democame_800DB968, s19b_democame_800DBD38, "democame.c");
 
-        work->eye = GM_RenderCamera.position;
-        work->center = GM_RenderCamera.target;
-        work->rotate = GM_RenderCamera.rotate;
-        work->track = GM_RenderCamera.track;
-        work->type = GM_RenderCamera.type;
+        work->eye = gUnkCameraStruct2_800B7868.position;
+        work->center = gUnkCameraStruct2_800B7868.target;
+        work->rotate = gUnkCameraStruct2_800B7868.rotate;
+        work->track = gUnkCameraStruct2_800B7868.track;
+        work->type = gUnkCameraStruct2_800B7868.type;
 
         s19b_democame_800DB470(work);
         s19b_democame_800DB790(work, unk);
@@ -250,3 +416,4 @@ void *NewDemoCamera(DemocameUnk *unk)
 
     return work;
 }
+

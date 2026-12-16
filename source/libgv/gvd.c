@@ -2,11 +2,10 @@
 #include "libgv.h"
 
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-
-#include "mts.h"        // for mts_get_tick_count
-#include "libdg.h"      // for DG_HikituriFlag
+#include <libsn.h>
+#include "common.h"
+#include "mts/mts.h"
+#include "libdg/libdg.h"    // for DG_HikituriFlag
 
 extern unsigned char *GV_ResidentMemoryBottom;
 
@@ -24,7 +23,7 @@ typedef struct {
     GV_ACT actor;
 } Work;
 
-static Work SECTION(".bss") GV_Work;
+extern Work GV_Work;
 
 /*---------------------------------------------------------------------------*/
 

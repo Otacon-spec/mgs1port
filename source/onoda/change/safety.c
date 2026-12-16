@@ -1,24 +1,23 @@
 #include "safety.h"
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libcd.h>
 #include <libetc.h>
 
-#include "mts.h"
-#include "mgstype.h"
-#include "libfs.h"
-#include "libgcl.h"
+#include "mts/mts.h"
+#include "libfs/libfs.h"
+#include "libgcl/libgcl.h"
 
 /* in safechk.obj */
 extern int SafetyCheck( int, int, int );
 
-int SafeCheck( int lba, int timeout )
+int Safety_800C45F8( int lba, int timeout )
 {
     CdlLOC loc;
-    char result[8];
-    int start;
+    char   result[8];
+    int    start;
+    int    open;
 
     printf( "SafeCheckStart\n" );
     CdIntToPos( lba, &loc );
@@ -45,7 +44,8 @@ int SafeCheck( int lba, int timeout )
         CdControlB( CdlNop, NULL, result );
         CdControlB( CdlNop, NULL, result );
 
-        if ( !(result[ 0 ] & ( CdlStatShellOpen | CdlStatError )) )
+        open = result[0] & ( CdlStatShellOpen | CdlStatError );
+        if ( !open )
         {
             printf( "TRY END\n" );
             break;
@@ -58,7 +58,7 @@ int SafeCheck( int lba, int timeout )
     return 1;
 }
 
-void SafetyReset( void )
+void Safety_800C4714( void )
 {
     char param;
 
@@ -68,13 +68,13 @@ void SafetyReset( void )
     while ( !CdControl( CdlDemute, NULL, NULL ) );
 }
 
-static void CheckStage( int timeout )
+void Safety_800C476C( int timeout )
 {
-    SafeCheck( fs_file_info[ FS_FILE_STAGE ].pos, timeout );
-    SafetyReset();
+    Safety_800C45F8( fs_file_info[FS_FILEID_STAGE].pos, timeout );
+    Safety_800C4714();
 }
 
-int NewSafetyCheck( void )
+int Safety_800C47A0( void )
 {
     int timeout;
 
@@ -84,6 +84,6 @@ int NewSafetyCheck( void )
         timeout = GCL_GetNextInt() * 60;
     }
 
-    CheckStage( timeout );
+    Safety_800C476C( timeout );
     return 1;
 }

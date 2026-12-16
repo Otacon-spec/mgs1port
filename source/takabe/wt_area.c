@@ -1,21 +1,24 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "wt_area.h"
 
-#include "strcode.h"
-#include "takabe/thing.h"       // for THING_*
-#include "takabe/wt_view.h"     // for NewWaterView
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "takabe/thing.h"
+
+#include "takabe/wt_view.h"     // for NewWaterView2
 #include "takabe/ripple.h"      // for NewRipple
 
 extern CONTROL         *tenage_ctrls_800BDD30[16];
 extern int              tenage_ctrls_count_800BDD70;
+extern GM_SnakeCameraWork  GM_SnakeCamera;
 
 extern void NewSplash2_800DB4E0( int angy, SVECTOR *pos, int noripple );
 
-/*----------------------------------------------------------------*/
+/*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 typedef struct _Work
 {
@@ -32,9 +35,10 @@ typedef struct _Work
     int     proc_id;      //0x50
 } Work;
 
-/*----------------------------------------------------------------*/
+/*---------------------------------------------------------------------------*/
 
-static u_short mes_list[] = { OPEN_MES, CLOSE_MES };
+//OPEN_MES, CLOSE_MES
+static unsigned short mes_list[] = { 0x43D3, 0x4235 };
 
 static int BoundInCheck( SVECTOR *bound, SVECTOR *check )
 {
@@ -47,9 +51,8 @@ static int BoundInCheck( SVECTOR *bound, SVECTOR *check )
     return FALSE;
 }
 
-// clang-format off
-/*----------------------------------------------------------------*/
-/* プロシージャを実行する（引数は１つのみ） */
+/*---------------------------------------------------------------------------*/
+
 static void ExecProc( int proc_id, int mode )
 {
     GCL_ARGS    args ;
@@ -60,15 +63,15 @@ static void ExecProc( int proc_id, int mode )
     GCL_ExecProc( proc_id, &args );
 }
 
-/*----------------------------------------------------------------*/
+/*---------------------------------------------------------------------------*/
 
 static void Act( Work *work )
 {
     static SVECTOR  mouth_offset = {0,0,100};
     //SVECTOR       pos, snake_pos ;
     SVECTOR     snake_pos ;
-    int         flag ;
     CONTROL   **ctrl;
+    int         flag ;
     MATRIX      mtx;
     MATRIX     *eye;
     int         i;
@@ -76,7 +79,7 @@ static void Act( Work *work )
     mtx = DG_ZeroMatrix;
 
     /* メッセージチェック */
-    switch ( THING_Msg_CheckMessage( ( u_short )work->name, 2, mes_list ) ){
+    switch ( THING_Msg_CheckMessage( ( unsigned short )work->name, 2, mes_list ) ){
       case 0:
         /* 水しぶき有効 */
         work->splash_flag = 1 ;
@@ -88,14 +91,16 @@ static void Act( Work *work )
     }
 
     if ( GM_PlayerControl == NULL ) return ;
-    /* スネーク中心部の水中バウンドチェック */
+
     flag = BoundInCheck( work->bound, &GM_PlayerControl->mov );
-    if ( work->snake_catch == 0  ){
-        /* スネークが飛び込んだかどうかをチェック */
-        if ( flag ){
+
+    if ( work->snake_catch == 0  )
+    {
+        if ( flag )
+        {
+            /* スネーク中心部の水中バウンドチェック */
             snake_pos = GM_PlayerControl->mov ;
             snake_pos.vy = work->bound[1].vy; /* 水面に座標を合わせる */
-// clang-format on
             if ( work->splash_flag )
             {
                 NewSplash2_800DB4E0( GM_PlayerControl->rot.vy + 2048, &snake_pos, 0 );
@@ -195,7 +200,7 @@ static void Act( Work *work )
     {
         if ( !flag )
         {
-            GM_SetSound( SE_JOUCHUU_OFF, SD_ASYNC );
+            GM_SetSound( 0xff0000fe, SD_ASYNC );
             ExecProc( work->proc_id, 0xBED3 );
             work->field_4C = 0;
             DG_FrameRate = 2;
@@ -221,14 +226,14 @@ static void Act( Work *work )
     }
 }
 
-/*----------------------------------------------------------------*/
+/*---------------------------------------------------------------------------*/
 
 static void Die( Work *work )
 {
     /* do nothing */
 }
 
-/*----------------------------------------------------------------*/
+/*---------------------------------------------------------------------------*/
 
 static int GetResources( Work *work, int name, int where )
 {
@@ -252,17 +257,17 @@ static int GetResources( Work *work, int name, int where )
     work->field_44 = THING_Gcl_GetInt('s');
     work->proc_id  = THING_Gcl_GetInt('e');
 
-    NewWaterView( name, where, work->bound, &work->color );
+    NewWaterView2( name, where, work->bound, &work->color );
     return 0;
 }
 
-/*----------------------------------------------------------------*/
+/*---------------------------------------------------------------------------*/
 
 void *NewWaterArea( int name, int where, int argc, char **argv )
 {
     Work *work ;
 
-    work = GV_NewActor( GV_ACTOR_USER, sizeof( Work ) ) ;
+    work = GV_NewActor( EXEC_LEVEL, sizeof( Work ) ) ;
     if ( work != NULL ) {
         GV_SetNamedActor( &( work->actor ), Act, Die, "wt_area.c" );
         if ( GetResources( work, name, where ) < 0 )

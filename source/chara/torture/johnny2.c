@@ -1,14 +1,12 @@
 #include "johnny2.h"
 #include "jfamas.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
 
-#include "chara/snake/shadow.h" // for NewHumanShadow
+#include "chara/snake/shadow.h" // for NewShadow
 #include "enemy/glight.h"       // for NewGunLight
 
 typedef struct _Work
@@ -31,6 +29,8 @@ typedef struct _Work
     char           pad1[0x8];
     SVECTOR        svec_7F8;
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 extern int s03c_dword_800C33D8;
 
@@ -173,7 +173,7 @@ static int GetResources(Work *work)
     indices.vy = 6;
     indices.vz = 12;
     indices.pad = 15;
-    work->shadow = NewHumanShadow(control, obj, indices);
+    work->shadow = NewShadow(control, obj, indices);
 
     if (work->shadow == NULL)
     {
@@ -187,7 +187,7 @@ void *NewJohnny2(void)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work == NULL)
     {
         return NULL;

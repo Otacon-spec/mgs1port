@@ -1,17 +1,18 @@
 #ifndef __MGS_OKAJIMA_WOLF2_H__
 #define __MGS_OKAJIMA_WOLF2_H__
 
-#include "game.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
 #include "menu/menuman.h"
 
-/*---------------------------------------------------------------------------*/
-
-typedef struct _Wolf2Alloc {
+typedef struct Wolf2Alloc
+{
     DR_TPAGE tpage[2];
     TILE     tile[2];
 } Wolf2Alloc;
 
-typedef struct _Work {
+typedef struct Wolf2Work
+{
     GV_ACT         actor;
     Wolf2Alloc    *alloc;
     CONTROL        control;
@@ -143,16 +144,6 @@ typedef struct _Work {
     int            fA68;
     int            fA6C;
     int            fA70;
-} Work;
-
-/*---------------------------------------------------------------------------*/
-
-// in wolf2act.c
-extern void WOLF_Init( Work *work );
-extern void WOLF_Act( Work *work );
-
-// in action.c
-extern void WOLF_Think( Work *work );
-extern void WOLF_Reset( Work *work );
+} Wolf2Work;
 
 #endif // __MGS_OKAJIMA_WOLF2_H__

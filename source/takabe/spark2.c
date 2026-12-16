@@ -1,11 +1,10 @@
 #include "spark2.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "common.h"
+#include "libdg/libdg.h"
+#include "libgv/libgv.h"
+#include "game/game.h"
+#include "sound/g_sound.h"
 
 typedef struct _Spark2Work
 {
@@ -30,6 +29,8 @@ typedef struct _Spark2Prim
 } Spark2Prim;
 
 const SVECTOR spark2_light_pos = {0, 0, 500, 0};
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 void s03e_spark2_800CA0E8(int count)
 {
@@ -236,11 +237,11 @@ int s03e_spark2_800CA55C(Spark2Work *work, MATRIX *world)
     return 0;
 }
 
-void *NewSpark2(MATRIX *world)
+void *NewSpark2_800CA714(MATRIX *world)
 {
     Spark2Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Spark2Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Spark2Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, s03e_spark2_800CA428, s03e_spark2_800CA520, "spark2.c");

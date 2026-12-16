@@ -2,12 +2,16 @@
 #include "enemy/eyeflash.h"     // for NewEyeflash
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
-#include "mts.h"        // for fprintf
+
+#include "common.h"
+#include "mts/mts.h" // for fprintf
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libhzd/libhzd.h"
+#include "game/game.h"
 
 #define SEGMENT_ATR ( HZD_SEG_NO_NAVIGATE )
 
@@ -20,6 +24,13 @@ extern int           COM_PlayerAddressOne[8];
 extern int           COM_VibTime;
 extern int           COM_PlayerMap;
 extern int           COM_SHOOTRANGE;
+
+const char aErrerrerrnotlinkroutedtod_800E0690[] = " Err Err Err Not Link Route [%d] to [%d] !!!!\n";
+const char aErrnozoneidingcl_800E06C0[] = "!!!!!!Err No Zone ID In Gcl !!!!!!!!\n";
+const char aKirari_800E06E8[] = "kirari01";
+const char aBefmapnamed_800E06F4[] = "bef map name =%d \n";
+const char aAftmapnamed_800E0708[] = "aft map name =%d \n";
+const char aRootchange_800E071C[] = " Root Change !!\n";
 
 unsigned short s00a_dword_800C351C[4] = { 100, 50, 25, 10 };
 
@@ -79,7 +90,7 @@ int s00a_command_800CA8E0( WatcherWork *work, int addr_in )
         res = HZD_Navigate( hzd, temp | ( temp << 8 ), local_addr, &svec );
         if ( res == addr )
         {
-            printf( " Err Err Err Not Link Route [%d] to [%d] !!!!\n", addr, addr_in );
+            printf( (char *)aErrerrerrnotlinkroutedtod_800E0690, addr, addr_in );
             return addr;
         }
 
@@ -115,7 +126,7 @@ void s00a_command_800CAA2C( WatcherWork *work, int addr )
     }
     else
     {
-        printf( "!!!!!!Err No Zone ID In Gcl !!!!!!!!\n" );
+        printf( (char *)aErrnozoneidingcl_800E06C0 );
     }
 }
 
@@ -132,6 +143,8 @@ void s00a_command_800CAB04( WatcherWork* work )
     work->target_pos  = COM_PlayerPositionOne[ work->field_B78 ];
     work->target_map  = COM_PlayerMapOne[ work->field_B78 ];
 }
+
+extern CONTROL *GM_WhereList[94];
 
 void s00a_command_800CAB74( WatcherWork* work )
 {
@@ -157,7 +170,7 @@ void s00a_command_800CAB74( WatcherWork* work )
     map = GM_FindMapZone( 1 << zone->padding );
     if ( map == NULL )
     {
-        printf( "!!!!!!Err No Zone ID In Gcl !!!!!!!!\n" );
+        printf( (char *)aErrnozoneidingcl_800E06C0 );
         work->target_map = COM_PlayerMapOne[ work->field_B78 ];
     }
     else
@@ -265,7 +278,7 @@ void s00a_command_800CAD84( WatcherWork *work )
                 }
                 else
                 {
-                    printf( "!!!!!!Err No Zone ID In Gcl !!!!!!!!\n" );
+                    printf( (char *)aErrnozoneidingcl_800E06C0 );
                     if ( s00a_command_800CEA9C( addr ) )
                     {
                         goto loop;
@@ -329,14 +342,42 @@ void s00a_command_800CAFD4( WatcherWork* work )
 
 void s00a_command_800CB0E0( WatcherWork* work )
 {
-    HZD_ZON *zone;
+    int v0, v1, a2;
+    HZD_HDL *hzd;
+    void *a1;
+    MAP *map;
+    HZD_DEF *hdr;
 
-    zone = HZD_GetZone( work->control.map->hzd, work->field_B7C );
-    work->target_addr = work->field_B7C | ( work->field_B7C << 8 );
+    v0 = work->field_B7C;
+    do {} while (0);
+    map = work->control.map;
+    v1 = v0 << 1;
+    v1 = v1 + v0;
+    hzd = map->hzd;
+    a2 = v0 << 8;
+    hdr = hzd->def;
+    v0 = v0 | a2;
+    a1 = hdr->zones;
+    v1 = v1 << 3;
+    work->target_addr = v0;
+    a1 = a1  + v1;
+
+    work->target_pos.vx = ((HZD_ZON*)a1)->x;
+    work->target_pos.vy = ((HZD_ZON*)a1)->y;
+    work->target_pos.vz = ((HZD_ZON*)a1)->z;
+    work->target_map = work->start_map;
+
+    //should just be this
+    /*
+    addr = work->field_B7C;
+    work->target_addr = addr | (addr << 8);
+    zone = &work->control.map->hzd->def->zones[ addr ];
+
     work->target_pos.vx = zone->x;
     work->target_pos.vy = zone->y;
     work->target_pos.vz = zone->z;
     work->target_map = work->start_map;
+    */
 }
 
 void s00a_command_800CB13C( WatcherWork* work )
@@ -924,7 +965,7 @@ int s00a_command_800CBDFC( WatcherWork* work )
     if ( count == 0 )
     {
         ENE_PutMark( work, 0 );
-        NewEyeflash( &work->body.objs->objs[6].world, &work->control.mov, "kirari01", 0 );
+        NewEyeflash( &work->body.objs->objs[6].world, &work->control.mov, aKirari_800E06E8, 0 );
         COM_VibTime = 10;
     }
 
@@ -1002,7 +1043,7 @@ int s00a_command_800CBF00( WatcherWork *work )
     ctrl->mov.vy = zone->y + 1000;
     ctrl->mov.vz = zone->z;
 
-    printf( "bef map name =%d \n", ctrl->map->index );
+    printf( (char *)aBefmapnamed_800E06F4, ctrl->map->index );
 
     map = GM_FindMapZone( 1 << zone->padding );
     if ( map )
@@ -1011,10 +1052,10 @@ int s00a_command_800CBF00( WatcherWork *work )
     }
     else
     {
-        printf( "!!!!!!Err No Zone ID In Gcl !!!!!!!!\n" );
+        printf( (char *)aErrnozoneidingcl_800E06C0 );
     }
 
-    printf( "aft map name =%d \n", ctrl->map->index );
+    printf( (char *)aAftmapnamed_800E0708, ctrl->map->index );
     return 1;
 }
 
@@ -1127,7 +1168,7 @@ int s00a_command_800CC2E8( WatcherWork* work )
 
     if ( work->param_c_root != work->param_root )
     {
-        fprintf( 1, " Root Change !!\n" );
+        fprintf( 1, (char *)aRootchange_800E071C );
         work->param_root = work->param_c_root;
         s00a_command_800CBA50( work );
         return 1;
@@ -1152,7 +1193,7 @@ int s00a_command_800CC344( WatcherWork *work )
 
     if ( work->count3 == 63 && !( work->field_BA1 & 16 ) && EnemyCommand.mode == TOP_COMM_TRAVEL )
     {
-        work->pad.sound = SE_V_ENE_INMYWAY; // 敵兵「邪魔だ！」
+        work->pad.sound = VO_ENEMY_INMYWAY;
     }
 
     if ( work->actend || work->count3 >= 301 )
@@ -1187,7 +1228,7 @@ int s00a_command_800CC44C( WatcherWork *work )
 
     if ( count == 0 && work->field_C00 == 0 )
     {
-        work->pad.sound = SE_V_ENE_LOST; // 敵兵「どこ行った？」
+        work->pad.sound = VO_ENEMY_WHEREDHEGO;
     }
 
     v1 = count / 30;
@@ -1250,7 +1291,7 @@ int Think3_NoiseModeWatch_800CC5C0( WatcherWork *work )
         {
             if( work->modetime[(  T_NOISE  )]  <= 1 )
             {
-                work->pad.sound = (  0x88   ) ; // SE_V_ENE_HUH
+                work->pad.sound = (  0x88   ) ; // VO_ENEMY_HUH
             }
             if( work->modetime[(  T_NOISE  )]  <= 3 )
             {
@@ -1264,7 +1305,7 @@ int Think3_NoiseModeWatch_800CC5C0( WatcherWork *work )
         else
         {
             if( work->modetime[(  T_NOISE  )] ) return 1;
-            work->pad.sound = SE_V_ENE_THATSOUND; // 敵兵「今の音は！」
+            work->pad.sound = VO_ENEMY_THATSOUND;
             ENE_PutMark( work ,BW_MARK );
             work->pad.dir = work->sn_dir;
         }
@@ -1354,11 +1395,11 @@ int s00a_command_800CC83C( WatcherWork* work )
     {
         if ( EnemyCommand.mode == TOP_COMM_TRAVEL )
         {
-            work->pad.sound = SE_V_ENE_HUH; // 敵兵「ん？」
+            work->pad.sound = VO_ENEMY_HUH;
         }
         else
         {
-            work->pad.sound = SE_V_ENE_WHATSTHAT; // 敵兵「何だ？」
+            work->pad.sound = VO_ENEMY_WHATSTHAT;
         }
         ENE_PutMark( work, 5 );
         work->pad.dir = work->sn_dir;
@@ -1397,7 +1438,7 @@ int s00a_command_800CC90C( WatcherWork *work )
 
     if ( work->count3 == 30 )
     {
-        work->pad.sound = SE_V_ENE_HUH; // 敵兵「ん？」
+        work->pad.sound = VO_ENEMY_HUH;
         ENE_PutMark( work, 5 );
     }
 
@@ -1414,7 +1455,7 @@ int s00a_command_800CC99C( WatcherWork *work )
 {
     if ( work->count3 == 0 )
     {
-        work->pad.sound = SE_V_ENE_HUH; // 敵兵「ん？」
+        work->pad.sound = VO_ENEMY_HUH;
         ENE_PutMark( work, BW_MARK );
         work->pad.dir = work->sn_dir;
     }
@@ -1447,7 +1488,7 @@ int s00a_command_800CCA28( WatcherWork *work )
         }
         else
         {
-            work->pad.sound = SE_V_ENE_LOST; // 敵兵「どこ行った？」
+            work->pad.sound = VO_ENEMY_WHEREDHEGO;
         }
     }
 
@@ -1568,7 +1609,7 @@ int s00a_command_800CCCAC( WatcherWork *work )
         work->pad.press |= 0x100000;
         if ( work->act_status & 1 )
         {
-            work->pad.sound = SE_V_ENE_GRENADE; // 敵兵「くらえ！」
+            work->pad.sound = VO_ENEMY_EATTHIS;
         }
 
     }

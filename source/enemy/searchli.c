@@ -1,11 +1,13 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "searchli.h"
 
+#include <stdlib.h>
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
 #include "anime/animconv/anime.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "strcode.h"
 
 #include "enemy/enemy.h"
@@ -64,6 +66,7 @@ typedef struct _Work
     MATRIX         lit_mtx;
 } Work;
 
+extern CONTROL *GM_WhereList[96];
 extern int     COM_VibTime;
 
 extern ENEMY_COMMAND     EnemyCommand;
@@ -80,10 +83,12 @@ const char aSearchliAngle4D[] = "ANGLE:%4d \n";
 
 const SVECTOR SearchliCenter_800E46D8 = {0, 0, 3000, 0};
 
-void COM_CallBikkuriSe(SVECTOR *, int);
+void s00a_command_800CEC40(SVECTOR *, int);
 void s01a_object_800D9424(CONTROL *, int);
 void s01a_800E2364(MATRIX *, SVECTOR *, VECTOR *);
 void s01a_lit_mdl_800E2D3C(GV_ACT *, int angle);
+
+#define EXEC_LEVEL GV_ACTOR_PREV
 
 void s01a_searchli_800D7320(DG_PRIM *prim, DG_TEX *tex, int r, int g, int b)
 {
@@ -196,7 +201,7 @@ int s01a_searchli_800D763C(Work *work)
 
     if (work->f2A0 == 0)
     {
-        COM_CallBikkuriSe(pos, 64);
+        s00a_command_800CEC40(pos, 64);
         COM_VibTime = 10;
     }
 
@@ -448,7 +453,7 @@ void Searchli_800D7C58(Work *work)
     {
         ENE_SetTopCommAL(255);
         ENE_SetGopointLast();
-        COM_CallBikkuriSe(&work->control.mov, 64);
+        s00a_command_800CEC40(&work->control.mov, 64);
         COM_VibTime = 10;
         work->f294 = 1;
         work->f29C = 4;
@@ -770,7 +775,7 @@ void SearchlightAct_800D86F0(Work *work)
     DG_SetPos2(&work->control.mov, &work->control.rot);
     ReadRotMatrix(&work->lit_mtx);
 
-    if (GM_Item == IT_Stealth)
+    if (GM_CurrentItemId == IT_Stealth)
     {
         work->f2A4 = 0;
         work->f2B4 = 0;
@@ -910,7 +915,7 @@ void SearchlightAct_800D86F0(Work *work)
             center = SearchliCenter_800E46D8;
             DG_SetPos2(&work->control.mov, &work->control.turn);
             DG_PutVector(&center, &center, 1);
-            DG_MakeCameraMatrix(DG_Chanl(0), &work->control.mov, &center, 320);
+            DG_LookAt(DG_Chanl(0), &work->control.mov, &center, 320);
         }
         else
         {
@@ -1119,7 +1124,7 @@ void *NewSearchlight(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, SearchlightAct_800D86F0, SearchlightDie_800D9274, "searchli.c");

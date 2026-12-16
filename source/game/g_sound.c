@@ -1,22 +1,19 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
 #include "game.h"
 
-#include "sd_cli.h"
-#include "g_sound.h"
-
-#include "mgstype.h"
-#include "libgv.h"
-#include "libdg.h"      // for DG_Chanl
+#include "sound/sd_cli.h"
+#include "sound/g_sound.h"
+#include "common.h"
+#include "libdg/libdg.h"
+#include "libgv/libgv.h"
 
 typedef struct _SEPARAM
 {
     short pan;
     short vol;
 } SEPARAM;
+
+extern GM_CameraSystemWork        GM_Camera;
+extern UnkCameraStruct2 gUnkCameraStruct2_800B7868;
 
 static inline void GM_Sound( int pan, int vol, int se_id, int exclude )
 {
@@ -92,7 +89,7 @@ STATIC int get_pan_vol_world(SVECTOR *pos, int size, SEPARAM *param)
     GV_SubVec3(pos, &GM_PlayerPosition, &diff);
     dir = GV_VecDir2(&diff) + 1024;
 
-    param->pan = get_pan(dir - GM_RenderCamera.rotate.vy, (dist * 31) / 7300);
+    param->pan = get_pan(dir - gUnkCameraStruct2_800B7868.rotate.vy, (dist * 31) / 7300);
     param->vol = vol;
 
     if (vol <= 0)
@@ -192,7 +189,7 @@ STATIC int get_pan_vol_bomb_world(SVECTOR *pos, int size, SEPARAM *param)
     GV_SubVec3(pos, &GM_PlayerPosition, &diff);
     dir = GV_VecDir2(&diff) + 1024;
 
-    param->pan = get_pan(dir - GM_RenderCamera.rotate.vy, (dist * 31) / 7700);
+    param->pan = get_pan(dir - gUnkCameraStruct2_800B7868.rotate.vy, (dist * 31) / 7700);
     param->vol = vol;
 
     if (vol <= 0)
@@ -262,7 +259,7 @@ STATIC int get_pan_vol_bomb_camera(SVECTOR *pos, int size, SEPARAM *param)
 
 STATIC int get_pan_vol_size(SEPARAM *param, SVECTOR *pos, int size)
 {
-    if (!(GM_GameStatus & STATE_CAM_CHANGE) && !GM_Camera.first_person)
+    if (!(GM_GameStatus & (STATE_BEHIND_CAMERA | GAME_FLAG_BIT_07)) && !GM_Camera.first_person)
     {
         if (get_pan_vol_world(pos, size, param) < 0)
         {
@@ -282,7 +279,7 @@ STATIC int get_pan_vol_size(SEPARAM *param, SVECTOR *pos, int size)
 
 STATIC int get_sound_normal(SEPARAM *param, SVECTOR *pos)
 {
-    if (!(GM_GameStatus & STATE_CAM_CHANGE) && !GM_Camera.first_person)
+    if (!(GM_GameStatus & (STATE_BEHIND_CAMERA | GAME_FLAG_BIT_07)) && !GM_Camera.first_person)
     {
         if (get_pan_vol_world(pos, 0, param) < 0)
         {
@@ -302,7 +299,7 @@ STATIC int get_sound_normal(SEPARAM *param, SVECTOR *pos)
 
 STATIC int get_sound_bomb(SEPARAM *param, SVECTOR *pos)
 {
-    if (!(GM_GameStatus & STATE_CAM_CHANGE) && !GM_Camera.first_person)
+    if (!(GM_GameStatus & (STATE_BEHIND_CAMERA | GAME_FLAG_BIT_07)) && !GM_Camera.first_person)
     {
         if (get_pan_vol_bomb_world(pos, 0, param) < 0)
         {
@@ -323,7 +320,7 @@ STATIC int get_sound_bomb(SEPARAM *param, SVECTOR *pos)
 
 STATIC int get_sound_real(SEPARAM *param, SVECTOR *pos)
 {
-    if (!(GM_GameStatus & STATE_CAM_CHANGE) && !GM_Camera.first_person)
+    if (!(GM_GameStatus & (STATE_BEHIND_CAMERA | GAME_FLAG_BIT_07)) && !GM_Camera.first_person)
     {
         return -1;
     }

@@ -1,11 +1,5 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
 #include "strcode.h"
+#include "game/game.h"
 #include "takabe/prim.h"
 
 typedef struct _JEEP_SYSTEM
@@ -26,6 +20,8 @@ typedef struct _JEEP_SYSTEM
 } JEEP_SYSTEM;
 
 extern JEEP_SYSTEM Takabe_JeepSystem;
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 typedef struct _Work
 {
@@ -109,7 +105,7 @@ void *NewJeepDrumFire(MATRIX *world, int arg1, int arg2)
 {
     Work* work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(work, s19b_jdrumfir_800CA13C, s19b_jdrumfir_800CA280, "jdrumfir.c");
@@ -168,4 +164,110 @@ void s19b_jdrumfir_800CA4A0(Work *work)
     prim->raise = 500;
 }
 
-#pragma INCLUDE_ASM("asm/overlays/s19b/s19b_jdrumfir_800CA564.s")
+void s19b_jdrumfir_800CA564(Work *work, int arg)
+{
+    SVECTOR  *speed;
+    SVECTOR  *vert;
+    POLY_FT4 *poly;
+    int       i;
+    int       b;
+    int       t;
+    int       x, y, w, h;
+
+    if (arg != 0)
+    {
+        if (work->field_5C < 0)
+        {
+            speed = &work->speeds[work->field_60];
+
+            speed->vx = work->field_58;
+            speed->vy = 0xFF;
+            speed->vz = GV_RandU(0x10);
+
+            vert = &work->vertices[work->field_60];
+
+            vert->vx = work->world.t[0] + GV_RandS(0x100) / 2;
+            vert->vz = work->world.t[2] + GV_RandS(0x100) / 2;
+
+            vert->pad = work->field_58 * 20 - 0xC8;
+            if (vert->pad < 0xC8)
+            {
+                vert->pad = 0xC8;
+            }
+            vert->vy = work->world.t[1] + vert->pad;
+
+            work->field_5C = 0xC;
+            work->field_60 = (work->field_60 + 1) & 0xF;
+        }
+        else
+        {
+            work->field_5C--;
+        }
+    }
+
+    vert = work->vertices;
+    speed = work->speeds;
+    poly = work->prim->packs[GV_Clock];
+
+    for (i = 16; i > 0; vert++, speed++, poly++, i--)
+    {
+        if (speed->vx != 0)
+        {
+            short f = speed->vz;
+            int   c = f & 3;
+
+            t = f / 4;
+
+            x = work->tex->off_x;
+            w = work->tex->w + 1;
+            poly->u0 = poly->u2 = x + (w * c) / 4;
+            poly->u1 = poly->u3 = x + (w * (c + 1)) / 4 - 1;
+
+            y = work->tex->off_y;
+            h = work->tex->h + 1;
+            poly->v0 = poly->v1 = y + (h * t) / 4;
+            poly->v2 = poly->v3 = y + (h * (t + 1)) / 4 - 1;
+
+            if (++speed->vz >= 0x10)
+            {
+                speed->vz = 0;
+            }
+
+            b = speed->vx * 16;
+            if (b >= 0x100)
+            {
+                b = 0xFF;
+            }
+
+            if (speed->vy > 0)
+            {
+                b -= speed->vy;
+                if (b < 0)
+                {
+                    b = 0;
+                }
+                speed->vy /= 2;
+            }
+
+            setRGB0(poly, b, b, b);
+
+            vert->pad -= 0xA;
+            if (vert->pad < 0xC8)
+            {
+                vert->pad = 0xC8;
+            }
+            if (vert->pad != 0xC8)
+            {
+                vert->vy -= 0xA;
+            }
+
+            speed->vx--;
+        }
+        else
+        {
+            vert->pad = 0;
+            setRGB0(poly, 0, 0, 0);
+        }
+    }
+}
+

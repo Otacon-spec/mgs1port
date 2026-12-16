@@ -1,24 +1,17 @@
 #include "libfs.h"
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libapi.h>
 #include <libcd.h>
 
-#include "mgstype.h"
-#include "isio.h"
-
-/*---------------------------------------------------------------------------*/
-
-int SECTION(".bss") FS_DiskNum;
-
-/*---------------------------------------------------------------------------*/
+#include "common.h"
+#include "libsio/isio.h"
 
 void FS_StartDaemon( void )
 {
-    SetMem( 2 );    // Set effective memory to 2MB (DTL-H2X00 has 8MB)
-    FS_CDInit();    // Init CD read system
+    SetMem(2);          // Set effective memory to 2MB (DTL-H2X00 has 8MB)
+    FS_CDInit();        // Init CD read system
     sio_output_stop();
 }
 

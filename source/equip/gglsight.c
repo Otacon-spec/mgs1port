@@ -1,20 +1,24 @@
 #include "equip.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
 #include "menu/menuman.h"
 #include "thing/sight.h"
 #include "chara/snake/sna_init.h"
+#include "linkvar.h"
 
 extern int    dword_8009F604;
 
 /*---------------------------------------------------------------------------*/
 // Night Vision/Thermal Goggles sight
+
+#define EXEC_LEVEL GV_ACTOR_AFTER2
 
 #define NV_GOGGLE_ID        0x9c26  // GV_StrCode("nv_ggle")
 #define NV_GOGGLE_SIGHT1    0x8504  // GV_StrCode("nv_ggle1")
@@ -517,7 +521,7 @@ void *NewGoggleSight(int type)
     short *arr;
     short *arr2;
 
-    work = GV_NewActor(GV_ACTOR_AFTER2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
 
     if (work)
     {

@@ -1,12 +1,19 @@
-#include <stdio.h>
+#include "snow.h"
+
 #include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 #include "strcode.h"
 
+extern CONTROL         *GM_WhereList[96];
+extern UnkCameraStruct2 gUnkCameraStruct2_800B7868;
+
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 typedef struct _SnowEntry
 {
@@ -272,9 +279,9 @@ static int Snow_800C59C8(Work *work, SnowEntry *entry)
     SVECTOR *targetp;
     int      diff;
 
-    GV_SubVec3(&GM_RenderCamera.target, &GM_RenderCamera.position, &front);
+    GV_SubVec3(&gUnkCameraStruct2_800B7868.target, &gUnkCameraStruct2_800B7868.position, &front);
     GV_LenVec3(&front, &scaled, GV_VecLen3(&front), work->f2550);
-    GV_AddVec3(&GM_RenderCamera.position, &scaled, &target);
+    GV_AddVec3(&gUnkCameraStruct2_800B7868.position, &scaled, &target);
 
     targetp = &target;
 
@@ -505,7 +512,7 @@ void *NewSnow(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GetOptions(work);

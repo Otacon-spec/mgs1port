@@ -1,15 +1,17 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "p_lamp.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "linkvar.h"
+#include "okajima/spark.h"
 #include "anime/animconv/anime.h"
 #include "bullet/blast.h"
-#include "okajima/spark.h"      // for NewSpark
+
 #include "takabe/cinema.h"      // for NewCinemaScreen, NewCinemaScreenClose
-#include "takabe/spark2.h"      // for NewSpark2
+#include "takabe/spark2.h"      // for NewSpark2_800CA714
 
 typedef struct _Work
 {
@@ -34,8 +36,12 @@ typedef struct _Work
     GV_ACT  *cinema_screen;
 } Work;
 
+#define EXEC_LEVEL GV_ACTOR_PREV
+
 SVECTOR p_lamp_target_svec_800C353C = {5, 5, 5};
 RECT    p_lamp_prim_rect_800C3544 = {100, 100, 200, 200};
+
+extern DG_CHANL DG_Chanls[3];
 
 void PLampLookAt_800CC9F4(Work *work, SVECTOR *eye, SVECTOR *center)
 {
@@ -54,7 +60,7 @@ void PLampLookAt_800CC9F4(Work *work, SVECTOR *eye, SVECTOR *center)
 
     GM_PadVibration = GV_RandU(2);
     GM_PadVibration2 = work->field_1CC * 255 / 42;
-    DG_MakeCameraMatrix(&DG_Chanls[1], eye, center, 320);
+    DG_LookAt(&DG_Chanls[1], eye, center, 320);
 }
 
 void PLamp_800CCBA8(POLY_FT4 *poly, DG_TEX *tex, int r, int g, int b)
@@ -92,7 +98,7 @@ void PLampDie_800CCCE0(Work *work)
 {
     if (work->cinema_screen)
     {
-        GM_GameStatus &= ~(STATE_RADAR_OFF | STATE_MENU_DISABLE | STATE_LIFE_OFF);
+        GM_GameStatus &= ~(STATE_RADAR_OFF | STATE_MENU_OFF | STATE_LIFEBAR_OFF);
         NewCinemaScreenClose(work->cinema_screen);
     }
 
@@ -170,12 +176,12 @@ void PLamp_800CCE6C(Work *work)
     switch (work->field_1C0)
     {
     case 0:
-        if (GM_Vitality == 0 || GM_GameOverTimer != 0)
+        if (GM_SnakeCurrentHealth == 0 || GM_GameOverTimer != 0)
         {
             break;
         }
 
-        GM_GameStatus |= STATE_RADAR_OFF | STATE_MENU_DISABLE | STATE_LIFE_OFF;
+        GM_GameStatus |= STATE_RADAR_OFF | STATE_MENU_OFF | STATE_LIFEBAR_OFF;
         work->cinema_screen = NewCinemaScreen(2000000000, 0);
         work->field_1C4 = 0;
         work->field_1C8 = 0;
@@ -330,7 +336,7 @@ void PLamp_800CCE6C(Work *work)
             mat.t[2] = work->center.vz;
             if (!(i & 7))
             {
-                NewSpark2(&mat);
+                NewSpark2_800CA714(&mat);
             }
             NewSpark(&mat, 0);
         }
@@ -342,8 +348,8 @@ void PLamp_800CCE6C(Work *work)
         mat.t[0] = work->center.vx;
         mat.t[1] = work->center.vy;
         mat.t[2] = work->center.vz;
-        NewSpark2(&mat);
-        NewSpark2(&mat);
+        NewSpark2_800CA714(&mat);
+        NewSpark2_800CA714(&mat);
         GM_SeSet2(0, 0x3F, 0xB5);
         work->field_1C0 = 3;
         GM_PadVibration = 0;
@@ -494,7 +500,7 @@ void *NewPilotLamp(int name, int where)
     Work *work;
     int        n_verts;
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, PLampAct_800CD5C0, PLampDie_800CCCE0, "p_lamp.c");

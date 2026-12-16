@@ -1,13 +1,12 @@
 #include "equip.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "common.h"
+#include "libdg/libdg.h"
+#include "linkvar.h"
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_AFTER
 
 typedef struct _Work
 {
@@ -48,7 +47,7 @@ static void SwapTextures(OBJECT *a1)
 
 static void Die(Work *work)
 {
-    if (!(GM_Configuration & GM_CONFIG_TUXEDO))
+    if (!(GM_OptionFlag & OPTION_TUXEDO))
     {
         SwapTextures(work->parent);
     }
@@ -58,14 +57,14 @@ static void Die(Work *work)
 
 void *NewBodyArmor(CONTROL *control, OBJECT *parent, int num_parent)
 {
-    Work *work = GV_NewActor(GV_ACTOR_AFTER, sizeof(Work));
+    Work *work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work)
     {
         GV_SetNamedActor(&work->actor, NULL, Die, "bodyarm.c");
 
         work->parent = parent;
 
-        if (!(GM_Configuration & GM_CONFIG_TUXEDO))
+        if (!(GM_OptionFlag & OPTION_TUXEDO))
         {
             SwapTextures(parent);
         }

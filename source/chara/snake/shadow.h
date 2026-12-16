@@ -1,12 +1,9 @@
 #ifndef __MGS_CHARA_SHADOW_H__
 #define __MGS_CHARA_SHADOW_H__
 
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"       // for CONTROL, OBJECT
+#include "game/game.h"
 
-void *NewHumanShadow(CONTROL *root_ctrl, OBJECT *root_obj, SVECTOR units);
-void *NewHumanShadow2(CONTROL *root_ctrl, OBJECT *root_obj, SVECTOR units, int **enabled);
+void *NewShadow(CONTROL *control, OBJECT *parent, SVECTOR indices);
+void *NewShadow2(CONTROL *control, OBJECT *parent, SVECTOR indices, int **enabled);
 
 #endif // __MGS_CHARA_SHADOW_H__

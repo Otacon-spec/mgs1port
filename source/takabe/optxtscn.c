@@ -1,12 +1,13 @@
 #include "optxtscn.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
 #include "takabe/thing.h"
 
 typedef struct OpTxtScnUnk
@@ -64,6 +65,8 @@ OpTxtScnUnk opening_dword_800C33E4[2] =
     {{0, 0, 32, 10}, {0, 0, 32, 70},   opening_dword_800C32C8, opening_dword_800C32C8},
     {{0, 0, 20, 5},  {0, 128, 32, 70}, opening_dword_800C32C8, opening_dword_800C32C8}
 };
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 #define getTPageX(tp) (((tp) << 6) & 0x3c0)
 #define getTPageY(tp) ((((tp) << 4) & 0x100) + (((tp) >> 2) & 0x200))
@@ -266,7 +269,7 @@ int OptxtscnGetResources_800CD080(Work *work)
         DG_QueueObjs(objs);
         DG_GroupObjs(objs, GM_CurrentMap);
 
-        tex = DG_GetTexture(def->models[0].texids[0]);
+        tex = DG_GetTexture(def->model[0].materials[0]);
         tex->clut = work->field_2C->clut;
         tex->tpage = (work->field_28->tpage & 0xFF9F) | 0x20;
 
@@ -286,7 +289,7 @@ void *NewOpTxtScn_800CD29C(void)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, OptxtscnAct_800CCDE8, OpTxtScnDie_800CCFFC, "optxtscn.c");

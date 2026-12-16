@@ -1,11 +1,19 @@
-#include <stdio.h>
-#include <stdlib.h>
+#include "preope.h"
+
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "sound/g_sound.h"
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_MANAGER
 
 // FIXME: it's the same struct as in change.c (in change overlay)
 typedef struct _Unknown
@@ -852,7 +860,7 @@ void *NewPreviousOperation(int name, int where, int argc, char **argv)
 
     GM_GameStatus |= STATE_ALL_OFF;
 
-    work = GV_NewActor(GV_ACTOR_MANAGER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "preope.c");

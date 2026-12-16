@@ -5,9 +5,9 @@
 #include <libgte.h>
 #include <libgpu.h>
 
-#include "mgstype.h"
-#include "libgv.h"      // for GV_GetCache, etc.
-#include "game.h"       // for GM_Configuration
+#include "common.h"
+#include "libgv/libgv.h"
+#include "linkvar.h"
 
 // This struct describes the structure of
 // "rubi.res" file.
@@ -1117,20 +1117,20 @@ long font_draw_string(KCB *kcb, long xtop, long ytop, const char *string, long c
                 goto block_136;
 
             case 0x901D:
-                next_mdata = (GM_Configuration & GM_CONFIG_BUTTON_MASK) == GM_CONFIG_BUTTON_TYPE_C ? 0x9024 : 0x901D;
+                next_mdata = (GM_OptionFlag & OPTION_BUTTON_MASK) == OPTION_BUTTON_TYPE_C ? 0x9024 : 0x901D;
                 goto block_136;
 
             case 0x901E:
             case 0x9024:
-                switch (GM_Configuration & GM_CONFIG_BUTTON_MASK)
+                switch (GM_OptionFlag & OPTION_BUTTON_MASK)
                 {
-                case GM_CONFIG_BUTTON_TYPE_A:
+                case OPTION_BUTTON_TYPE_A:
                     next_mdata = d;
                     break;
-                case GM_CONFIG_BUTTON_TYPE_B:
+                case OPTION_BUTTON_TYPE_B:
                     next_mdata = 0x9018;
                     break;
-                case GM_CONFIG_BUTTON_TYPE_C:
+                case OPTION_BUTTON_TYPE_C:
                     next_mdata = 0x901D;
                     break;
                 }

@@ -1,10 +1,11 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "elevator.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "libhzd/libhzd.h"
+#include "game/game.h"
 #include "game/vibrate.h"
 #include "takabe/thing.h"
 #include "bullet/bakudan.h"
@@ -65,6 +66,8 @@ typedef struct _Work
 
 extern int           bakudan_count_8009F42C;
 extern int           counter_8009F448;
+extern int           GM_N_WhereList;
+extern CONTROL      *GM_WhereList[96];
 extern CONTROL      *tenage_ctrls_800BDD30[16];
 extern int           tenage_ctrls_count_800BDD70;
 extern HITTABLE      GM_C4Datas[C4_COUNT];
@@ -85,9 +88,11 @@ void Elevator_800DA3F8(Work *, HZD_GRP *);
 int  Elevator_800DA464(Work *, void *);
 void Elevator_800DA57C(int proc, long arg);
 
-void      Takabe_ReshadeModel(DG_OBJS *objs, DG_LITS *lit);
-DG_OBJS * Takabe_MakeElevatorPreshade(int model, DG_LITS *lit);
+void      Takabe_ReshadeModel(DG_OBJS *objs, LIT *lit);
+DG_OBJS * Takabe_MakeElevatorPreshade(int model, LIT *lit);
 void      Takabe_FreeObjs(DG_OBJS *objs);
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 void ElevatorAct_800D8EA8(Work *work)
 {
@@ -336,7 +341,7 @@ void ElevatorAct_800D8EA8(Work *work)
                     floor = work->floors;
                     for (n_floors = work->n_floors; n_floors > 0; n_floors--)
                     {
-                        if (HZD_LevelHazardCheckOne(floor, &(*tenage)->mov) & 0x1)
+                        if (HZD_GetFloorHit(floor, &(*tenage)->mov) & 0x1)
                         {
                             HZD_GetLevelHeight((int *)&sp20);
                             mov = &(*tenage)->mov;
@@ -725,7 +730,7 @@ void *NewElevator(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, ElevatorAct_800D8EA8, ElevatorDie_800D97D8, "elevator.c");

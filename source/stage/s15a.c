@@ -1,24 +1,26 @@
 #define DECLARE_NEWCHARA_PROTOS
 #include "charalst.h"
+extern void *NewValcan_800D9864(int, int);
+extern void AN_Smoke_800CE08C(void *);
 
 CHARA _StageCharacterEntries[] = {
-    CHARA_CAT_IN,       /* chara カットインカメラ */
-    CHARA_WALL,         /* chara 障害物 */
-    CHARA_ASIOTOKUN,    /* chara 足音君 */
-    CHARA_SNEBREATH,    /* chara スネーク息 */
-    CHARA_FADEIO,       /* chara フェードイン・アウト */
-    CHARA_VALCAN,       /* chara バルカン */
-    CHARA_CONTAINER,    /* chara コンテナ */
-    CHARA_GASEFFECT,    /* chara ガス効果 */
-    CHARA_CROW,         /* chara カラス */
-    CHARA_CINEMA,       /* chara シネマスクリーン */
-    CHARA_TEXTURE,      /* chara テクスチャ */
-    CHARA_LIFEUP,       /* chara ライフ増加 */
-    CHARA_DYNWALL,      /* chara 透明壁 */
-    CHARA_DYNFLOOR,     /* chara 透明床 */
-    CHARA_BLOOD_POOL,   /* chara 血溜り */
+    CHARA_CAT_IN,
+    CHARA_WALL,
+    CHARA_ASIOTOKUN,
+    CHARA_SNEBREATH,
+    CHARA_FADEIO,
+    { 0x9ff5, (NEWCHARA *)NewValcan_800D9864 },
+    CHARA_CONTAINER,
+    CHARA_GASEFFECT,
+    CHARA_CROW,
+    CHARA_CINEMA,
+    CHARA_TEXTURE,
+    CHARA_LIFEUP,
+    CHARA_DYNWALL,
+    CHARA_DYNFLOOR,
+    CHARA_BLOOD_POOL,
 
-    DEMO_SMOKE,
+    { 0x0002, (NEWCHARA *)AN_Smoke_800CE08C },
     DEMO_FADEIN,
     DEMO_FADEOUT,
     DEMO_BLOOD,

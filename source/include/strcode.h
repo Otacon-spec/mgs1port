@@ -95,6 +95,7 @@
 //-----------------------------------------------------------------------------
 
 // Init "stage" (always loaded before each stage)
+#define KMD_LOPRYHEI            0xd7e3 // GV_StrCode( "lopryhei" )
 #define KMD_NULL                0xe224 // GV_StrCode( "null" )
 #define KMD_SNAKE               0x992d // GV_StrCode( "snake" )
 #define KMD_GOGGLES             0xe1d2 // GV_StrCode( "goggles" )
@@ -118,11 +119,7 @@
 #define KMD_KAGE                0x117c // GV_StrCode( "kage" )
 #define KMD_IPPANHEI            0x96b6 // GV_StrCode( "ippanhei" )
 #define KMD_BOX_01              0x4d5f // GV_StrCode( "box_01" )
-#define KMD_BOX_04              0x4d62 // GV_StrCode( "box_04" )
-#define KMD_BOX_05              0x4d63 // GV_StrCode( "box_05" )
 #define KMD_LOW_109P            0xff15 // GV_StrCode( "low_109p" )
-#define KMD_LOPRYHEI            0xd7e3 // GV_StrCode( "lopryhei" )
-#define KMD_LOWHEI              0x0c37 // GV_StrCode( "lowhei" )
 
 // Stage s00a/d00a (docks)
 #define KMD_SNE_WET2            0x7693 // GV_StrCode( "sne_wet2" )
@@ -139,12 +136,5 @@
 
 #define SNAKE_NAME              0x21ca  // GV_StrCode("スネーク")
 #define RCM_NAME                0x50ae  // GV_StrCode("RCM")
-
-//-----------------------------------------------------------------------------
-// Chara Messages
-//-----------------------------------------------------------------------------
-
-#define OPEN_MES                0x43d3
-#define CLOSE_MES               0x4235
 
 #endif // __MGS_STRCODE_H__

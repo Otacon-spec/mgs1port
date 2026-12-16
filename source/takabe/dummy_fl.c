@@ -1,34 +1,14 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "dummy_fl.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "libhzd/libhzd.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "game/vibrate.h"
 #include "takabe/thing.h"
-
-extern CONTROL *tenage_ctrls_800BDD30[16];
-extern int      tenage_ctrls_count_800BDD70;
-
-/* in takabe/object.c */
-extern DG_OBJS *Takabe_MakePreshade(int model, DG_LITS *lit);
-extern void Takabe_FreeObjs(DG_OBJS *objs);
-extern void Takabe_ReshadeModel(DG_OBJS *, DG_LITS *);
-extern void Takabe_RefreshObjectPacks(DG_OBJS *);
-
-extern void s01a_800E2364(MATRIX *mtx, SVECTOR *in, VECTOR *out);
-
-/*----------------------------------------------------------------*/
-
-typedef struct
-{
-    MATRIX  mat;
-    SVECTOR vec;
-} SCRPAD_DATA;
-
-char dummy_floor_800C3610[] = {0x7F, 0x01, 0x00, 0x00};
-char dummy_floor_800C3614[] = {0x50, 0x04, 0x00, 0x00};
 
 typedef struct _FLOOR_OBJ
 {
@@ -41,52 +21,69 @@ typedef struct _FLOOR_OBJ
     SVECTOR  bounds[5];
 } FLOOR_OBJ;
 
-typedef struct _Work {
-    GV_ACT      actor;
-    int         name;
-    int         map;
-    char        pad[0x4];
-    FLOOR_OBJ   flr_obj[2];
-    MATRIX      world;
-    MATRIX      light[2];
-    SVECTOR     f15C;
-    MATRIX      f164;
-    int         f184;
-    int         f188;
-    int         raise;
-    int         f190;
-    int         f194;
-    int         f198;
-    int         f19C;
-    int         f1A0;
-    int         f1A4;
-// clang-format off
-    int         add_speed ; /* 落下加速度 */
-    int         rot_z ;     /* 蝶番角度 */
-    int         close_wait ;/* 落し穴が閉じるまでの最低時間 */
-    //int         wepon_fall_flag ;   /* C4&クレイモア落下フラグ */
+typedef struct _Work
+{
+    GV_ACT    actor;
+    int       name;
+    int       map;
+    char      pad[0x4];
+    FLOOR_OBJ flr_obj[2];
+    MATRIX    world;
+    MATRIX    light[2];
+    SVECTOR   f15C;
+    MATRIX    f164;
+    int       f184;
+    int       f188;
+    int       raise;
+    int       f190;
+    int       f194;
+    int       f198;
+    int       f19C;
+    int       f1A0;
+    int       f1A4;
+    int       add_speed; /* 落下加速度 */
+    int       rot_z; /* 蝶番角度 */
+    int       close_wait; /* 落し穴が閉じるまでの最低時間 */
+	//int       wepon_fall_flag ; /* C4&クレイモア落下フラグ */
 
-    int         proc_id ;   /* 猶予時......時呼び出し用 */
+    int       proc_id;
 
-    /* shading関連 */
-    int         shade_flag;
+	/* shading関連 */
+    int       shade_flag;
 
-    /* 扉当たり判定用可動壁データ */
-    int         hzd_flag;
-    HZD_HDL     *hzd;
-    HZD_FLR     flr[2];
-} Work ;
+	/* 扉当たり判定用可動壁データ */
+    int       hzd_flag;
+    HZD_HDL  *hzd;
+    HZD_FLR   floors[2];
+} Work;
 
-//static u_short mes_list[2] = { OPEN_MES, CLOSE_MES };
-static SVECTOR  normal = {0, 4096, 0};
+typedef struct
+{
+    MATRIX  mat;
+    SVECTOR vec;
+} SCRPAD_DATA;
 
-/*----------------------------------------------------------------*/
+char dummy_floor_800C3610[] = {0x7F, 0x01, 0x00, 0x00};
+char dummy_floor_800C3614[] = {0x50, 0x04, 0x00, 0x00};
+
+SVECTOR normal = {0, 4096, 0};
+
+extern CONTROL *tenage_ctrls_800BDD30[16];
+extern int      tenage_ctrls_count_800BDD70;
+
+void Takabe_FreeObjs(DG_OBJS *objs);
+void Takabe_ReshadeModel(DG_OBJS *, LIT *);
+void Takabe_RefreshObjectPacks(DG_OBJS *);
+
+DG_OBJS *Takabe_MakePreshade(int model, LIT *lit);
+
+void s01a_800E2364(MATRIX *mtx, SVECTOR *in, VECTOR *out);
+
 /* モデル初期化 */
-static void InitPreshadeObject( Work *work, FLOOR_OBJ *flr_obj, int model_name, int map );
-static void MakeFloor( SVECTOR *in, HZD_FLR *floor );
+static void InitPreshadeObject(Work *work, FLOOR_OBJ *flr_obj, int model_name, int map);
+static void MakeFloor(SVECTOR *in, HZD_FLR *floor);
 
-/*----------------------------------------------------------------*/
-// clang-format on
+#define EXEC_LEVEL GV_ACTOR_USER
 
 static void Act(Work *work)
 {
@@ -157,7 +154,7 @@ static void Act(Work *work)
             {
                 if (work->f198 == 1)
                 {
-                    GM_PitfallDeathCount++;
+                    GM_UnkFlagA0++;
                     dword_800ABA1C = 1;
 
                     if (work->proc_id != 0)
@@ -173,7 +170,7 @@ static void Act(Work *work)
                 work->close_wait = 40;
             }
 
-            THING_Hzd_800C4874(0, NULL, 2, work->flr);
+            THING_Hzd_800C4874(0, NULL, 2, work->floors);
 
             scratch = (SCRPAD_DATA *)SCRPAD_ADDR;
 
@@ -224,7 +221,7 @@ static void Act(Work *work)
         if ((GM_GameOverTimer == 0) && (work->f198 == 1))
         {
             work->f1A4 = 1;
-            GM_PitfallDeathCount++;
+            GM_UnkFlagA0++;
             dword_800ABA1C = 1;
 
             if (work->proc_id != 0)
@@ -313,8 +310,8 @@ static void Die(Work *work)
 {
     if (work->hzd_flag != 0)
     {
-        HZD_DequeueDynamicFloor(work->hzd, &work->flr[0]);
-        HZD_DequeueDynamicFloor(work->hzd, &work->flr[1]);
+        HZD_DequeueDynamicFloor(work->hzd, &work->floors[0]);
+        HZD_DequeueDynamicFloor(work->hzd, &work->floors[1]);
     }
 
     work->flr_obj[0].objs->flag = ( DG_FLAG_TEXT | DG_FLAG_PAINT | DG_FLAG_TRANS | DG_FLAG_BOUND | DG_FLAG_ONEPIECE | DG_FLAG_IRTEXTURE );
@@ -390,14 +387,14 @@ static int GetResources(Work *work, int name, int map)
     for (i = 0; i < 2; i++)
     {
         flap = &work->flr_obj[i];
-        mdl = flap->objs->def->models;
+        mdl = flap->objs->def->model;
         bound = flap->bounds;
 
-        xmax = mdl->lx;
-        xmin = mdl->ux;
+        xmax = mdl->min.vx;
+        xmin = mdl->max.vx;
 
-        zmax = mdl->lz;
-        zmin = mdl->uz;
+        zmax = mdl->min.vz;
+        zmin = mdl->max.vz;
 
         for (j = 4; j > 0; j--)
         {
@@ -433,8 +430,8 @@ static int GetResources(Work *work, int name, int map)
         DG_RotVector(&normal, &bounds[4], 1);
 
         work->hzd = GM_GetMap(map)->hzd;
-        MakeFloor(bounds, &work->flr[i]);
-        HZD_QueueDynamicFloor(work->hzd, &work->flr[i]);
+        MakeFloor(bounds, &work->floors[i]);
+        HZD_QueueDynamicFloor(work->hzd, &work->floors[i]);
 
         flap++;
     }
@@ -451,7 +448,7 @@ void *NewDummyFloor(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         work->name = name;
@@ -475,10 +472,10 @@ static void InitPreshadeObject(Work *work, FLOOR_OBJ *flr_obj, int model_name, i
     flr_obj->objs = Takabe_MakePreshade(model_name, NULL);
     flr_obj->objs->flag = ( DG_FLAG_TEXT | DG_FLAG_PAINT | DG_FLAG_TRANS | DG_FLAG_BOUND | DG_FLAG_ONEPIECE | DG_FLAG_IRTEXTURE );
 
-    mdl = flr_obj->objs->def->models;
-    flr_obj->f34.vx = mdl->ux - mdl->lx;
-    flr_obj->f34.vy = mdl->uy - mdl->ly;
-    flr_obj->f34.vz = mdl->uz - mdl->lz;
+    mdl = flr_obj->objs->def->model;
+    flr_obj->f34.vx = mdl->max.vx - mdl->min.vx;
+    flr_obj->f34.vy = mdl->max.vy - mdl->min.vy;
+    flr_obj->f34.vz = mdl->max.vz - mdl->min.vz;
 
     flr_obj->objs->objs[0].raise = work->raise;
 }

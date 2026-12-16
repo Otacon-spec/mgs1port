@@ -1,17 +1,19 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "camera.h"
+
+#include "common.h"
+#include "mts/mts.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "linkvar.h"
+#include "bullet/blast.h"
+#include "okajima/spark.h"
+#include "enemy/enemy.h"
+#include "sound/g_sound.h"
 #include "strcode.h"
 
-#include "mts.h"        // for mts_get_tick_count
-
-#include "enemy/enemy.h"
-#include "bullet/blast.h"       // for AN_Blast_Mini
-#include "okajima/spark.h"      // for NewSpark
-#include "takabe/spark2.h"      // for NewSpark2
+#include "takabe/spark2.h"      // for NewSpark2_800CA714
 
 typedef struct _Work
 {
@@ -30,7 +32,7 @@ typedef struct _Work
     int            field_128;
     int            field_12C;
     int            field_130;
-    SVECTOR        rot[1]; // TODO: are there 2 rots?
+    SVECTOR        rots[1]; // TODO: are there 2 rots?
     int            field_13C;
     int            field_140;
     MATRIX         light;
@@ -81,8 +83,7 @@ typedef struct _Work
     int            field_28C;
 } Work;
 
-#undef TARGET_FLAG
-#define TARGET_FLAG ( TARGET_POWER | TARGET_SEEK )
+#define EXEC_LEVEL  GV_ACTOR_PREV
 
 #define SEGMENT_ATR ( HZD_SEG_NO_NAVIGATE )
 
@@ -90,15 +91,17 @@ typedef struct _Work
 #define LENS_DY     175
 #define LENS_DZ     600
 
-static RECT Rect = {120, 120, 240, 240};
-static SVECTOR Size = {300, 300, 300, 0};
+RECT    camera_rect_800C3B68 = {120, 120, 240, 240};
+SVECTOR Size_800C3B70 = {300, 300, 300, 0};
 
 extern char s01a_dword_800E44CC[];
 
 extern TOPCOMMAND_STRUCT TOPCOMMAND;
 extern int               COM_VibTime;
 
-void AN_CameraSmoke(SVECTOR *pos);
+extern CONTROL         *GM_WhereList[96];
+
+void AN_Unknown_800D6EB0(SVECTOR *pos);
 
 // duplicate of s03e_guncame_800C7118
 void s01a_camera_800D4CFC(DG_PRIM *prim, DG_TEX *tex, int r, int g, int b)
@@ -149,7 +152,7 @@ int s01a_camera_800D4E08(Work *work)
     int      dir;
     int      dir2;
 
-    if (GM_Item == IT_Stealth)
+    if (GM_CurrentItemId == IT_Stealth)
     {
         work->field_1DC = 0;
         return 0;
@@ -255,8 +258,8 @@ int s01a_camera_800D515C(Work *work)
     s01a_camera_800D509C(work);
     if (field_1EC == 15)
     {
-        COM_CallBikkuriSe(&work->control.mov, 32);
-        AN_HeadMark(&work->body.objs[1].world, 0);
+        s00a_command_800CEC40(&work->control.mov, 32);
+        AN_Unknown_800CA1EC(&work->body.objs[1].world, 0);
         COM_VibTime = 10;
         s01a_camera_800D50EC(work);
     }
@@ -590,8 +593,8 @@ void s01a_camera_800D5A68(Work *work)
         ENE_SetTopCommAL(255);
         ENE_SetGopointLast();
         COM_VibTime = 0xA;
-        COM_CallBikkuriSe(&work->control.mov, 0x20);
-        AN_HeadMark(&work->body.objs[1].world, 0);
+        s00a_command_800CEC40(&work->control.mov, 0x20);
+        AN_Unknown_800CA1EC(&work->body.objs[1].world, 0);
         s01a_camera_800D50EC(work);
         work->field_1E0 = 1;
         work->field_1E8 = 4;
@@ -694,7 +697,7 @@ void s01a_camera_800D5D1C(Work *work)
         }
         if (work->field_1F0 == work->field_1F0 / 12 * 12)
         {
-            NewSpark2(&mat);
+            NewSpark2_800CA714(&mat);
         }
     }
 
@@ -708,7 +711,7 @@ void s01a_camera_800D5D1C(Work *work)
         work->field_23C[i].vx += work->field_1FC[i].vx;
         work->field_23C[i].vy += work->field_1FC[i].vy;
         work->field_23C[i].vz += work->field_1FC[i].vz;
-        AN_CameraSmoke(&work->field_23C[i]);
+        AN_Unknown_800D6EB0(&work->field_23C[i]);
     }
     if (work->field_1F0 >= 40)
     {
@@ -950,7 +953,7 @@ int s01a_camera_800D61AC(Work *work, int arg1, int arg2)
     return 0;
 }
 
-static int InitArm(Work *work)
+int InitArm_800D640C(Work *work)
 {
     OBJECT_NO_ROTS *obj;
 
@@ -989,7 +992,7 @@ void s01a_camera_800D648C(POLY_FT4 *poly, DG_TEX *tex, int col)
     poly->clut = (unsigned short)tex->clut;
 }
 
-static int InitLed(Work *work)
+int InitLed_800D6504(Work *work)
 {
     DG_PRIM *prim;
     DG_TEX  *tex;
@@ -997,7 +1000,7 @@ static int InitLed(Work *work)
     work->field_184.vx = 50;
     work->field_184.vy = 300;
     work->field_184.vz = 350;
-    prim = GM_MakePrim(DG_PRIM_RECTANGLE | DG_PRIM_POLY_FT4, 1, &work->field_184, &Rect);
+    prim = GM_MakePrim(DG_PRIM_RECTANGLE | DG_PRIM_POLY_FT4, 1, &work->field_184, &camera_rect_800C3B68);
     work->field_194 = prim;
     if (prim != NULL)
     {
@@ -1053,34 +1056,34 @@ int CameraGetResources_800D65EC(Work *work, int arg1, int arg2)
     }
     GM_InitObjectNoRots(body, GV_StrCode(opt), 0x32D, 0);
 
-// clang-format off
-/*...リ稼ぎ */
-    body->objs->rots = work->rot ;
-//#else
-//    GM_ConfigObjectJoint( body ) ;
-//#endif
-    GM_ConfigObjectLight( (OBJECT*)body, &work->light ) ;
-    GM_ConfigObjectStep( (OBJECT*)body, &( work->control.step ) ) ;
-    DG_GetLightMatrix2( &(ctrl->mov), &work->light ) ;
+    body->objs->rots = work->rots;
+    GM_ConfigObjectLight((OBJECT *)body, &work->light);
+    GM_ConfigObjectStep((OBJECT *)body, &work->control.step);
+    DG_GetLightMatrix2(&ctrl->mov, &work->light);
 
-    work->lens_shift.vx = LENS_DX ;
-    work->lens_shift.vy = LENS_DY ;
-    work->lens_shift.vz = LENS_DZ ;
+    work->lens_shift.vx = LENS_DX;
+    work->lens_shift.vy = LENS_DY;
+    work->lens_shift.vz = LENS_DZ;
 
-    InitArm( work );
-    InitLed( work );
+    InitArm_800D640C(work);
+    InitLed_800D6504(work);
+
+/*
 #ifdef DEBUGVIEW
-    InitView( work );
+	InitView( work );
 #endif
+*/
 
 /* ターゲット確保 */
-    work->target = target = GM_AllocTarget() ;
-    if( target != NULL ){
-        GM_SetTarget( target, TARGET_FLAG, ENEMY_SIDE, &Size ) ;
-    }else{
+    work->target = target = GM_AllocTarget();
+    if (target)
+    {
+        GM_SetTarget(target, 20, ENEMY_SIDE, &Size_800C3B70);
+    }
+    else
+    {
         return -1;
     }
-// clang-format on
 
     work->field_284 = 1;
     work->field_286 = 0;
@@ -1098,11 +1101,11 @@ void CameraDie_800D678C(Work *work)
     GM_FreeTarget(work->target);
 }
 
-void *NewCameraSet(int name, int where, int argc, char **argv)
+void *NewCamera_800D67F8(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, CameraAct_800D5F64, CameraDie_800D678C, "camera.c");

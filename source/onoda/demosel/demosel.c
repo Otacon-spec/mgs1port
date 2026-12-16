@@ -1,20 +1,28 @@
+#include "demosel.h"
+
 #include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
 #include <libcd.h>
-#include "game.h"
 
-#include "mts.h"        // for mts_wait_vbl
-#include "libfs.h"      // for FS_ResetCdFilePosition
+#include "common.h"
+#include "mts/mts.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libfs/libfs.h"
+#include "libgcl/libgcl.h"
 #include "font/font.h"
+#include "game/game.h"
+#include "sound/g_sound.h"
 
 #include "../change/met_logo.h" // for NewMetalGearLogo
 
 extern int    FS_DiskNum;
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_MANAGER
 
 // FIXME: it's the same struct as in change.c (in change overlay)
 typedef struct _Unknown
@@ -1578,7 +1586,7 @@ void *NewDemoSelect(int arg0, int arg1)
 
     GM_GameStatus |= STATE_ALL_OFF;
 
-    work = GV_NewActor(GV_ACTOR_MANAGER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "demosel.c");

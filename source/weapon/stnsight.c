@@ -1,19 +1,22 @@
 #include "weapon.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
 #include "menu/menuman.h"
 #include "chara/snake/sna_init.h"
 #include "thing/sgtrect3.h"
 #include "thing/sight.h"
+#include "linkvar.h"
 
 extern int              amissile_alive_8009F490;
 extern SVECTOR          svector_8009F494;
+extern unsigned short   gOldRootCnt_800B1DC8[];
 extern TARGET          *target_800BDF00;
 
 /*---------------------------------------------------------------------------*/
@@ -50,6 +53,8 @@ extern TARGET          *target_800BDF00;
 // clang-format on
 /*---------------------------------------------------------------------------*/
 // Stinger Sight
+
+#define EXEC_LEVEL      GV_ACTOR_AFTER2
 
 #define STINGER_SIGHT   GV_StrCode("stinger")
 
@@ -300,7 +305,7 @@ static void SetMissileRect( Work *work, u_long *ot )
 
         lines = work->lines3[GV_Clock];
 
-        DG_Clip(&DG_Chanl(0)->clip_rect, DG_Chanl(0)->screen);
+        DG_Clip(&DG_Chanl(0)->clip_rect, DG_Chanl(0)->clip_distance);
         SetRotMatrix(&DG_Chanl(0)->eye_inv);
         SetTransMatrix(&DG_Chanl(0)->eye_inv);
         RotTransPers(&svector_8009F494, (long *)&sxy, &p, &flag);
@@ -358,7 +363,7 @@ static void stnsight_act_helper_80068BF4( Work *work, u_long *ot )
     int             s0;
     int             s2 = 24;
     int             v1;
-    unsigned short *s4 = DG_ChanlTime;
+    unsigned short *s4 = gOldRootCnt_800B1DC8;
     int             uVar9 = s4[0];
     POLY_G4        *poly = work->bg_prim[GV_Clock]; // s5
 
@@ -719,7 +724,7 @@ void *NewStnSight( CONTROL *root_ctrl )
         return NULL;
     }
 
-    work = GV_NewActor(GV_ACTOR_AFTER2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "stnsight.c");

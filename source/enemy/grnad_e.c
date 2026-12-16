@@ -4,15 +4,20 @@
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "game/game.h"
 #include "strcode.h"
+
 #include "bullet/tenage.h"      // for NewTenage3
 #include "weapon/weapon.h"      // for GRD_*
 
 extern void *NewBlast(MATRIX *world /*, BLAST_DATA *blast_data */);
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL      GV_ACTOR_USER
 
 #define GRENADE_MODEL   0x3b88  // GV_StrCode("grenade")
 
@@ -127,7 +132,7 @@ static void *InitGrenadeEnemy(CONTROL *control, OBJECT *parent, int num_parent, 
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "grnad_e.c");

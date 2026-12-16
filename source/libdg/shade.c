@@ -1,8 +1,8 @@
 #include "libdg.h"
-
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
+#include "common.h"
 
 void DG_ShadeStart( void )
 {
@@ -164,12 +164,12 @@ STATIC void DG_ShadeObj( DG_OBJ *obj, int idx )
     {
         model = obj->model;
 
-        gte_ldrgb( ( model->flag & DG_MODEL_TRANS ) ?
+        gte_ldrgb( ( model->flags & DG_MODEL_TRANS ) ?
                    &DG_PacketCode[1] :
                    &DG_PacketCode[0] );
 
-        normals = (Unit *)model->norms;
-        n_normals = model->n_norms;
+        normals = (Unit *)model->normals;
+        n_normals = model->n_normals;
 
         *(Unit *)getScratchAddr(8) = normals[0];
         *(Unit *)getScratchAddr(11) = normals[1];
@@ -191,7 +191,7 @@ STATIC void DG_ShadeObj( DG_OBJ *obj, int idx )
             gte_strgb3( &scratch[-1].d0, &scratch[-1].d1, &scratch[-1].d2 );
         }
 
-        if ( !( model->flag & DG_MODEL_INDIRECT ) )
+        if ( !( model->flags & DG_MODEL_INDIRECT ) )
         {
             packs = DG_ShadePacks( (unsigned int *)model->nindices, packs, obj->n_packs );
         }

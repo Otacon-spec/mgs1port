@@ -1,13 +1,14 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "dummy_wl.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
 #include "anime/animconv/anime.h"
+#include "game/game.h"
 #include "takabe/thing.h"
 #include "bullet/bakudan.h"
+#include "linkvar.h"
 
 typedef struct _Work
 {
@@ -50,10 +51,12 @@ typedef struct _Work
     HZD_SEG  field_19C;
 } Work;
 
+#define EXEC_LEVEL GV_ACTOR_USER
+
 SVECTOR s04a_dword_800C3620 = {100, 100, 100};
 
 void     Takabe_FreeObjs(DG_OBJS *objs);
-DG_OBJS *Takabe_MakePreshade(int model, DG_LITS *lit);
+DG_OBJS *Takabe_MakePreshade(int model, LIT *lit);
 
 extern HITTABLE      GM_C4Datas[C4_COUNT];
 
@@ -193,7 +196,7 @@ int DummyWallGetResources_800D7178(Work *work, int name, int where)
     GM_ConfigObjectLight(obj, &work->field_108);
 
     DummyWall_800D7104(work);
-    DummyWall_800D7488(work, &work->field_24.objs->def->models[0]);
+    DummyWall_800D7488(work, &work->field_24.objs->def->model[0]);
 
     svec1.vx = work->field_16C;
     svec1.vy = work->field_16E;
@@ -230,7 +233,7 @@ void *NewDummyWall(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, DummyWallAct_800D6E64, DummyWallDie_800D70A4, "dummy_wl.c");
@@ -263,7 +266,7 @@ void DummyWall_800D7488(Work *work, DG_MDL *mdl)
     min_vx = min_vy = min_vz = 32000;
 
     numVertex = mdl->n_verts;
-    vertexIndexOffsetIter = mdl->verts;
+    vertexIndexOffsetIter = mdl->vertices;
 
     for (; numVertex > 0; vertexIndexOffsetIter++, numVertex--)
     {

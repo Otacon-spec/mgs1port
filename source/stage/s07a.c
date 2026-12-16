@@ -3,7 +3,7 @@
 
 CHARA _StageCharacterEntries[] = {
     CHARA_ASIOTOKUN,    /* chara 足音君 */
-    CHARA_FADEIO,       /* chara フェードイン・アウト */
+    CHARA_FADEIO,       /* chara 白黒フェド */
     CHARA_COMMANDER,    /* chara コマンダー */
     CHARA_WATCHER,      /* chara 巡回兵 */
     CHARA_MERYL7,
@@ -14,7 +14,7 @@ CHARA _StageCharacterEntries[] = {
     CHARA_DYNWALL,      /* chara 透明壁 */
     CHARA_TEXTURE,      /* chara テクスチャ */
     CHARA_CINEMA,       /* chara シネマスクリーン */
-    CHARA_CAT_IN,       /* chara カットインカメラ */
+    CHARA_CAT_IN,
 
     CHARA_END
 };

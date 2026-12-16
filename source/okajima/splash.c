@@ -1,9 +1,9 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "splash.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
 
 typedef struct _Work
 {
@@ -14,6 +14,8 @@ typedef struct _Work
     SVECTOR  pos[64];
     int      time;
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 RECT rect_800C3420 = {50, 50, 100, 100};
 
@@ -160,11 +162,11 @@ int SplashGetResources_800C8C6C(Work *work, MATRIX *mat, int rgb)
     return 0;
 }
 
-void *NewSplash(MATRIX *mat, int rgb)
+void *NewSplash_800C8D6C(MATRIX *mat, int rgb)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, SplashAct_800C8BA8, SplashDie_800C8C30, "splash.c");

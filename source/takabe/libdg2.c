@@ -1,16 +1,9 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
+#include "common.h"
 #include "inline_n.h"
-#include <gtemac.h>
-
-#include "mgstype.h"
 #include "inline_x.h"
-#include "libdg.h"
-#include "libgv.h"      // for GV_Clock, etc.
-#include "game.h"       // for GM_GameStatus
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 
 // Modified versions of functions from libdg
 
@@ -24,6 +17,8 @@ short SECTION(".bss") * s12c_800DAA40;
 short SECTION(".bss") * s12c_800DAA44;
 short SECTION(".bss") * s12c_800DAA48;
 short SECTION(".bss") * s12c_800DAA4C;
+
+extern unsigned int *ptr_800B1400[256];
 
 void s12c_800D497C(int arg0, int arg1)
 {
@@ -430,7 +425,7 @@ void FogSortChanl_800D4E98(DG_CHANL *chanl, int idx)
     int             type;
 
     scratch = get_scratch();
-    scratch->buf = (unsigned int **)DG_DivideBuffer;
+    scratch->buf = ptr_800B1400;
     scratch->ot = chanl->ot[idx] + 1;
 
     s12c_800D4CF4(scratch->ot);
@@ -475,36 +470,23 @@ void FogSortChanl_800D4E98(DG_CHANL *chanl, int idx)
     gte_strgb_s0(*(void **)0x1F800018);
 }
 
-typedef struct {
-    /* +0x00 */ VECTOREX bound_min;
-    /* +0x0C */ VECTOREX bound_max;
-    /* +0x18 */ /* TODO */
-} ScrPad;
-
-#define SCRPAD      ((ScrPad *)SCRPAD_ADDR)
-
-#define BOUND_MIN   (SCRPAD->bound_min)
-#define BOUND_MAX   (SCRPAD->bound_max)
-
-// #define CURRENT     (&(SCRPAD->current))
-// #define N_INSIDE    (&(SCRPAD->n_inside))
-// #define INSIDE      (SCRPAD->inside)
-
-static inline void CopyBounds( int *input )
+static inline void copy_bounding_box_to_spad(DG_BOUND *bounds)
 {
-    BOUND_MIN.vx = input[ 0 ];
-    BOUND_MIN.vy = input[ 1 ];
-    BOUND_MIN.vz = input[ 2 ];
-    BOUND_MAX.vx = input[ 3 ];
-    BOUND_MAX.vy = input[ 4 ];
-    BOUND_MAX.vz = input[ 5 ];
+    DG_BOUND *bounding_box = (DG_BOUND *)SCRPAD_ADDR;
+    bounding_box->min.vx = bounds->min.vx;
+    bounding_box->min.vy = bounds->min.vy;
+    bounding_box->min.vz = bounds->min.vz;
+
+    bounding_box->max.vx = bounds->max.vx;
+    bounding_box->max.vy = bounds->max.vy;
+    bounding_box->max.vz = bounds->max.vz;
 }
 
-static inline void GetClipBounds( int flag, SVECTOR *clip )
+static inline void set_svec_from_bounding_box(int i, SVECTOR *svec)
 {
-    clip->vx = ( flag & 1 ) ? BOUND_MAX.vx : BOUND_MIN.vx;
-    clip->vy = ( flag & 2 ) ? BOUND_MAX.vy : BOUND_MIN.vy;
-    clip->vz = ( flag & 4 ) ? BOUND_MAX.vz : BOUND_MIN.vz;
+    svec->vx = i & 1 ? ((long *)SCRPAD_ADDR)[3] : ((long *)SCRPAD_ADDR)[0];
+    svec->vy = i & 2 ? ((long *)SCRPAD_ADDR)[4] : ((long *)SCRPAD_ADDR)[1];
+    svec->vz = i & 4 ? ((long *)SCRPAD_ADDR)[5] : ((long *)SCRPAD_ADDR)[2];
 }
 
 void DG_BoundObjs_800D5010(DG_OBJS *objs, int idx, unsigned int flag, int in_bound_mode)
@@ -516,8 +498,9 @@ void DG_BoundObjs_800D5010(DG_OBJS *objs, int idx, unsigned int flag, int in_bou
     DG_OBJ    *obj;
     DVECTOR   *dvec;
     SVECTOR   *svec;
-    VECTOREX  *vec3_1;
-    VECTOREX  *vec3_2;
+    DG_VECTOR *vec3_1;
+    DG_VECTOR *vec3_2;
+    DG_BOUND  *mdl_bounds;
 
     n_models = objs->n_models;
     obj = (DG_OBJ *)&objs->objs;
@@ -534,9 +517,10 @@ void DG_BoundObjs_800D5010(DG_OBJS *objs, int idx, unsigned int flag, int in_bou
                 gte_SetTransMatrix(&obj->screen);
 
                 svec = (SVECTOR *)(SCRPAD_ADDR + 0x18);
-                CopyBounds(&obj->model->lx);
-                vec3_1 = (VECTOREX *)(SCRPAD_ADDR + 0x30);
-                vec3_2 = (VECTOREX *)(SCRPAD_ADDR + 0x60);
+                mdl_bounds = (DG_BOUND *)&obj->model->min;
+                copy_bounding_box_to_spad(mdl_bounds);
+                vec3_1 = (DG_VECTOR *)(SCRPAD_ADDR + 0x30);
+                vec3_2 = (DG_VECTOR *)(SCRPAD_ADDR + 0x60);
                 i = 9;
 
                 while (i > 0)
@@ -544,7 +528,7 @@ void DG_BoundObjs_800D5010(DG_OBJS *objs, int idx, unsigned int flag, int in_bou
                     n_bounding_box_vec = 3;
                     do
                     {
-                        GetClipBounds(i, svec);
+                        set_svec_from_bounding_box(i, svec);
                         ++svec;
                         --i;
                         --n_bounding_box_vec;
@@ -728,13 +712,14 @@ void FogBoundChanl_800D5500(DG_CHANL *chanl, int idx)
     int          local_group_id;
     DVECTOR     *dvec;
     SVECTOR     *svec;
-    VECTOREX    *vec3_1;
-    VECTOREX    *vec3_2;
+    DG_VECTOR   *vec3_1;
+    DG_VECTOR   *vec3_2;
+    DG_BOUND    *mdl_bounds;
     int          n_bounding_box_vec;
     unsigned int flag;
     short       *scrpad;
 
-    DG_Clip(&chanl->clip_rect, chanl->screen);
+    DG_Clip(&chanl->clip_rect, chanl->clip_distance);
 
     scrpad = (short *)SCRPAD_ADDR;
     memcpy(scrpad + 0x90 / 2, DG_ClipMax, 4);
@@ -763,9 +748,10 @@ void FogBoundChanl_800D5500(DG_CHANL *chanl, int idx)
                     gte_SetTransMatrix(&current_objs->objs->screen);
 
                     svec = (SVECTOR *)(SCRPAD_ADDR + 0x18);
-                    CopyBounds(&current_objs->def->lx);
-                    vec3_1 = (VECTOREX *)(SCRPAD_ADDR + 0x30);
-                    vec3_2 = (VECTOREX *)(SCRPAD_ADDR + 0x60);
+                    mdl_bounds = (DG_BOUND *)&current_objs->def->min;
+                    copy_bounding_box_to_spad(mdl_bounds);
+                    vec3_1 = (DG_VECTOR *)(SCRPAD_ADDR + 0x30);
+                    vec3_2 = (DG_VECTOR *)(SCRPAD_ADDR + 0x60);
                     i = 9;
 
                     while (i > 0)
@@ -773,7 +759,7 @@ void FogBoundChanl_800D5500(DG_CHANL *chanl, int idx)
                         n_bounding_box_vec = 3;
                         do
                         {
-                            GetClipBounds(i, svec);
+                            set_svec_from_bounding_box(i, svec);
                             ++svec;
                             --i;
                             --n_bounding_box_vec;
@@ -960,7 +946,7 @@ void s12c_800D5A34(DG_OBJ *obj, int idx)
         id = 0;
         while (obj)
         {
-            tex_ids = obj->model->texids;
+            tex_ids = obj->model->materials;
             for (n_packs = obj->n_packs; n_packs > 0; --n_packs)
             {
                 current_id = *tex_ids;
@@ -1035,15 +1021,15 @@ void s12c_800D5B00(DG_CHANL *chanl, int idx)
 // clang-format on
 
 // DG_Trans_Chanl_helper_simple_8001DF48
-void s12c_800D5C48(PVECTOR *a0, int count)
+void s12c_800D5C48(DG_PVECTOR *a0, int count)
 {
-    VECTOREX     *scrpd_nidx;
-    VECTOREX     *scrpd_nidx2;
+    DG_VECTOR    *scrpd_nidx;
+    DG_VECTOR    *scrpd_nidx2;
     register long v1 asm("t2"); // FIXME
     long          v2, v3, v4, v5;
 
-    scrpd_nidx = (VECTOREX *)getScratchAddr(0);
-    scrpd_nidx2 = (VECTOREX *)getScratchAddr(128);
+    scrpd_nidx = (DG_VECTOR *)getScratchAddr(0);
+    scrpd_nidx2 = (DG_VECTOR *)getScratchAddr(128);
 
     v1 = a0[0].vxy;
     v2 = a0[0].vz;
@@ -1272,7 +1258,7 @@ POLY_GT4 *s12c_800D5DE0(unsigned int *pFaceIndices, POLY_GT4 *pPoly, int n_packs
         *((char *)((verts) + 128) + 3) = res;                   \
     }
 
-static inline void DG_TransVerticesBound(PVECTOR *verts, int n_verts)
+static inline void DG_TransVerticesBound(DG_PVECTOR *verts, int n_verts)
 {
     int      vert_count;
     DVECTOR *results_xy;
@@ -1348,14 +1334,14 @@ void s12c_800D6020(DG_OBJ *obj, int idx)
 {
     POLY_GT4   *packs;
     DG_MDL     *mdl;
-    PVECTOR    *verts;
+    DG_PVECTOR *verts;
 
     packs = obj->packs[idx];
 
     while (obj)
     {
         mdl = obj->model;
-        verts = (PVECTOR *)mdl->verts;
+        verts = (DG_PVECTOR *)mdl->vertices;
 
         if (*(unsigned short *)0x1F8001FE & 1)
         {
@@ -1366,7 +1352,7 @@ void s12c_800D6020(DG_OBJ *obj, int idx)
             s12c_800D5C48(verts, mdl->n_verts);
         }
 
-        *(unsigned short *)0x1F8001FC = !(mdl->flag & DG_MODEL_BOTHFACE);
+        *(unsigned short *)0x1F8001FC = !(mdl->flags & DG_MODEL_BOTHFACE);
         do
         {
         } while (0);
@@ -1389,7 +1375,7 @@ void FogTransChanl_800D63B0(DG_CHANL *chanl, int idx)
     DG_OBJ   *pParent;
     short     uVar1;
 
-    DG_Clip(&chanl->clip_rect, chanl->screen);
+    DG_Clip(&chanl->clip_rect, chanl->clip_distance);
 
     ppObjs = (DG_OBJS **)chanl->queue;
 
@@ -1416,7 +1402,7 @@ void FogTransChanl_800D63B0(DG_CHANL *chanl, int idx)
             pParent = &pObjs->objs[pMdl->parent];
 
             ((POLY_GT4 **)pScratchpad)[0xfe] = pParent->packs[GV_Clock];
-            ((SVECTOR **)pScratchpad)[0xff] = pMdl->verts;
+            ((SVECTOR **)pScratchpad)[0xff] = pMdl->vertices;
 
             gte_SetRotMatrix(&pObj->screen);
             gte_SetTransMatrix(&pObj->screen);
@@ -1558,19 +1544,19 @@ void s12c_800D6698(DG_MDL *mdl)
 {
     int            n_normals;
     long          *nidx;
-    VECTOREX      *scrpd_nidx2;
+    DG_VECTOR     *scrpd_nidx2;
     unsigned long *code;
     long           v1, v2, v3, v4, v5, v6;
 
     code = DG_PacketCode;
-    if (mdl->flag & DG_MODEL_TRANS)
+    if (mdl->flags & DG_MODEL_TRANS)
     {
         code = &DG_PacketCode[1];
     }
 
     gte_ldrgb(code);
-    nidx = (long *)mdl->norms;
-    n_normals = mdl->n_norms;
+    nidx = (long *)mdl->normals;
+    n_normals = mdl->n_normals;
 
     v1 = nidx[0];
     v2 = nidx[1];
@@ -1579,7 +1565,7 @@ void s12c_800D6698(DG_MDL *mdl)
     v5 = nidx[4];
     v6 = nidx[5];
 
-    scrpd_nidx2 = (VECTOREX *)0x1F800020;
+    scrpd_nidx2 = (DG_VECTOR *)0x1F800020;
     while (n_normals > 0)
     {
         gte_ldVXY0(v1);
@@ -1745,9 +1731,9 @@ POLY_GT4 *s12c_800D67F0(unsigned int *face_normals, POLY_GT4 *packs, int n_packs
 void s12c_800D6958(DG_OBJ *obj, int idx)
 {
     // int n_normals;
-    // VECTOREX* nidx;
-    // VECTOREX* scrpd_nidx;
-    // VECTOREX* scrpd_nidx2;
+    // DG_VECTOR* nidx;
+    // DG_VECTOR* scrpd_nidx;
+    // DG_VECTOR* scrpd_nidx2;
     // unsigned long *code;
     POLY_GT4 *pack;
     DG_MDL   *mdl;
@@ -1761,20 +1747,20 @@ void s12c_800D6958(DG_OBJ *obj, int idx)
         s12c_800D6698(mdl);
         /*
         code = DG_PacketCode;
-        if ( mdl->flag & DG_MODEL_TRANS )
+        if ( mdl->flags & DG_MODEL_TRANS )
         {
             code = &DG_PacketCode[1];
         }
 
         gte_ldrgb( code );
-        scrpd_nidx = (VECTOREX*)0x1F800020;
-        nidx = (VECTOREX*)mdl->norms; //a2
-        n_normals = mdl->n_norms;
+        scrpd_nidx = (DG_VECTOR*)0x1F800020;
+        nidx = (DG_VECTOR*)mdl->normals; //a2
+        n_normals = mdl->n_normals;
 
         scrpd_nidx[0] = nidx[0]; //maybe copyvector macro
         scrpd_nidx[1] = nidx[1];
 
-        scrpd_nidx2 = (VECTOREX*)0x1F800020;
+        scrpd_nidx2 = (DG_VECTOR*)0x1F800020;
         while ( n_normals > 0 )
         {
 
@@ -1791,7 +1777,7 @@ void s12c_800D6958(DG_OBJ *obj, int idx)
         }
         */
 
-        if (!(mdl->flag & 0x10000))
+        if (!(mdl->flags & 0x10000))
         {
             pack = s12c_800D6744((unsigned int *)mdl->nindices, pack, obj->n_packs);
         }

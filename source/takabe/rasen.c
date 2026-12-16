@@ -1,12 +1,13 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "rasen.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
 #include "bullet/bakudan.h"
 #include "bullet/jirai.h"
+#include "game/game.h"
+#include "linkvar.h"
 
 // Actor created by NewRasen
 typedef struct _Work
@@ -18,7 +19,7 @@ typedef struct _Rasen2Item
 {
     DG_OBJS *objs;
     DG_DEF  *def;
-    DG_LITS *lit;
+    LIT     *lit;
 } Rasen2Item;
 
 // Actor created by NewRasen2
@@ -38,8 +39,11 @@ typedef struct _Rasen2Work
     GV_ACT        *field_238;
 } Rasen2Work;
 
-int Rasen_MapSection = 0;
-int Rasen_LookSection = 0;
+#define EXEC_LEVEL      GV_ACTOR_MANAGER
+#define EXEC_LEVEL2     GV_ACTOR_USER
+
+int rasen_800C3404 = 0;
+int rasen_800C3408 = 0;
 int rasen_800C340C = 0;
 
 int s11c_dword_800C3410 = 0x00000000;
@@ -64,17 +68,23 @@ typedef struct RasenUnk_800D2C84
 
 RasenUnk_800D2C84 SECTION(".bss") rasen_800D2C84;
 
-unsigned short SECTION(".bss") Rasen_Maps[4];
+unsigned short SECTION(".bss")
+    rasen_el_800D2CA4[4]; // TODO: rename to rasen_* ? or move to rasen_el? - everything will come clear in s11a where
+                          // there's only rasen.c, no rasen_el.c
 
 void Takabe_FreeObjs(DG_OBJS *objs);
 void Takabe_RefreshObjectPacks(DG_OBJS *objs);
-void Takabe_ReshadeModel(DG_OBJS *objs, DG_LITS *lit);
+void Takabe_ReshadeModel(DG_OBJS *objs, LIT *lit);
 void Takabe_FreeDuplicateMemory();
 
+extern GM_CameraSystemWork       GM_Camera;
+extern CONTROL        *GM_WhereList[96];
+extern int             GM_N_WhereList;
 extern int             bakudan_count_8009F42C;
 extern HITTABLE        GM_C4Datas[C4_COUNT];
 extern HITTABLE        GM_ClayDatas[8];
 extern int             counter_8009F448;
+extern GM_SnakeCameraWork GM_SnakeCamera;
 
 void Rasen2IterBakudanJirai_800CA3A4(Rasen2Work *work, MAP *oldMap, MAP *newMap)
 {
@@ -86,7 +96,7 @@ void Rasen2IterBakudanJirai_800CA3A4(Rasen2Work *work, MAP *oldMap, MAP *newMap)
     int          yoff;
     int          bitmask;
 
-    if (Rasen_LookSection == 1)
+    if (rasen_800C3408 == 1)
     {
         yoff = -32000;
         bitmask = 0;
@@ -152,7 +162,7 @@ void Rasen2SearchWhereList_800CA568(Rasen2Work *work, MAP *toFind, MAP *map)
     int       count;
 
     control = GM_WhereList;
-    if (Rasen_LookSection == 1)
+    if (rasen_800C3408 == 1)
     {
         for (count = GM_N_WhereList; count > 0; count--, control++)
         {
@@ -164,7 +174,7 @@ void Rasen2SearchWhereList_800CA568(Rasen2Work *work, MAP *toFind, MAP *map)
             }
         }
     }
-    else if (Rasen_LookSection == 2)
+    else if (rasen_800C3408 == 2)
     {
         for (count = GM_N_WhereList; count > 0; count--, control++)
         {
@@ -191,7 +201,7 @@ void Rasen2UpdateChnlQueue_800CA678(Rasen2Work *work, int bitmask1, int bitmask2
     // per comment in DG_CHANL: "queue can contain DG_PRIM as
     // well, probably void*"
 
-    if (Rasen_LookSection == 1)
+    if (rasen_800C3408 == 1)
     {
         for (count = chanl->queue_size - chanl->prim_index; count > 0; count--)
         {
@@ -211,7 +221,7 @@ void Rasen2UpdateChnlQueue_800CA678(Rasen2Work *work, int bitmask1, int bitmask2
             }
         }
     }
-    else if (Rasen_LookSection == 2)
+    else if (rasen_800C3408 == 2)
     {
         for (count = chanl->queue_size - chanl->prim_index; count > 0; count--)
         {
@@ -278,20 +288,20 @@ void Rasen2Act_800CA79C(Rasen2Work *work)
             rasen_800D2C84.field_10.vx = msgs->message[1];
             rasen_800D2C84.field_10.vy = msgs->message[2] + s11c_dword_800C3414;
             rasen_800D2C84.field_10.vz = msgs->message[3];
-            if (Rasen_LookSection == 1)
+            if (rasen_800C3408 == 1)
             {
                 rasen_800D2C84.field_10.vy -= 32000;
             }
-            else if (Rasen_LookSection == 2)
+            else if (rasen_800C3408 == 2)
             {
                 rasen_800D2C84.field_10.vy += 32000;
             }
         }
     }
 
-    if (Rasen_LookSection != 0)
+    if (rasen_800C3408 != 0)
     {
-        mapid = Rasen_Maps[Rasen_MapSection];
+        mapid = rasen_el_800D2CA4[rasen_800C3404];
         old_map = GM_PlayerControl->map;
         new_map = GM_GetMap(mapid);
 
@@ -340,7 +350,7 @@ void Rasen2Act_800CA79C(Rasen2Work *work)
                 j2 = vy2 % 16;
                 if (vy2 < 16)
                 {
-                    DG_VisibleObjs(work->field_170[Rasen_MapSection][j2]);
+                    DG_VisibleObjs(work->field_170[rasen_800C3404][j2]);
                 }
             }
         }
@@ -353,7 +363,7 @@ void Rasen2Act_800CA79C(Rasen2Work *work)
             j2 = vy2 % 16;
             if (vy2 < 16)
             {
-                DG_VisibleObjs(work->field_170[Rasen_MapSection][j2]);
+                DG_VisibleObjs(work->field_170[rasen_800C3404][j2]);
             }
         }
     }
@@ -407,17 +417,17 @@ int Rasen2GetResources_800CAC64(Rasen2Work *work, int name, int where)
 
     map_index_bit =
         GM_FindMap(GCL_StrToInt(GCL_NextStr()))->index;
-    Rasen_Maps[0] = map_index_bit;
+    rasen_el_800D2CA4[0] = map_index_bit;
     work->field_28 |= map_index_bit;
 
     map_index_bit =
         GM_FindMap(GCL_StrToInt(GCL_NextStr()))->index;
-    Rasen_Maps[1] = map_index_bit;
+    rasen_el_800D2CA4[1] = map_index_bit;
     work->field_28 |= map_index_bit;
 
     map_index_bit =
         GM_FindMap(GCL_StrToInt(GCL_NextStr()))->index;
-    Rasen_Maps[2] = map_index_bit;
+    rasen_el_800D2CA4[2] = map_index_bit;
     work->field_28 |= map_index_bit;
 
     if (GCL_GetOption('m'))
@@ -431,9 +441,9 @@ int Rasen2GetResources_800CAC64(Rasen2Work *work, int name, int where)
 
     for (i = 0; i < 3; i++)
     {
-        if (map == Rasen_Maps[i])
+        if (map == rasen_el_800D2CA4[i])
         {
-            Rasen_MapSection = i;
+            rasen_800C3404 = i;
         }
     }
 
@@ -471,7 +481,7 @@ int Rasen2GetResources_800CAC64(Rasen2Work *work, int name, int where)
 
             objs->world = DG_ZeroMatrix;
             objs->world.t[1] = 4000 * j - 32250;
-            objs->group_id = Rasen_Maps[i];
+            objs->group_id = rasen_el_800D2CA4[i];
         }
     }
 
@@ -507,7 +517,7 @@ void *NewRasen2(int name, int where)
 {
     Rasen2Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Rasen2Work));
+    work = GV_NewActor(EXEC_LEVEL2, sizeof(Rasen2Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Rasen2Act_800CA79C, Rasen2Die_800CAB74, "rasen.c");
@@ -544,7 +554,7 @@ void Rasen2_800CB150(Rasen2Work *work)
 {
     DG_DEF     *def;
     DG_OBJS    *objs;
-    DG_LITS    *lit;
+    LIT        *lit;
     Rasen2Item *item;
     int         i;
 
@@ -618,8 +628,8 @@ void Rasen_800CB34C()
         GM_Camera.type = 0;
         GV_SubVec3(&GM_Camera.target, &GM_Camera.position, &svec);
         GV_OriginPadSystem(GV_VecDir2(&svec) + 2048);
-        GM_SetCameraBound(&rasen_800C3418, &rasen_800C3420, 0);
-        GM_SetCameraLimit(&rasen_800C3418, &rasen_800C3420, 0);
+        GM_CameraSetBound(&rasen_800C3418, &rasen_800C3420, 0);
+        GM_CameraSetLimit(&rasen_800C3418, &rasen_800C3420, 0);
         GM_Camera.rotate.vy = rasen_800D2C84.field_18;
     }
     else if (rasen_800C340C == 1)
@@ -683,34 +693,34 @@ void RasenAct_800CB530(Work *work)
     {
         return;
     }
-    Rasen_LookSection = 0;
+    rasen_800C3408 = 0;
 
     if (GM_WhereList[0]->name)
     {
-        if (GM_FirstPerson || GM_Camera.first_person == 0 || (GM_Camera.flag & 0x200))
+        if (GM_UnkFlagBE || GM_Camera.first_person == 0 || (GM_Camera.flag & 0x200))
         {
             level = GM_PlayerControl->levels[0] + 1100;
 
-            if (level >= 16000 - s11c_dword_800C3410 && Rasen_MapSection < 2)
+            if (level >= 16000 - s11c_dword_800C3410 && rasen_800C3404 < 2)
             {
                 svec1.vy = -32000;
                 GM_PanCamera(&svec1);
                 GM_Camera.pan.pad = 0;
                 rasen_800D2C84.field_1C = 1;
-                Rasen_LookSection = 1;
+                rasen_800C3408 = 1;
                 GM_PlayerControl->mov.vy -= 32000;
-                Rasen_MapSection++;
+                rasen_800C3404++;
                 GM_PlayerPosition.vy -= 32000;
             }
-            else if (level < -16000 - s11c_dword_800C3410 && Rasen_MapSection > 0)
+            else if (level < -16000 - s11c_dword_800C3410 && rasen_800C3404 > 0)
             {
                 svec1.vy = 32000;
                 GM_PanCamera(&svec1);
                 GM_Camera.pan.pad = 0;
                 rasen_800D2C84.field_1C = 1;
-                Rasen_LookSection = 2;
+                rasen_800C3408 = 2;
                 GM_PlayerControl->mov.vy += 32000;
-                Rasen_MapSection--;
+                rasen_800C3404--;
                 GM_PlayerPosition.vy += 32000;
             }
         }
@@ -719,13 +729,13 @@ void RasenAct_800CB530(Work *work)
     if (rasen_800C340C == 2)
     {
         field_10 = &rasen_800D2C84.field_10; // why???
-        if (Rasen_LookSection == 1)
+        if (rasen_800C3408 == 1)
         {
             field_10->vy -= 32000;
             rasen_800D2C84.field_0.vy -= 32000;
             rasen_800D2C84.field_8.vy -= 32000;
         }
-        else if (Rasen_LookSection == rasen_800C340C)
+        else if (rasen_800C3408 == rasen_800C340C)
         {
             field_10->vy += 32000;
             rasen_800D2C84.field_0.vy += 32000;
@@ -754,7 +764,7 @@ void RasenAct_800CB530(Work *work)
         svec5 = GM_SnakeCamera.target;
         svec5.vz += 400;
 
-        if (HZD_LevelHazardCheck(GM_GetMap(Rasen_Maps[Rasen_MapSection])->hzd, &svec5, HZD_CHK_FLOOR) & 2)
+        if (HZD_LevelHazardCheck(GM_GetMap(rasen_el_800D2CA4[rasen_800C3404])->hzd, &svec5, HZD_CHK_FLOOR) & 2)
         {
             svec5.vy += 6000;
             HZD_GetLevelHeight(levels);
@@ -788,7 +798,7 @@ void *NewRasen(void)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_MANAGER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, RasenAct_800CBA54, RasenDie_800CBA74, "rasen.c");

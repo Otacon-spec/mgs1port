@@ -1,12 +1,12 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "takabe/thing.h"
+#include "sound/g_sound.h"
 
-#include "takabe/thing.h"       // for THING_Gcl_*
-#include "takabe/spark2.h"      // for NewSpark2
+#include "takabe/spark2.h"      // for NewSpark2_800CA714
 
 typedef struct _Work
 {
@@ -21,6 +21,8 @@ typedef struct _Work
     int     height;
     int     proc_id;
 } Work;
+
+#define EXEC_LEVEL  GV_ACTOR_USER
 
 #define BODY_FLAG   ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_SHADE | DG_FLAG_BOUND )
 
@@ -120,7 +122,7 @@ static void Act(Work *work)
 
     if (flag)
     {
-        NewSpark2(&world);
+        NewSpark2_800CA714(&world);
         vec.vx = 0;
         vec.vy = 0;
         vec.vz = 350;
@@ -203,7 +205,7 @@ void *NewMonitor1(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "monitor1.c");

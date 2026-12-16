@@ -1,12 +1,14 @@
 #include "equip.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "anime/animconv/anime.h"
 
 /*---------------------------------------------------------------------------*/
@@ -23,6 +25,8 @@ typedef struct _Work
     SVECTOR        vertex;
     RECT           prim_rect;
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_AFTER
 
 /*---------------------------------------------------------------------------*/
 
@@ -59,14 +63,14 @@ static void Act(Work *work)
         if (GV_Time % 150 >= 121 && tabako_dword_8009F2C0 == 1 &&
             (GM_PlayerStatus & PLAYER_MOVE) == 0)
         {
-            AN_RevolverSmoke(&vec);
+            NewAnime_8005E6A4(&vec);
         }
     }
 
     // Snake, smoking is bad for your health!
-    if (!(GV_Time & 63) && GM_Vitality >= 2)
+    if (!(GV_Time & 63) && GM_SnakeCurrentHealth >= 2)
     {
-        GM_Vitality--;
+        GM_SnakeCurrentHealth--;
         GM_GameStatus |= STATE_DAMAGED;
     }
 }
@@ -132,7 +136,7 @@ static int GetResources(Work *work, OBJECT *parent, int num_parent)
 
 void *NewTabako(CONTROL *control, OBJECT *parent, int num_parent)
 {
-    Work *work = GV_NewActor(GV_ACTOR_AFTER, sizeof(Work));
+    Work *work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
 
     if (work)
     {

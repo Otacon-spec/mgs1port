@@ -1,9 +1,8 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "scn_mark.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "game/game.h"
 
 typedef struct _Work
 {
@@ -17,7 +16,9 @@ typedef struct _Work
     char pad2[0x4];
 } Work;
 
-void * AN_HeadMark(MATRIX *pos, int mark);
+void * AN_Unknown_800CA1EC(MATRIX *pos, int mark);
+
+#define EXEC_LEVEL GV_ACTOR_PREV
 
 static int CheckMessages(u_short name, int n_hashes, u_short *hashes)
 {
@@ -64,7 +65,7 @@ static void Act(Work *work)
     found = CheckMessages(work->name, 7, hashes);
     if (found != -1)
     {
-        AN_HeadMark(&GM_PlayerBody->objs->objs[6].world, found % 7);
+        AN_Unknown_800CA1EC(&GM_PlayerBody->objs->objs[6].world, found % 7);
     }
 }
 
@@ -81,11 +82,11 @@ static void Die(Work *work)
     /* do nothing */
 }
 
-void *NewScnHeadMark(int name, int where)
+void *NewScreenMark(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "scn_mark.c");

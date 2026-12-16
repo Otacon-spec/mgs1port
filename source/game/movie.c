@@ -1,22 +1,22 @@
 #include "movie.h"
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
 #include <libcd.h>
 #include <libpress.h>
 
-#include "mts.h"
-#include "sd_cli.h"
-
-#include "mgstype.h"
-#include "libgv.h"
-#include "libfs.h"
-#include "libdg.h"
-#include "libgcl.h"
-#include "game.h"
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libfs/libfs.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "linkvar.h"
+#include "sound/sd_cli.h"
+#include "mts/mts.h"
+#include "mts/mts_pad.h"
 
 /*---------------------------------------------------------------------------*/
 
@@ -51,12 +51,12 @@ static Work movie_work;
 
 static inline int MovieType(void)
 {
-    if (GM_Configuration & GM_CONFIG_ENGLISH)
+    if (GM_OptionFlag & OPTION_ENGLISH)
     {
         return 1;
     }
 
-    return (GM_Configuration & GM_CONFIG_ENGLISH) ? 1 : 2;
+    return (GM_OptionFlag & OPTION_ENGLISH) ? 1 : 2;
 }
 
 static inline void int_to_loc(int pos, CdlLOC *loc)
@@ -304,7 +304,7 @@ static void Act(Work *work)
 
     if (work->f2C-- > 0)
     {
-        DG_StopMainChanlSystem();
+        DG_FreeObjectQueue();
         return;
     }
 

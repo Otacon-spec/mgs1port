@@ -1,14 +1,21 @@
 #include "asiato.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libhzd/libhzd.h"
+#include "game/game.h"
 #include "strcode.h"
 
+extern CONTROL *GM_WhereList[96];
+
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL  GV_ACTOR_PREV
 
 #define SEGMENT_ATR ( HZD_SEG_NO_NAVIGATE )
 
@@ -27,7 +34,7 @@ typedef struct _Work
 
 int SECTION(".bss") NearAsiatoDist;
 int SECTION(".bss") s00a_dword_800E0F94;
-SVECTOR SECTION(".bss") AsiatoPositions[49]; // should be 48
+SVECTOR SECTION(".bss") AsiatoPositions[49];
 
 /*---------------------------------------------------------------------------*/
 
@@ -134,7 +141,7 @@ void *NewAsiatoChar(MATRIX *world, int arg1, int arg2, int arg3, int arg4)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, AsiatoChar_Act, AsiatoChar_Die, "asiato.c");
@@ -199,7 +206,7 @@ int NearAsiato(void)
     return NearAsiatoDist;
 }
 
-int SearchNearAsiato( HZD_HDL *hzd, SVECTOR *pos, int facedir, int range, int length )
+int SearchNearAsiato( HZD_HDL *hzd, SVECTOR *mov, int facedir, int vision_unk, int length )
 {
     int i;
     int len;
@@ -214,12 +221,12 @@ int SearchNearAsiato( HZD_HDL *hzd, SVECTOR *pos, int facedir, int range, int le
     {
         if (AsiatoPositions[i].pad == 1 )
         {
-            GV_SubVec3( &AsiatoPositions[i], pos, &svec );
+            GV_SubVec3( &AsiatoPositions[i], mov, &svec );
             svec.vy = 0;
             len = GV_VecLen3( &svec );
 
-            if ( len < max_len && len < length && GV_DiffDirAbs( facedir, GV_VecDir2(&svec) ) < range &&
-                !HZD_OnlineHazardCheck(hzd, pos, &AsiatoPositions[i], HZD_CHK_ALL, SEGMENT_ATR) )
+            if ( len < max_len && len < length && GV_DiffDirAbs( facedir, GV_VecDir2(&svec) ) < vision_unk &&
+                !HZD_OnlineHazardCheck(hzd, mov, &AsiatoPositions[i], HZD_CHK_ALL, SEGMENT_ATR) )
             {
                 max_len = len;
                 s4 = i;
@@ -356,9 +363,9 @@ static int asiato_800D17BC(Work2 *work)
         return 0;
     }
 
-    if (GM_PlayerFrame != 2)
+    if (dword_800AB9D4 != 2)
     {
-        return GM_PlayerFrame == 10 ? 2 : 0;
+        return dword_800AB9D4 == 10 ? 2 : 0;
     }
     return 1;
 }
@@ -426,7 +433,7 @@ void *NewAsiato(int name, int where, int argc, char **argv)
 {
     Work2 *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work2));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work2));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "asiato.c");
@@ -441,7 +448,7 @@ void *NewAsiatoKun(int name, int where, int argc, char **argv)
     // Identical to NewAsiato
     Work2 *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work2));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work2));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "asiato.c");

@@ -1,10 +1,9 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "hd_bul2.h"
 
+#include "libdg/libdg.h"
+#include "libgv/libgv.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "okajima/spark.h"
 
 typedef struct _HdBul2Work
@@ -21,6 +20,8 @@ typedef struct _HdBul2Work
 } HdBul2Work;
 
 SVECTOR s11i_800C32C8 = {200, 200, 200, 0};
+
+#define EXEC_LEVEL  GV_ACTOR_USER
 
 #define SEGMENT_ATR ( HZD_SEG_NO_PLAYER )
 
@@ -323,7 +324,7 @@ int HdBul2GetResources( HdBul2Work *work, SVECTOR *arg1, SVECTOR *arg2 )
 
     target = &work->target;
     GM_SetTarget( target, TARGET_POWER, ENEMY_SIDE, &s11i_800C32C8 );
-    GM_SetPowerTarget( target, POWER_ONCE, 1, GM_VitalityMax / 8, 0, &DG_ZeroVector );
+    GM_SetPowerTarget( target, POWER_ONCE, 1, GM_SnakeMaxHealth / 8, 0, &DG_ZeroVector );
 
     step = &work->control.step;
     GV_SubVec3( arg2, &control->mov, &diff );
@@ -354,7 +355,7 @@ void *NewHdBul2( SVECTOR *arg0, SVECTOR *arg1, int enable )
 {
     HdBul2Work *work;
 
-    work = GV_NewActor( GV_ACTOR_USER, sizeof(HdBul2Work) );
+    work = GV_NewActor( EXEC_LEVEL, sizeof(HdBul2Work) );
     if ( work )
     {
         GV_SetNamedActor( &work->actor, HdBul2Act, HdBul2Die, "hd_bul2.c" );

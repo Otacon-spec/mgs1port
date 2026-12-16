@@ -1,11 +1,13 @@
 #include "enemy.h"
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
 
 extern void s00a_command_800C6BCC( WatcherWork *work, int time );
 extern void s00a_command_800C6FA8( WatcherWork *work, int time );
@@ -121,6 +123,14 @@ int s00a_command_800C5194( WatcherWork *work ) {
     return 1;
 }
 
+const char aPlayxresetdwarpd_800DFD1C[] = " play = %x  reset = %d warp = %d \n";
+const char aErrnozoneidingcl_800DFD40[] = "!!!!!!Err No Zone ID In Gcl !!!!!!!!\n";
+const char aErrerrenemyresetnumerrcallkorekadoooooooooo_800DFD68[] = " Err Err Enemy Reset Num Err CALL KOREKADOOOOOOOOOO!!\n";
+
+const SVECTOR rp_shift_800DFDA0 = { -200, 100, 600 }; /* 右パンチ */
+const SVECTOR force_800DFDA8 = { 5, 0, 100 };
+const SVECTOR size_800DFDB0 = { 400, 1000, 400 };
+
 int s00a_command_800C5370( WatcherWork * work )
 {
     if ( work->target->class & TARGET_POWER && GM_GameStatus & STATE_STUN )
@@ -167,7 +177,7 @@ void InitTarget_800C5484( WatcherWork *work )
     GM_SetPowerTarget( target, POWER_DECREASE, -1, life, faint, &ENEMY_TARGET_FORCE );
     GM_SetCaptureTarget( target, -1, faint, NULL, NULL);
 
-    GM_SetC4Target( target, &( work->body.objs->objs[1].world ) );
+    GM_TargetBody( target, &( work->body.objs->objs[1].world ) );
 
     target2 = &work->field_904;
     GM_SetTarget( target2, TARGET_POWER, PLAYER_SIDE, &ENEMY_ATTACK_SIZE );
@@ -194,7 +204,7 @@ void s00a_command_800C55B0( WatcherWork* work )
 
     warp = HZD_BoundOutZone( EnemyCommand.map->hzd, (char)COM_PlayerAddressOne[ work->field_B78 ], EnemyCommand.field_0x58 [ EnemyCommand.c_reset_pos ], 200 );
 
-    printf( " play = %x  reset = %d warp = %d \n", (char)COM_PlayerAddressOne[ work->field_B78 ], EnemyCommand.field_0x58 [ EnemyCommand.c_reset_pos ], warp );
+    printf( (char *)aPlayxresetdwarpd_800DFD1C, (char)COM_PlayerAddressOne[ work->field_B78 ], EnemyCommand.field_0x58 [ EnemyCommand.c_reset_pos ], warp );
 
     zone = &ctrl->map->hzd->def->zones[ warp ];
     ctrl->mov.vx = zone->x;
@@ -209,7 +219,7 @@ void s00a_command_800C55B0( WatcherWork* work )
     }
     else
     {
-        printf("!!!!!!Err No Zone ID In Gcl !!!!!!!!\n");
+        printf((char *)aErrnozoneidingcl_800DFD40);
     }
 
     work->think1 = 0;
@@ -239,14 +249,14 @@ void s00a_command_800C55B0( WatcherWork* work )
 
     work->field_BA4 = COM_NO_POINT;
     work->field_BA2 = 0;
-    GM_SetC4Target( work->target, &( work->body.objs->objs[1].world ) );
+    GM_TargetBody( work->target, &( work->body.objs->objs[1].world ) );
 
     reset_num = work->field_B81;
     if ( reset_num != 0xFF )
     {
         if ( !reset_num )
         {
-            printf ( " Err Err Enemy Reset Num Err CALL KOREKADOOOOOOOOOO!!\n" ) ;
+            printf ( (char *)aErrerrenemyresetnumerrcallkorekadoooooooooo_800DFD68 ) ;
         }
         else
         {
@@ -298,9 +308,9 @@ int AttackForce_800C58E8( WatcherWork * work )
 {
     TARGET *target;
     SVECTOR svec;
-    SVECTOR rp_shift  = { -200, 100, 600 }; /* 右パンチ */
-    SVECTOR force     = { 5, 0, 100 };
-    SVECTOR size      = { 400, 1000, 400 };
+    SVECTOR rp_shift  = rp_shift_800DFDA0; /* 右パンチ */
+    SVECTOR force     = force_800DFDA8;
+    SVECTOR size      = size_800DFDB0;
 
     target = &work->punch;
     GM_SetTarget( target, 4, ENEMY_SIDE, &size );

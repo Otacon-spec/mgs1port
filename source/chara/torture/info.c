@@ -1,12 +1,8 @@
 #include "info.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "libgv.h"
-#include "libdg.h"
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
 
 typedef struct _InfoWork
 {
@@ -23,6 +19,8 @@ typedef struct _InfoWork
 } Work;
 
 int info_alive = FALSE;
+
+#define EXEC_LEVEL GV_ACTOR_AFTER2
 
 static void Act(Work *work)
 {
@@ -175,7 +173,7 @@ void *NewTortureInfo(u_short name1, u_short name2, int *abe)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_AFTER2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "info.c");

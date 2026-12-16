@@ -1,11 +1,13 @@
 #include "dymc_seg.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libhzd/libhzd.h"
+#include "game/game.h"
 
 /*---------------------------------------------------------------------------*/
 

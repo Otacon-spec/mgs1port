@@ -1,9 +1,14 @@
-#include <stdio.h>
-#include <stdlib.h>
+#include "blur.h"
+
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 #include "strcode.h"
 
 /*---------------------------------------------------------------------------*/
@@ -56,7 +61,7 @@ static void BG_Clear(void)
     setSemiTrans(tile, 1);
     setXY0(tile, -160, -112);
     setWH(tile, FRAME_WIDTH, FRAME_HEIGHT);
-    DG_SetBackgroundPrim(tile);
+    DG_SetBackGroundTile(tile);
     addPrim(&ot[0xFF], tile);
 
     stp = &d01a_dword_800D1448[GV_Clock];
@@ -351,11 +356,13 @@ static int GetResources(Work *work, int arg1, int arg2, int arg3)
 
 /*---------------------------------------------------------------------------*/
 
+#define EXEC_LEVEL GV_ACTOR_AFTER2
+
 void *NewBlurSet(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_AFTER2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "blur.c");
@@ -384,7 +391,7 @@ void *NewBlur(int arg0)
     var_s3 = 0;
     var_s2 = 0;
 
-    work = GV_NewActor(GV_ACTOR_AFTER2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "blur.c");

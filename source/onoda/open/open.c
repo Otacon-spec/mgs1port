@@ -1,15 +1,18 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include <libcd.h>
-#include "game.h"
-
-#include "mts.h"        // for mts_wait_vbl
-#include "libfs.h"      // for FS_ResetCdFilePosition
+#include "common.h"
+#include "linkvar.h"
 #include "font/font.h"
+#include "game/game.h"
+#include "libdg/libdg.h"
+#include "libfs/libfs.h"
+#include "libgcl/libgcl.h"
+#include "libgv/libgv.h"
 #include "menu/menuman.h"
+#include "mts/mts.h"
+#include "sound/g_sound.h"
+#include "sound/sd_cli.h"
+
+#include <libcd.h>
+#include <stdio.h>
 
 typedef struct _Unknown
 {
@@ -841,7 +844,7 @@ static void title_open_800C5D10(Work *work)
 
 static void title_open_800C5D30(Work *work)
 {
-    MEMCARD card1, card2;
+    MEM_CARD card1, card2;
     int      check1, check2;
     int      max1, max2;
     int      error1, error2;
@@ -872,7 +875,7 @@ static void title_open_800C5D30(Work *work)
     {
         printf("this memcard is OK\n");
 
-        card1 = *memcard_files(0);
+        card1 = *memcard_get_files(0);
         printf("free = %d\n", card1.free_blocks);
 
         if (card1.free_blocks == 0)
@@ -913,7 +916,7 @@ static void title_open_800C5D30(Work *work)
     {
         printf("this memcard is OK\n");
 
-        card2 = *memcard_files(1);
+        card2 = *memcard_get_files(1);
         printf("free = %d\n", card2.free_blocks);
 
         if (card2.free_blocks == 0)
@@ -1062,7 +1065,7 @@ void title_open_800C628C(Work *work)
         work->fA74 = 15;
         work->fB00 = 0;
         work->fB04 = 0;
-        GM_SetSound(SNG_FOUTS_M, 0);
+        GM_SetSound(0x1FFFF0C, 0);
     }
 
     if (work->fB0C == 0)
@@ -1075,7 +1078,7 @@ void title_open_800C628C(Work *work)
                 work->fA74 = 2;
                 if (sd_sng_play() == 1)
                 {
-                    GM_SetSound(SNG_STOP, 0);
+                    GM_SetSound(0x1FFFFFF, 0);
                 }
             }
             break;
@@ -1086,7 +1089,7 @@ void title_open_800C628C(Work *work)
                 work->fA74 = 3;
                 if (sd_sng_play() == 1)
                 {
-                    GM_SetSound(SNG_STOP, 0);
+                    GM_SetSound(0x1FFFFFF, 0);
                 }
             }
             break;
@@ -1339,7 +1342,7 @@ void title_open_800C628C(Work *work)
                     }
                     if (sd_sng_play() == 1)
                     {
-                        GM_SetSound(SNG_STOP, 0);
+                        GM_SetSound(0x1FFFFFF, 0);
                     }
                 }
                 else if (press & PAD_CROSS)
@@ -1428,7 +1431,7 @@ void title_open_800C628C(Work *work)
                     }
                     if (sd_sng_play() == 1)
                     {
-                        GM_SetSound(SNG_STOP, 0);
+                        GM_SetSound(0x1FFFFFF, 0);
                     }
                 }
                 else if (press & PAD_CROSS)
@@ -1517,7 +1520,7 @@ void title_open_800C628C(Work *work)
                     }
                     if (sd_sng_play() == 1)
                     {
-                        GM_SetSound(SNG_STOP, 0);
+                        GM_SetSound(0x1FFFFFF, 0);
                     }
                 }
                 else if (press & PAD_CROSS)
@@ -1605,7 +1608,7 @@ void title_open_800C628C(Work *work)
                     }
                     if (sd_sng_play() == 1)
                     {
-                        GM_SetSound(SNG_STOP, 0);
+                        GM_SetSound(0x1FFFFFF, 0);
                     }
                 }
                 else if (press & PAD_CROSS)
@@ -1695,7 +1698,7 @@ void title_open_800C628C(Work *work)
                     }
                     if (sd_sng_play() == 1)
                     {
-                        GM_SetSound(SNG_FOUTS_S, 0);
+                        GM_SetSound(0x1FFFF0B, 0);
                     }
                 }
                 else if (press & PAD_CROSS)
@@ -1783,7 +1786,7 @@ void title_open_800C628C(Work *work)
                     }
                     if (sd_sng_play() == 1)
                     {
-                        GM_SetSound(SNG_STOP, 0);
+                        GM_SetSound(0x1FFFFFF, 0);
                     }
                 }
                 else if (press & PAD_CROSS)
@@ -1824,15 +1827,15 @@ void title_open_800C628C(Work *work)
             }
             else if (press & PAD_CIRCLE)
             {
-                GM_GameLevel = work->f24E4;
-                printf("\n Game Level = %d\n\n", GM_GameLevel);
+                GM_DifficultyFlag = work->f24E4;
+                printf("\n Game Level = %d\n\n", GM_DifficultyFlag);
                 if (work->f24E4 == 2 || work->f24E4 == 3)
                 {
-                    GM_Configuration |= GM_CONFIG_RADAR_OFF;
+                    GM_OptionFlag |= 0x800;
                 }
                 else
                 {
-                    GM_Configuration &= ~GM_CONFIG_RADAR_OFF;
+                    GM_OptionFlag &= 0xF7FF;
                 }
                 GM_SeSet2(0, 63, SE_MENU_SELECT);
                 work->fA74 = 0x14;
@@ -1893,7 +1896,7 @@ void title_open_800C628C(Work *work)
                 }
                 if (sd_sng_play() == 0)
                 {
-                    GM_SetSound(SNG_PLAY_01, 0);
+                    GM_SetSound(0x1000001, 0);
                 }
                 work->fA78 = 0;
                 title_open_800C4B94(&p934[4], 0, 0, 0, 0x80, 0xC0, 0x80);
@@ -1999,7 +2002,7 @@ void title_open_800C628C(Work *work)
                     }
                     if (sd_sng_play() == 0)
                     {
-                        GM_SetSound(SNG_PLAY_01, 0);
+                        GM_SetSound(0x1000001, 0);
                     }
                     work->fA78 = 0;
                     title_open_800C4B94(&p934[4], 0, 0, 0, 0x80, 0xC0, 0x80);
@@ -2071,7 +2074,7 @@ void title_open_800C628C(Work *work)
                 }
                 if (sd_sng_play() == 0)
                 {
-                    GM_SetSound(SNG_PLAY_01, 0);
+                    GM_SetSound(0x1000001, 0);
                 }
                 work->fA78 = 0;
                 title_open_800C4B94(&p934[4], 0, 0, 0, 0x80, 0xC0, 0x80);
@@ -2408,7 +2411,7 @@ void title_open_800C628C(Work *work)
                         work->fE0[3] = 0x100;
                         work->fE0[4] = 0x100;
                         work->fE0[5] = 0;
-                        GM_SetSound(SNG_PLAY_01, 0);
+                        GM_SetSound(0x1000001, 0);
                     }
                     break;
                 }
@@ -2724,7 +2727,7 @@ void title_open_800C628C(Work *work)
                         work->fE0[2] = 0;
                         work->fE0[3] = 0x100;
                         work->fE0[4] = 0x100;
-                        GM_SetSound(SNG_PLAY_01, 0);
+                        GM_SetSound(0x1000001, 0);
                     }
                     break;
                 }
@@ -3116,7 +3119,7 @@ void title_open_800C628C(Work *work)
                         work->fE0[2] = 0;
                         work->fE0[3] = 0x100;
                         work->fE0[4] = 0x100;
-                        GM_SetSound(SNG_PLAY_01, 0);
+                        GM_SetSound(0x1000001, 0);
                     }
                     break;
                 }
@@ -3184,7 +3187,7 @@ void title_open_800C628C(Work *work)
                         if (sd_sng_play() == 0)
                         {
                             argv[0] = work->demo_rank;
-                            GM_Configuration &= ~GM_CONFIG_RADAR_OFF;
+                            GM_OptionFlag &= 0xF7FF;
                             GCL_ExecProc(work->fAF4, &args);
                             GV_DestroyActor(&work->actor);
                         }
@@ -3595,7 +3598,7 @@ void title_open_800C628C(Work *work)
                         work->fE0[2] = 0;
                         work->fE0[3] = 0x100;
                         work->fE0[4] = 0x100;
-                        GM_SetSound(SNG_PLAY_01, 0);
+                        GM_SetSound(0x1000001, 0);
                     }
                     break;
                 }
@@ -3664,7 +3667,7 @@ void title_open_800C628C(Work *work)
                         if (sd_sng_play() == 0)
                         {
                             argv[0] = work->demo_rank;
-                            GM_Configuration &= ~GM_CONFIG_RADAR_OFF;
+                            GM_OptionFlag &= 0xF7FF;
                             GCL_ExecProc(work->fAF4, &args);
                             GV_DestroyActor(&work->actor);
                         }
@@ -3978,7 +3981,7 @@ void title_open_800C628C(Work *work)
                         work->fE0[3] = 0x100;
                         work->fE0[4] = 0x100;
                         work->fE0[5] = 0;
-                        GM_SetSound(SNG_PLAY_01, 0);
+                        GM_SetSound(0x1000001, 0);
                     }
                     break;
                 }
@@ -4333,7 +4336,7 @@ void title_open_800C628C(Work *work)
                         work->fE0[2] = 0;
                         work->fE0[3] = 0x100;
                         work->fE0[4] = 0x100;
-                        GM_SetSound(SNG_PLAY_01, 0);
+                        GM_SetSound(0x1000001, 0);
                     }
                     break;
                 }
@@ -4696,7 +4699,7 @@ void title_open_800C628C(Work *work)
                         work->fE0[2] = 0;
                         work->fE0[3] = 0x100;
                         work->fE0[4] = 0x100;
-                        GM_SetSound(SNG_PLAY_01, 0);
+                        GM_SetSound(0x1000001, 0);
                     }
                     break;
                 }
@@ -4727,7 +4730,7 @@ void title_open_800C628C(Work *work)
                         if (sd_sng_play() == 0)
                         {
                             argv[0] = work->demo_rank;
-                            GM_Configuration &= ~GM_CONFIG_RADAR_OFF;
+                            GM_OptionFlag &= 0xF7FF;
                             GCL_ExecProc(work->fAF4, &args);
                             GV_DestroyActor(&work->actor);
                         }
@@ -5079,7 +5082,7 @@ void title_open_800C628C(Work *work)
                         work->fE0[2] = 0;
                         work->fE0[3] = 0x100;
                         work->fE0[4] = 0x100;
-                        GM_SetSound(SNG_PLAY_01, 0);
+                        GM_SetSound(0x1000001, 0);
                     }
                     break;
                 }
@@ -5118,7 +5121,7 @@ void title_open_800C628C(Work *work)
                         if (sd_sng_play() == 0)
                         {
                             argv[0] = work->demo_rank;
-                            GM_Configuration &= ~GM_CONFIG_RADAR_OFF;
+                            GM_OptionFlag &= 0xF7FF;
                             GCL_ExecProc(work->fAF4, &args);
                             GV_DestroyActor(&work->actor);
                         }
@@ -5175,7 +5178,7 @@ void title_open_800C628C(Work *work)
                 work->f184 = 0;
                 if (sd_sng_play() == 1)
                 {
-                    GM_SetSound(SNG_STOP, 0);
+                    GM_SetSound(0x1FFFFFF, 0);
                 }
             }
             break;
@@ -7500,7 +7503,7 @@ skip:
 
 void title_open_800D1CB4(Work *work)
 {
-    MEMCARD card1, card2;
+    MEM_CARD card1, card2;
     int      check1, check2;
     char    *name;
     int      found;
@@ -7524,7 +7527,7 @@ void title_open_800D1CB4(Work *work)
     {
         printf("this memcard is OK\n");
 
-        card1 = *memcard_files(0);
+        card1 = *memcard_get_files(0);
 
         for (i = 0; i < card1.file_count; i++)
         {
@@ -7613,7 +7616,7 @@ void title_open_800D1CB4(Work *work)
     {
         printf("this memcard is OK\n");
 
-        card2 = *memcard_files(1);
+        card2 = *memcard_get_files(1);
 
         for (i = 0; i < card2.file_count; i++)
         {
@@ -8212,7 +8215,7 @@ void title_open_800D2AFC(Work *work)
             }
             break;
         }
-        GM_Configuration &= ~GM_CONFIG_RADAR_OFF;
+        GM_OptionFlag &= 0xF7FF;
         GCL_ExecProc(work->fAF4, &args);
         GV_DestroyActor(work);
     }
@@ -8450,7 +8453,7 @@ static void Act(Work *work)
             work->f30[6] = 1280;
             work->f30[7] = 256;
 
-            GM_SetSound(SNG_PLAY_01, 0);
+            GM_SetSound(0x1000001, 0);
         }
 
         title_open_800CD3B8(work, 0);
@@ -8575,7 +8578,7 @@ static void Act(Work *work)
             work->f184 = 0;
             work->fB00 = 0;
 
-            GM_SetSound(SNG_PLAY_01, 0);
+            GM_SetSound(0x1000001, 0);
         }
 
         title_open_800CCDC8(work);
@@ -8615,7 +8618,7 @@ static void Act(Work *work)
 
             if (!sd_sng_play())
             {
-                GM_SetSound(SNG_PLAY_01, 0);
+                GM_SetSound(0x1000001, 0);
             }
 
             switch (work->fA78)
@@ -9504,7 +9507,7 @@ static int GetResources(Work *work, int where)
         }
         if (sd_sng_play() == 0)
         {
-            GM_SetSound(SNG_PLAY_01, 0);
+            GM_SetSound(0x1000001, 0);
         }
         work->fA78 = 1;
         title_open_800C4B94(&gp[0], 0, 0, 0, 0x80, 0xC0, 0x80);
@@ -9565,7 +9568,7 @@ static int GetResources(Work *work, int where)
         }
         if (sd_sng_play() == 0)
         {
-            GM_SetSound(SNG_PLAY_01, 0);
+            GM_SetSound(0x1000001, 0);
         }
         work->fA78 = 2;
         title_open_800C4B94(&gp[1], 0, 0, 0, 0x80, 0xC0, 0x80);
@@ -9626,7 +9629,7 @@ static int GetResources(Work *work, int where)
         }
         if (sd_sng_play() == 0)
         {
-            GM_SetSound(SNG_PLAY_01, 0);
+            GM_SetSound(0x1000001, 0);
         }
         work->fA78 = 3;
         title_open_800C4B94(&gp[2], 0, 0, 0, 0x80, 0xC0, 0x80);
@@ -9687,7 +9690,7 @@ static int GetResources(Work *work, int where)
         }
         if (sd_sng_play() == 0)
         {
-            GM_SetSound(SNG_PLAY_01, 0);
+            GM_SetSound(0x1000001, 0);
         }
         work->fA78 = 4;
         title_open_800C4B94(&gp[3], 0, 0, 0, 0x80, 0xC0, 0x80);
@@ -9748,7 +9751,7 @@ static int GetResources(Work *work, int where)
         }
         if (sd_sng_play() == 0)
         {
-            GM_SetSound(SNG_PLAY_01, 0);
+            GM_SetSound(0x1000001, 0);
         }
         work->fA78 = 5;
         title_open_800C4B94(&gp[4], 0, 0, 0, 0x80, 0xC0, 0x80);

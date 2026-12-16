@@ -1,11 +1,13 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "shuter.h"
 
+#include <stdio.h>
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "libhzd/libhzd.h"
+#include "game/game.h"
 #include "takabe/thing.h"
+#include "sound/g_sound.h"
 
 typedef struct _Work
 {
@@ -41,7 +43,7 @@ typedef struct _Work
 
 unsigned short shuter_msgs_800C3738[] = {0x418B, 0x3A02};
 
-DG_OBJS * Takabe_MakePreshade(int model, DG_LITS *lit);
+DG_OBJS * Takabe_MakePreshade(int model, LIT *lit);
 void      Takabe_FreeObjs(DG_OBJS *objs);
 
 void Shuter_800DFBD8(Work *);
@@ -51,6 +53,8 @@ void Shuter_800DFD7C(Work *);
 void Shuter_800DFDD0(Work *work);
 void Shuter_800DFE24(Work *work);
 void Shuter_800DFF34(OBJECT *, int, int);
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 void ShuterAct_800DF484(Work *work)
 {
@@ -240,32 +244,32 @@ int ShuterGetResources_800DF7F4(Work *work, int name, int map)
 
     Shuter_800DFF34(object, model, 0x57);
 
-    mdl = work->object.objs->def->models;
+    mdl = work->object.objs->def->model;
 
-    work->hzd_height = mdl->uy - mdl->ly;
+    work->hzd_height = mdl->max.vy - mdl->min.vy;
 
-    max.vx = mdl->lx;
-    max.vy = mdl->ly;
+    max.vx = mdl->min.vx;
+    max.vy = mdl->min.vy;
 
-    min.vx = mdl->ux;
-    min.vy = mdl->uy;
+    min.vx = mdl->max.vx;
+    min.vy = mdl->max.vy;
 
     DG_SetPos2(pos, rot);
     ReadRotMatrix(&world);
 
-    max.vz = min.vz = mdl->uz;
+    max.vz = min.vz = mdl->max.vz;
     THING_Hzd_800C45C4(&work->seg[0], &world, &max, &min);
 
-    max.vz = min.vz = mdl->lz;
+    max.vz = min.vz = mdl->min.vz;
     THING_Hzd_800C45C4(&work->seg[1], &world, &max, &min);
 
-    work->center.vx = (mdl->ux + mdl->lx) / 2;
-    work->center.vy = (mdl->uy + mdl->ly) / 2;
-    work->center.vz = (mdl->uz + mdl->lz) / 2;
+    work->center.vx = (mdl->max.vx + mdl->min.vx) / 2;
+    work->center.vy = (mdl->max.vy + mdl->min.vy) / 2;
+    work->center.vz = (mdl->max.vz + mdl->min.vz) / 2;
     DG_PutVector(&work->center, &work->center, 1);
 
-    work->target_size.vx = (mdl->ux - mdl->lx) / 2;
-    work->target_size.vz = (mdl->uz - mdl->lz) / 2 - 100;
+    work->target_size.vx = (mdl->max.vx - mdl->min.vx) / 2;
+    work->target_size.vz = (mdl->max.vz - mdl->min.vz) / 2 - 100;
     work->target_size.vy = 200;
 
     if (work->alert != 0)
@@ -309,7 +313,7 @@ void *NewShutter(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, ShuterAct_800DF484, ShuterDie_800DF774, "shuter.c");

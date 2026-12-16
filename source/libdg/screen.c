@@ -1,10 +1,10 @@
 #include "libdg.h"
-
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
+#include "common.h"
 
-typedef struct
+typedef	struct
 {
     MATRIX eye;
     MATRIX world;
@@ -13,13 +13,13 @@ typedef struct
     MATRIX world2;
 } ScrPad;
 
-#define SCRPAD  ((ScrPad *)SCRPAD_ADDR)
+#define	SCRPAD  ((ScrPad *)SCRPAD_ADDR)
 
-#define EYE     (&(SCRPAD->eye))
-#define WORLD   (&(SCRPAD->world))
-#define TEMP    (SCRPAD->temp)
-#define ROOT    (&(SCRPAD->root))
-#define WORLD2  (&(SCRPAD->world2))
+#define	EYE     (&(SCRPAD->eye))
+#define	WORLD   (&(SCRPAD->world))
+#define	TEMP    (SCRPAD->temp)
+#define	ROOT    (&(SCRPAD->root))
+#define	WORLD2  (&(SCRPAD->world2))
 
 STATIC void DG_ScreenModelsSingle( DG_OBJS *objs, int n_models )
 {
@@ -145,9 +145,9 @@ STATIC void DG_ApplyRots( DG_OBJS *objs, int n_models )
         RotMatrixZYX_gte( rots, root );
     }
 
-    root->t[0] = model->tx;
-    root->t[1] = model->ty;
-    root->t[2] = model->tz;
+    root->t[0] = model->pos.vx;
+    root->t[1] = model->pos.vy;
+    root->t[2] = model->pos.vz;
 
     if ( !adjust )
     {
@@ -166,9 +166,9 @@ STATIC void DG_ApplyRots( DG_OBJS *objs, int n_models )
 
         RotMatrixZYX_gte( rots, out );
 
-        out->t[0] = model->tx;
-        out->t[1] = model->ty;
-        out->t[2] = model->tz;
+        out->t[0] = model->pos.vx;
+        out->t[1] = model->pos.vy;
+        out->t[2] = model->pos.vz;
 
         if ( i == ( n_models - 1 ) )
         {

@@ -6,32 +6,29 @@
 #include <libapi.h>
 #include "psxdefs.h"
 
-#include "mgstype.h"
-#include "mts.h"
+#include "common.h"
+#include "mts/mts.h"
 
-typedef void (*TMemCardFunc)(int);
+STATIC int memcard_initialized = FALSE;
 
-static int memcard_initialized = FALSE;
-
-static long SECTION(".bss") gHardware_end_io;
-static long SECTION(".bss") gHardware_end_write;
-static long SECTION(".bss") gHardware_timeout;
-static long SECTION(".bss") gHardware_new_device;
-static long SECTION(".bss") gSoftware_end_io;
-static long SECTION(".bss") gSoftware_end_write;
-static long SECTION(".bss") gSoftware_timeout;
-static long SECTION(".bss") gSoftware_new_device;
-static TMemCardFunc SECTION(".bss") gHwCard_do_op;
-static TMemCardFunc SECTION(".bss") gSwCard_do_op;
-static volatile int SECTION(".bss") gSwCardLastOp;
-static volatile int SECTION(".bss") gHwCardLastOp;
-static MEMCARD SECTION(".bss") gMemCards[ 2 ];
-static volatile long SECTION(".bss") gMemCard_io_size;
+extern long             gHardware_end_io;
+extern long             gHardware_end_write;
+extern long             gHardware_timeout;
+extern long             gHardware_new_device;
+extern long             gSoftware_end_io;
+extern long             gSoftware_end_write;
+extern long             gSoftware_timeout;
+extern long             gSoftware_new_device;
+extern TMemCardFunc     gHwCard_do_op;
+extern TMemCardFunc     gSwCard_do_op;
+extern volatile int     gSwCardLastOp;
+extern volatile int     gHwCardLastOp;
+extern MEM_CARD         gMemCards[2];
+extern volatile long    gMemCard_io_size;
 
 static void memcard_hwcard_do_op(int op);
 static void memcard_swcard_do_op(int op);
-static int  memcard_dummy(int state);
-static void memcard_retry(int port);
+static int memcard_dummy(int state);
 
 static inline void memcard_access_wait(void)
 {
@@ -173,7 +170,7 @@ static int memcard_easy_format_test(int port)
  *
  * For each file in the memory card, this function fills
  * gMemCards[port].files[i] fields by setting the file name
- * and size.
+ * and size, and MEM_CARD_FILE::field_14 to 0 (unknown meaning).
  *
  * @param port The memory card port: 0 for port 1, 1 for port 2.
  * @param pUsedBlocksCount When the function returns, contains the number of
@@ -198,11 +195,10 @@ static int memcard_loaddir(int port, int *pUsedBlocksCount)
         files = 0;
 
         do {
-            memcpy(gMemCards[port].files[files].name, dir.name, MEMCARD_NAME_MAX);
-            gMemCards[port].files[files].name[MEMCARD_NAME_MAX] = '\0';
-
-            gMemCards[port].files[files].size = dir.size;
-            blocks += (dir.size + MEMCARD_BLOCK_SIZE - 1) / MEMCARD_BLOCK_SIZE;
+            memcpy(gMemCards[port].files[files].name, dir.name, sizeof(dir.name));
+            gMemCards[port].files[files].field_14 = 0;
+            gMemCards[port].files[files].field_18_size = dir.size;
+            blocks += (dir.size + 8191) / MC_BLOCK_SIZE;
             files++;
         }
         while (nextfile(&dir));
@@ -218,22 +214,22 @@ static int memcard_loaddir(int port, int *pUsedBlocksCount)
 }
 
 /**
- * Helper function for memcard_files().
+ * Helper function for memcard_get_files().
  *
  * This function fills all gMemCards[port] fields by setting the card
  * index, the number of files contained in the card, the number of free blocks,
- * and MEMCARD::last_op to 1 (unknown meaning). It then calls
- * memcard_loaddir() to fill the array MEMCARD::files.
+ * and MEM_CARD::last_op to 1 (unknown meaning). It then calls
+ * memcard_loaddir() to fill the array MEM_CARD::files.
  *
  * @param port The memory card port: 0 for port 1, 1 for port 2.
  */
 static void memcard_load_files(int port)
 {
     int pUsedBlocksCount;
-    gMemCards[port].port = port;
+    gMemCards[port].card_idx = port;
     gMemCards[port].last_op = 1;
     gMemCards[port].file_count = memcard_loaddir(port, &pUsedBlocksCount);
-    gMemCards[port].free_blocks = MEMCARD_BLOCK_MAX - pUsedBlocksCount;
+    gMemCards[port].free_blocks = 15 - pUsedBlocksCount;
 }
 
 // Pure function whose return value is never used
@@ -255,7 +251,7 @@ static int memcard_dummy(int state)
     }
 }
 
-static void memcard_reset_status(void)
+void memcard_reset_status(void)
 {
     gMemCards[0].last_op = 2;
     gMemCards[1].last_op = 2;
@@ -468,7 +464,7 @@ void memcard_exit(void)
     memcard_initialized = FALSE;
 }
 
-static void memcard_retry(int port)
+void memcard_retry(int port)
 {
     int op;
     int count;
@@ -529,10 +525,10 @@ static void memcard_retry(int port)
  * @return A pointer to gMemCards[port] containing the requested
  * information if the operation was performed, otherwise 0.
  */
-MEMCARD *memcard_files(int port)
+MEM_CARD *memcard_get_files(int port)
 {
-    MEMCARD *pCardBase = gMemCards;
-    MEMCARD *pCard = &pCardBase[port];
+    MEM_CARD *pCardBase = gMemCards;
+    MEM_CARD *pCard = &pCardBase[port];
 
     if (pCard->last_op == 1 || pCard->last_op == 4)
     {
@@ -555,8 +551,8 @@ int memcard_delete(int port, const char *filename)
 {
     char tmp[32];
 
-    MEMCARD *pCardBase = gMemCards;
-    MEMCARD *pCard = &pCardBase[port];
+    MEM_CARD *pCardBase = gMemCards;
+    MEM_CARD *pCard = &pCardBase[port];
 
     if (pCard->last_op == 1)
     {
@@ -612,7 +608,7 @@ static void memcard_set_read_write(int fileSize)
 
 void memcard_write(int port, const char *filename, int offset, char *buffer, int size)
 {
-    int blocks = ROUND_UP(size, MEMCARD_BLOCK_SIZE) / MEMCARD_BLOCK_SIZE;
+    int blocks = ROUND_UP(size, MC_BLOCK_SIZE) / MC_BLOCK_SIZE;
     int fd;
     char name[32];
 
@@ -670,7 +666,7 @@ void memcard_read(int port, const char *filename, int offset, char *buffer, int 
     printf("READING FILE %s...\n", filename);
 }
 
-int memcard_status(void)
+int memcard_get_status(void)
 {
     return gMemCard_io_size;
 }

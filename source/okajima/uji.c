@@ -1,9 +1,14 @@
-#include <stdio.h>
-#include <stdlib.h>
+#include "uji.h"
+
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 
 typedef struct _Work
 {
@@ -27,6 +32,8 @@ typedef struct _Work
 } Work;
 
 RECT uji_rect = {100, 100, 200, 200};
+
+#define EXEC_LEVEL GV_ACTOR_PREV
 
 static int GetSvectors(char *opt, SVECTOR *out)
 {
@@ -355,7 +362,7 @@ void *NewUji(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "uji.c");

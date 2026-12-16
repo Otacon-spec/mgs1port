@@ -1,12 +1,15 @@
+#include "map.h"
+
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libhzd/libhzd.h"
+#include "libgcl/libgcl.h"
 #include "game.h"
 
-static DG_OBJS* SECTION(".bss") StageObjs[ 32 ];
-static MAP      SECTION(".bss") gMapRecs_800B7910[ 16 ];
+extern MAP      gMapRecs_800B7910[ 16 ];
+extern DG_OBJS *StageObjs[ 32 ];
 
 STATIC MAP* SECTION(".sbss") pHzdIter_800ABAA0;
 STATIC int  SECTION(".sbss") N_StageObjs;
@@ -19,7 +22,7 @@ STATIC void GM_UpdateMapGroup( int preshade )
     int       group, hzd_group;
     int       i, j;
     DG_OBJS **objs;
-    DG_LITS  *lit;
+    LIT      *lit;
 
     map = gMapRecs_800B7910;
 
@@ -465,8 +468,8 @@ MAP *GM_FindMapZone(int zone)
 // clang-format off
 void GM_ReshadeObjs( DG_OBJS *obj )
 {
-    MAP     *map;
-    DG_LITS *lit;
+    MAP *map;
+    LIT *lit;
 
     map = GM_GetMap( obj->group_id );
     if( map == NULL ){

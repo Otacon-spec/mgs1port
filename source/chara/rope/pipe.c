@@ -1,16 +1,22 @@
-#include <stdio.h>
-#include <stdlib.h>
+#include "pipe.h"
+
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 #include "game/vibrate.h"       // for NewPadVibration
 #include "bullet/blast.h"       // for NewBlast
 
 extern BLAST_DATA blast_data_8009F4B8[8]; // in bullet/blast.c
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL  GV_ACTOR_AFTER
 
 #define MODEL_FLAG  ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_SHADE | DG_FLAG_GBOUND | DG_FLAG_ONEPIECE )
 
@@ -32,15 +38,20 @@ typedef struct _Work
 unsigned char pipe_vibration1_800C3360[] = {0x7F, 0x02, 0x00, 0x00};
 unsigned char pipe_vibration2_800C3364[] = {0xAF, 0x04, 0x41, 0x04, 0x00, 0x00, 0x00, 0x00};
 
-static int GetRaise( DG_MDL *mdl )
+static int GetRaise(DG_MDL *mdl)
 {
-    int raise;
+    unsigned int flags;
+    int          raise;
 
+    flags = mdl->flags;
     raise = 0;
-    if ( mdl->flag & 0x300 )
+    if (flags & 0x300)
     {
-        raise = ( 4 - ( ( mdl->flag >> 12 ) & 3 ) ) * 250;
-        if ( !( mdl->flag & 0x100 ) ) raise *= -1;
+        raise = (4 - ((flags >> 12) & 3)) * 250;
+        if (!(flags & 0x100))
+        {
+            raise = -raise;
+        }
     }
     return raise;
 }
@@ -63,10 +74,10 @@ static int SwitchModel(Work *work)
 
     objs->def = GV_GetCache(GV_CacheID(work->models[1], 'k'));
 
-    count = objs->def->n_x_models;
-    mdl = objs->def->models;
-    mdl2 = objs->def->models;
-    obj = objs->objs;
+    count = objs->def->n_models;
+    mdl = objs->def->model;
+    mdl2 = &objs->def->model[0];
+    obj = &objs->objs[0];
     for (; count > 0; obj++, mdl2++, mdl++, count--)
     {
         obj->model = mdl;
@@ -263,7 +274,7 @@ void *NewPipe(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_AFTER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work == NULL)
     {
         return NULL;

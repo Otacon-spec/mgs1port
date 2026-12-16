@@ -1,9 +1,10 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "rsurface.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 
 #include "takabe/ripple.h"      // for NewRipple
 
@@ -29,6 +30,11 @@ typedef struct _Work
     short        field_84;
     short        field_86;
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_USER
+
+extern CONTROL *GM_WhereList[96];
+extern int      GM_N_WhereList;
 
 void  s00a_rsurface_800D82E0(Work *work);
 
@@ -106,7 +112,7 @@ void *NewRippleSurface(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, RippleSurfaceAct_800D7FC4,

@@ -1,16 +1,9 @@
 #include "meryl72.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
 extern void  AN_Breath( MATRIX * ) ;
-extern void  AN_PunchFog( SVECTOR *pos ) ;
+extern void  AN_Fog( SVECTOR *pos ) ;
 extern void  NewBlood( MATRIX *, int ) ;
-extern void *AN_HeadMark( MATRIX* mat, int mark );
+extern void *AN_Unknown_800CA1EC( MATRIX* mat, int mark );
 
 extern void *NewBullet(MATRIX *pMtx, int whichSide, int a3, int noiseLen);
 
@@ -44,14 +37,14 @@ void ML72_PutBreath_800CB35C( Meryl72Work *work )
     svec.vy = mat.t[ 1 ];
     svec.vz = mat.t[ 2 ];
 
-    AN_PunchFog( &svec );
+    AN_Fog( &svec );
 }
 
 void ML72_PutMark_800CB3C0( Meryl72Work* work, int mark )
 {
     if ( work->control.map->index & GM_PlayerMap )
     {
-        AN_HeadMark( &work->body.objs->objs[6].world , mark );
+        AN_Unknown_800CA1EC( &work->body.objs->objs[6].world , mark );
     }
 }
 

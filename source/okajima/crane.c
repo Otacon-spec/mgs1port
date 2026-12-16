@@ -1,11 +1,15 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "crane.h"
+
+#include "common.h"
+#include "mts/mts.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "libhzd/libhzd.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "game/vibrate.h"
-#include "mts.h" // for mts_get_tick_count
+#include "sound/g_sound.h"
 
 #define SEGMENT_ATR ( HZD_SEG_NO_BEHIND | HZD_SEG_NO_HARITSUKI | HZD_SEG_NO_PLAYER | HZD_SEG_NO_NAVIGATE | HZD_SEG_NO_COLLIDE )
 
@@ -62,6 +66,8 @@ SVECTOR crane_800C3614 = {500, 500, 300, 0};
 
 void AN_Unknown_800CCA40(SVECTOR *pos);
 void AN_Unknown_800CCB84(SVECTOR *pos);
+
+#define EXEC_LEVEL GV_ACTOR_PREV
 
 void s13a_crane_800D3994(HZD_SEG *out, MATRIX *world, SVECTOR *min, SVECTOR *max)
 {
@@ -711,11 +717,11 @@ void CraneAct_800D4C28(Work *work)
         !(GM_PlayerStatus & PLAYER_CAUTION) &&
         work->f370 != -1)
     {
-        if (GM_Vitality == 0)
+        if (GM_SnakeCurrentHealth == 0)
         {
             GM_GameOverTimer = 0;
             GM_PlayerControl->skip_flag &= ~CTRL_SKIP_TRAP;
-            GM_Vitality = 1;
+            GM_SnakeCurrentHealth = 1;
         }
 
         GCL_ExecProc(work->f370, NULL);
@@ -830,11 +836,11 @@ void CraneAct_800D4C28(Work *work)
                     ABS(work->mov.vz - GM_PlayerPosition.vz) < 400) &&
                     work->f370 != -1)
                 {
-                    if (GM_Vitality == 0)
+                    if (GM_SnakeCurrentHealth == 0)
                     {
                         GM_GameOverTimer = 0;
                         GM_PlayerControl->skip_flag &= ~CTRL_SKIP_TRAP;
-                        GM_Vitality = 1;
+                        GM_SnakeCurrentHealth = 1;
                     }
 
                     GCL_ExecProc(work->f370, NULL);
@@ -1045,7 +1051,7 @@ void *NewCrane(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, CraneAct_800D4C28, CraneDie_800D5724, "crane.c");

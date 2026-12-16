@@ -1,12 +1,14 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "ninja.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 #include "equip/equip.h"
-#include "takabe/spark2.h"      // for NewSpark2
+#include "sound/g_sound.h"
+
+#include "takabe/spark2.h"      // for NewSpark2_800CA714
 #include "takabe/cineutil.h"    // for OpenCinemaScreen, etc.
 
 typedef struct _Work
@@ -31,7 +33,13 @@ typedef struct _Work
     int            procs[4];
 } Work;
 
+#define EXEC_LEVEL GV_ACTOR_USER
+
 void AN_Unknown_800CCA40(SVECTOR *pos);
+
+int  s03b_boxall_800C93AC(int arg0);
+void s03b_boxall_800C9404(void);
+int  s03b_boxall_800C95EC(void);
 
 static void SendMessage(int address, int message1, int message2)
 {
@@ -84,7 +92,7 @@ static void Update(Work *work, int timer)
         if (timer == 32)
         {
             GM_SeSet(&work->field_7E4, SE_PSG1_SHOT);
-            GM_SetSound(SNG_FOUTS_S, SD_ASYNC);
+            GM_SetSound(0x01ffff0b, SD_ASYNC);
             svec1 = DG_ZeroVector;
             svec1.vx = 1024;
             svec1.vy = -1024;
@@ -92,7 +100,7 @@ static void Update(Work *work, int timer)
             svec2.vy = 1500;
             DG_SetPos2(&svec2, &svec1);
             ReadRotMatrix(&rot);
-            NewSpark2(&rot);
+            NewSpark2_800CA714(&rot);
             svec2.vx -= 250;
             AN_Unknown_800CCA40(&svec2);
         }
@@ -108,7 +116,7 @@ static void Update(Work *work, int timer)
 
         if (timer == 128)
         {
-            GM_SetSound(SNG_PLAY_03, SD_ASYNC);
+            GM_SetSound(0x01000003, SD_ASYNC);
             GM_GameStatus &= ~STATE_PADRELEASE;
             GM_PlayerControl->turn.vy = GV_VecDir2(&svec1);
             GCL_ExecProc(work->procs[2], NULL);
@@ -119,7 +127,7 @@ static void Update(Work *work, int timer)
             GM_PlayerControl->turn.vy = GV_VecDir2(&svec3);
             OpenCinemaScreen(0, 30000);
             GM_GameStatus |= STATE_PADRELEASE;
-            GM_VoxQueue(work->field_7FC[0]);
+            s03b_boxall_800C93AC(work->field_7FC[0]);
             args1.argc = 1;
             args1.argv = argv1;
             argv1[0] = 1;
@@ -129,8 +137,8 @@ static void Update(Work *work, int timer)
         }
         break;
     case 1:
-        GM_VoxTick();
-        if (GM_VoxEnd())
+        s03b_boxall_800C9404();
+        if (s03b_boxall_800C95EC())
         {
             work->timer = 0;
             work->mode++;
@@ -178,7 +186,7 @@ static void Update(Work *work, int timer)
         if (timer == 32)
         {
             GM_SeSetMode(&control->mov, 196, GM_SEMODE_BOMB);
-            GM_SetSound(SNG_FOUTS_S, SD_ASYNC);
+            GM_SetSound(0x01ffff0b, SD_ASYNC);
         }
         if (timer == 38)
         {
@@ -197,13 +205,13 @@ static void Update(Work *work, int timer)
         }
         break;
     case 4:
-        GM_VoxTick();
+        s03b_boxall_800C9404();
         if (timer == 0)
         {
             DG_InvisibleObjs(body->objs);
-            GM_VoxQueue(work->field_7FC[1]);
+            s03b_boxall_800C93AC(work->field_7FC[1]);
         }
-        if (GM_VoxEnd())
+        if (s03b_boxall_800C95EC())
         {
             work->timer = 0;
             work->mode++;
@@ -215,7 +223,7 @@ static void Update(Work *work, int timer)
             args2.argv = argv2;
             argv2[0] = 1;
             GCL_ExecProc(work->procs[3], &args2);
-            GM_SetSound(SNG_PLAY_01, SD_ASYNC);
+            GM_SetSound(0x01000001, SD_ASYNC);
             GV_DestroyActor(&work->actor);
         }
         break;
@@ -361,7 +369,7 @@ void *NewPrisonNinja(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work == NULL)
     {
         return NULL;

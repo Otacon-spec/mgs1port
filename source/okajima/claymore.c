@@ -1,16 +1,19 @@
 #include "claymore.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
 #include "anime/animconv/anime.h"
-#include "okajima/spark.h"      // for NewSpark
+#include "sound/g_sound.h"
+#include "linkvar.h"
+#include "spark.h"
 
-static MAP *claymore_MAP_800bdf08;
+extern MAP *claymore_MAP_800bdf08;
 
 /*---------------------------------------------------------------------------*/
 
@@ -54,6 +57,8 @@ typedef struct _Work
     int       field_124; // Counter increasing from 0 to 3?
     int       field_128;
 } Work;
+
+#define EXEC_LEVEL  GV_ACTOR_AFTER
 
 #define SEGMENT_ATR ( HZD_SEG_NO_PLAYER )
 
@@ -194,7 +199,7 @@ STATIC int claymore_loader_helper_800735A0(Work *work, SVECTOR *arg1, SVECTOR *a
 
         if ((int)floor < 0)
         {
-            HZD_NormalVector(floor, &work->field_118);
+            HZD_GetNormal(floor, &work->field_118);
         }
         else
         {
@@ -394,7 +399,7 @@ void *NewClaymore(SVECTOR *noise_position, SVECTOR *new_field_2C, int pCnt, int 
 
     for (i = 0; i < pCnt; i++)
     {
-        work = GV_NewActor(GV_ACTOR_AFTER, sizeof(Work));
+        work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
         if (work != NULL)
         {
             GV_SetNamedActor(&work->actor, claymore_Act, claymore_Die, "claymore.c");

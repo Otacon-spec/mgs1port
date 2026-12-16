@@ -2,15 +2,13 @@
 #include "menuman.h"
 
 #include <stdlib.h>
-#include "mgstype.h"
-#include "libgv.h"
-#include "libdg.h"
-#include "game.h"
-
-// getScratchAddr() but cast as a pointer to the specified type.
-// Unlike the original, offset is NOT multiplied by the sizeof(type).
-// TODO: remove
-#define getScratchAddr2(type, offset)   ((type *)(0x1f800000+(offset)))
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
+#include "linkvar.h"
+#include "sound/g_sound.h"
+#include "psxdefs.h"    // for getScratchAddr2
 
 int MENU_RadarScale = 13;
 int MENU_RadarRangeH = 21845;
@@ -27,13 +25,13 @@ STATIC short inactive7segmentColors_800AB4A8[4] = {0x8023, 0x8023, 0x8023, 0x000
 STATIC int cons_current_y_800AB4B0 = 0;
 STATIC int cons_current_x_800AB4B4 = 0;
 
-RPK_ITEM *SECTION(".sbss") radar_tpk;
+RPK_ITEM *SECTION(".sbss") gRadar_rpk_800ABAC8;
 int       SECTION(".sbss") dword_800ABACC;
 
 extern short    image_8009E338[];
 extern char     gDigit7Segment_8009E60C[];
 
-static MATRIX radar_matrix;
+extern MATRIX gRadarScaleMatrix_800BD580;
 
 // Used for colors of vision cones of soldiers and surveillance cameras in the radar.
 typedef struct visionConeColors
@@ -107,11 +105,11 @@ void MENU_SetRadarScale(int scale)
     MENU_RadarRangeH = scale2 / 3;
     MENU_RadarRangeV = scale2 / 4;
 
-    radar_matrix = DG_ZeroMatrix;
+    gRadarScaleMatrix_800BD580 = DG_ZeroMatrix;
     scale_vec.vz = MENU_RadarScale;
     scale_vec.vy = MENU_RadarScale;
     scale_vec.vx = MENU_RadarScale;
-    ScaleMatrix(&radar_matrix, &scale_vec);
+    ScaleMatrix(&gRadarScaleMatrix_800BD580, &scale_vec);
 }
 
 void MENU_SetRadarFunc(TRadarFn_800AB48C func)
@@ -119,7 +117,7 @@ void MENU_SetRadarFunc(TRadarFn_800AB48C func)
     gFn_radar_800AB48C = func;
 }
 
-void menu_draw_sight(MenuWork *work, u_long *ot, RADAR_SIGHT_PARAM *r_param, int x, int y, int color,
+void draw_radar_vision_cone_80038F3C(MenuWork *work, u_long *ot, RADAR_SIGHT_PARAM *r_param, int x, int y, int color,
                                      int fadeColor, int scale)
 {
     SVECTOR  right;
@@ -161,12 +159,12 @@ void menu_draw_sight(MenuWork *work, u_long *ot, RADAR_SIGHT_PARAM *r_param, int
 }
 
 // Draws the black border around the radar.
-void draw_radar_frame(MenuWork *menuMan, u_long *ot)
+void drawBorder_800390FC(MenuWork *menuMan, u_long *ot)
 {
     int x1, y1, x2, y2;
 
-    x1 = menuMan->radar.pos_x;
-    y1 = menuMan->radar.pos_y;
+    x1 = menuMan->field_CC_radar_data.pos_x;
+    y1 = menuMan->field_CC_radar_data.pos_y;
     x2 = x1 + 234;
     y2 = y1 + 15;
     menu_render_rect_8003DB2C(menuMan->prim, x2, y2, 1, 53, 0); // Left border.
@@ -193,7 +191,11 @@ void draw_radar_frame(MenuWork *menuMan, u_long *ot)
         : "r"( r0 ) )
 // clang-format on
 
-void menu_draw_radar(MenuWork *work, u_long *ot, int arg2)
+extern CONTROL         *GM_WhereList[96];
+extern int              GM_N_WhereList;
+
+// Couldn't test it, but it should be the appropriate function name.
+void drawMap_800391D0(MenuWork *work, u_long *ot, int arg2)
 {
     RADAR_SIGHT_PARAM cone;
 
@@ -252,14 +254,14 @@ void menu_draw_radar(MenuWork *work, u_long *ot, int arg2)
 
     short *scratchShort;
 
-    PVECTOR    *pvec;
+    DG_PVECTOR *pvec;
     SVECTOR    *svec;
 
     int *pWallDst;
     int *pWallDst2;
     int  j;
 
-    if (GM_GameStatus & STATE_DEMO)
+    if (GM_GameStatus < 0)
     {
         return;
     }
@@ -300,7 +302,7 @@ void menu_draw_radar(MenuWork *work, u_long *ot, int arg2)
             cone.dis = (rcos(control->rot.vx) * 6144) / 4096;
             cone.range = 600;
 
-            menu_draw_sight(work, ot, &cone, 0, 0, MAKE_RGB(0, 160, 72), MAKE_RGB(0, 0, 0), scale);
+            draw_radar_vision_cone_80038F3C(work, ot, &cone, 0, 0, MAKE_RGB(0, 160, 72), MAKE_RGB(0, 0, 0), scale);
         }
 
         for (count = GM_N_WhereList - 1; count > 0; count--)
@@ -377,7 +379,7 @@ void menu_draw_radar(MenuWork *work, u_long *ot, int arg2)
                         if (radar_atr & RADAR_SIGHT)
                         {
                             int idx = radar_atr >> 12;
-                            menu_draw_sight(work, ot, &control->radar_param, x, z,
+                            draw_radar_vision_cone_80038F3C(work, ot, &control->radar_param, x, z,
                                                             visionConeColors_8009E2F4[idx].mainColor, visionConeColors_8009E2F4[idx].fadeColor,
                                                             scale);
                         }
@@ -401,7 +403,7 @@ void menu_draw_radar(MenuWork *work, u_long *ot, int arg2)
     *prim = 0;
     addPrim(ot, prim);
 
-    pvec = getScratchAddr2(PVECTOR, 0);
+    pvec = getScratchAddr2(DG_PVECTOR, 0);
     svec = getScratchAddr2(SVECTOR, 0);
 
     pvec[1].vxy = svec[0].vx - MENU_RadarRangeH / 2;
@@ -416,11 +418,11 @@ void menu_draw_radar(MenuWork *work, u_long *ot, int arg2)
     pLine = (LINE_F2 *)work->prim->next;
     pLimit = work->prim->end - 1024;
 
-    radar_matrix.t[0] = -xoff;
-    radar_matrix.t[1] = -zoff;
+    gRadarScaleMatrix_800BD580.t[0] = -xoff;
+    gRadarScaleMatrix_800BD580.t[1] = -zoff;
 
-    gte_SetRotMatrix(&radar_matrix);
-    gte_SetTransMatrix(&radar_matrix);
+    gte_SetRotMatrix(&gRadarScaleMatrix_800BD580);
+    gte_SetTransMatrix(&gRadarScaleMatrix_800BD580);
 
     for (i = 0; i < 2; i++)
     {
@@ -465,10 +467,10 @@ void menu_draw_radar(MenuWork *work, u_long *ot, int arg2)
                     break;
                 }
 
-                ppWalls = pHzdMap->d_segs;
-                pWallFlags = pHzdMap->d_seg_flag;
-                pWallFlags2 = pWallFlags + pHzdMap->max_d_segs;
-                count2 = pHzdMap->n_d_segs;
+                ppWalls = pHzdMap->dynamic_segments;
+                pWallFlags = pHzdMap->dynamic_flags;
+                pWallFlags2 = pWallFlags + pHzdMap->max_dynamic_segments;
+                count2 = pHzdMap->dynamic_queue_index;
             }
 
             for (count3 = count2; count3 > 0; count3--, pWallFlags++, pWallFlags2++)
@@ -593,7 +595,7 @@ end:
     addPrim(ot, pTpage_2);
 }
 
-void set_sprt(SPRT *pSprt, int x, int y, radar_uv *pRadarUV, int rgb)
+void initSprt_80039D5C(SPRT *pSprt, int x, int y, radar_uv *pRadarUV, int rgb)
 {
     short clut;
 
@@ -612,7 +614,7 @@ void set_sprt(SPRT *pSprt, int x, int y, radar_uv *pRadarUV, int rgb)
     pSprt->clut = clut;
 }
 
-void set_side_tile(MenuPrim *prim, SPRT *pSprt, radar_uv *pRadarUV)
+void drawHeader_helper_helper_80039DB4(MenuPrim *prim, SPRT *pSprt, radar_uv *pRadarUV)
 {
     int   x0;
     TILE *tile1;
@@ -647,13 +649,13 @@ static inline void drawHeader_helper(MenuPrim *prim, int y, radar_uv *pRadarUV, 
 
     _NEW_PRIM( sprt, prim );
 
-    set_sprt(sprt, -pRadarUV->field_2_w / 2, y, pRadarUV, rgbs[0]);
+    initSprt_80039D5C(sprt, -pRadarUV->field_2_w / 2, y, pRadarUV, rgbs[0]);
     addPrim(prim->ot, sprt);
-    set_side_tile(prim, sprt, pRadarUV);
+    drawHeader_helper_helper_80039DB4(prim, sprt, pRadarUV);
 }
 
 // Draws the radar "header", i.e. "ALERT" / "EVASION" / "JAMMING" text and the dashed line under it.
-void draw_panel(MenuPrim *pGlue, int y, int idx)
+void drawHeader_80039EC4(MenuPrim *pGlue, int y, int idx)
 {
     int       time, time2;
     int       rgbs[2];
@@ -684,7 +686,7 @@ void draw_panel(MenuPrim *pGlue, int y, int idx)
     drawHeader_helper(pGlue, y, pRadarUV, rgbs);
 }
 
-void draw_console(MenuPrim *prim, int code)
+void drawConsole_alertEvasion_8003A0BC(MenuPrim *prim, int code)
 {
     SPRT     *spb;
     radar_uv *uv; // CHARA_TABLE *tp;
@@ -733,7 +735,7 @@ void draw_console(MenuPrim *prim, int code)
     }
 }
 
-void draw_long_console(MenuPrim *pGlue, int idx)
+void drawConsole_jamming_8003A2D0(MenuPrim *pGlue, int idx)
 {
     int       i;
     int       count;
@@ -816,7 +818,7 @@ void draw_long_console(MenuPrim *pGlue, int idx)
     }
 }
 
-void draw_seg(MenuPrim *pGlue, int alertLevel, int code)
+void drawCounter_8003A664(MenuPrim *pGlue, int alertLevel, int code)
 {
     int       digit;
     int       i, j;
@@ -892,7 +894,7 @@ void draw_seg(MenuPrim *pGlue, int alertLevel, int code)
         pCounterDigitSprt = (SPRT *)pGlue->next;
         pGlue->next += sizeof(SPRT);
 
-        set_sprt(pCounterDigitSprt, counterDigitX, counterDigitY, pCounterDigitsUV, 0x80808080);
+        initSprt_80039D5C(pCounterDigitSprt, counterDigitX, counterDigitY, pCounterDigitsUV, 0x80808080);
         pCounterDigitSprt->clut = gRadarClut_800AB498[3 - i];
 
         addPrim(pGlue->ot, pCounterDigitSprt);
@@ -904,21 +906,22 @@ void draw_seg(MenuPrim *pGlue, int alertLevel, int code)
         }
     }
 
-    draw_console(pGlue, code);
+    drawConsole_alertEvasion_8003A0BC(pGlue, code);
 }
 
-void draw_mode(MenuPrim *prim, int x, int code)
+void drawSymbols_8003A978(MenuPrim *prim, int x, int code)
 {
     SPRT *sprt;
 
     _NEW_PRIM(sprt, prim);
 
     // code can be 0 (alert), 1 (evasion) and 3 (jamming).
-    set_sprt(sprt, x - 34, -12, &gRadarUV_8009E30C[code * 2], gRadarRGBTable_8009E3B8[code]);
+    initSprt_80039D5C(sprt, x - 34, -12, &gRadarUV_8009E30C[code * 2], gRadarRGBTable_8009E3B8[code]);
     addPrim(prim->ot, sprt);
 }
 
-void menu_radar_draw_state(MenuWork *work, u_long *ot, int radarMode, int alertLevel)
+// Slightly misleading name as it also handles the radar in normal mode.
+void drawAlertEvasionJammingPanel_8003AA2C(MenuWork *work, u_long *ot, int radarMode, int alertLevel)
 {
     unsigned int randValue;
     DR_TPAGE    *tpage1;
@@ -931,9 +934,9 @@ void menu_radar_draw_state(MenuWork *work, u_long *ot, int radarMode, int alertL
     {
     case ALERT_JAMMING:
         LoadImage(&rect_800AB490, (u_long *)image_8009E338);
-        draw_mode(work->prim, 6, 3);
-        draw_long_console(work->prim, 3);
-        draw_panel(work->prim, -25, 3);
+        drawSymbols_8003A978(work->prim, 6, 3);
+        drawConsole_jamming_8003A2D0(work->prim, 3);
+        drawHeader_80039EC4(work->prim, -25, 3);
         break;
 
     case ALERT_OFF:
@@ -941,9 +944,9 @@ void menu_radar_draw_state(MenuWork *work, u_long *ot, int radarMode, int alertL
         break;
 
     default:
-        draw_seg(work->prim, alertLevel, 3 - radarMode);
-        draw_mode(work->prim, 9, 3 - radarMode);
-        draw_panel(work->prim, -25, 3 - radarMode);
+        drawCounter_8003A664(work->prim, alertLevel, 3 - radarMode);
+        drawSymbols_8003A978(work->prim, 9, 3 - radarMode);
+        drawHeader_80039EC4(work->prim, -25, 3 - radarMode);
         break;
     }
 
@@ -994,26 +997,26 @@ void menu_radar_load_rpk_8003AD64(void)
 
     rect.x = 992;
     rect.y = 336;
-    rect.w = radar_tpk->w;
-    rect.h = radar_tpk->h;
-    LoadImage(&rect, (u_long *)&radar_tpk[1]);
+    rect.w = gRadar_rpk_800ABAC8->w;
+    rect.h = gRadar_rpk_800ABAC8->h;
+    LoadImage(&rect, (u_long *)&gRadar_rpk_800ABAC8[1]);
 }
 
 void menu_init_radar_helper_8003ADAC(void)
 {
-    radar_tpk = menu_rpk_get_img_8003DDB4(41);
+    gRadar_rpk_800ABAC8 = menu_rpk_get_img_8003DDB4(41);
     menu_radar_load_rpk_8003AD64();
 }
 
-void set_radar_pos(MenuWork *work, int index)
+void menu_radar_helper_8003ADD8(MenuWork *work, int index)
 {
     DRAWENV drawEnv;
     RADAR_T *radar;
 
-    radar = &work->radar;
+    radar = &work->field_CC_radar_data;
     if (index == 0)
     {
-        DG_SetDefDrawEnv(&drawEnv,
+        DG_InitDrawEnv(&drawEnv,
                        radar->pos_x + 235,
                        radar->pos_y + 16,
                        69, 52);
@@ -1022,7 +1025,7 @@ void set_radar_pos(MenuWork *work, int index)
     }
     else
     {
-        DG_SetDefDrawEnv(&drawEnv,
+        DG_InitDrawEnv(&drawEnv,
                        radar->pos_x + 555,
                        radar->pos_y + 16,
                        69, 52);
@@ -1030,9 +1033,9 @@ void set_radar_pos(MenuWork *work, int index)
         drawEnv.ofs[1] = radar->pos_y + 42;
     }
 
-    work->radar.clip_rect = drawEnv.clip;
+    work->field_CC_radar_data.clip_rect = drawEnv.clip;
     drawEnv.isbg = 0;
-    SetDrawEnv(&work->radar.dr_env[index], &drawEnv);
+    SetDrawEnv(&work->field_CC_radar_data.dr_env[index], &drawEnv);
 }
 
 void draw_radar(MenuWork *work, u_long *ot)
@@ -1058,14 +1061,14 @@ void draw_radar(MenuWork *work, u_long *ot)
             return;
         }
 
-        if (GM_Configuration & GM_CONFIG_RADAR_OFF)
+        if (GM_OptionFlag & OPTION_RADAR_OFF)
         {
             return;
         }
     }
 
-    draw_radar_frame(work, ot);
-    addPrim(ot, &work->radar.org_env[GV_Clock]);
+    drawBorder_800390FC(work, ot);
+    addPrim(ot, &work->field_CC_radar_data.org_env[GV_Clock]);
 
     if (gFn_radar_800AB48C)
     {
@@ -1084,7 +1087,7 @@ void draw_radar(MenuWork *work, u_long *ot)
         switch (alertMode)
         {
         case ALERT_OFF:
-            alertLevel = work->radar.counter;
+            alertLevel = work->field_CC_radar_data.counter;
 
             if (alertLevel > 0)
             {
@@ -1095,11 +1098,11 @@ void draw_radar(MenuWork *work, u_long *ot)
                     GM_SeSet2(0, 0x3F, SE_RADAR_CHIME); // Used when evasion or jamming mode ends.
                 }
 
-                clip = work->radar.clip_rect;
+                clip = work->field_CC_radar_data.clip_rect;
 
                 if (alertLevel >= 0)
                 {
-                    menu_radar_draw_state(work, ot, 0, 0);
+                    drawAlertEvasionJammingPanel_8003AA2C(work, ot, 0, 0);
                     clip.w = alertLevel;
                     clip.x += 69;
                     clip.x -= alertLevel;
@@ -1133,8 +1136,8 @@ void draw_radar(MenuWork *work, u_long *ot)
 
                 addPrim(ot, tpage);
 
-                menu_draw_radar(work, ot, 0);
-                clip = work->radar.clip_rect;
+                drawMap_800391D0(work, ot, 0);
+                clip = work->field_CC_radar_data.clip_rect;
 
                 if (alertLevel >= 0)
                 {
@@ -1145,11 +1148,11 @@ void draw_radar(MenuWork *work, u_long *ot)
                 twin = twin3;
                 SetDrawArea(twin, &clip);
                 addPrim(ot, twin);
-                work->radar.counter -= 2;
+                work->field_CC_radar_data.counter -= 2;
             }
             else
             {
-                menu_draw_radar(work, ot, 0);
+                drawMap_800391D0(work, ot, 0);
                 cons_current_y_800AB4B0 = 0;
                 cons_current_x_800AB4B4 = 0;
             }
@@ -1158,65 +1161,64 @@ void draw_radar(MenuWork *work, u_long *ot)
         case ALERT_JAMMING:
         case ALERT_EVASION:
         case ALERT_ACTIVE:
-            work->radar.counter = 93;
+            work->field_CC_radar_data.counter = 93;
 
             // RadarMode enum better clarifies what's going on here.
             // AlertMode and RadarMode kind of interlace.
-            if (alertMode == ALERT_JAMMING && work->radar.prev_mode == ALERT_OFF)
+            if (alertMode == ALERT_JAMMING && work->field_CC_radar_data.prev_mode == ALERT_OFF)
             {
                 GM_SeSet2(0, 0x3F, SE_RADAR_JAMMED);
             }
-            menu_radar_draw_state(work, ot, alertMode, alertLevel);
+            drawAlertEvasionJammingPanel_8003AA2C(work, ot, alertMode, alertLevel);
             break;
         }
 
-        work->radar.prev_mode = alertMode;
+        work->field_CC_radar_data.prev_mode = alertMode;
     }
 
-    addPrim(ot, &work->radar.dr_env[GV_Clock]);
+    addPrim(ot, &work->field_CC_radar_data.dr_env[GV_Clock]);
 }
 
 void menu_radar_update_8003B350(MenuWork *work, u_long *ot)
 {
-    int pos;
+    int clipY;
 
-    if (work->radar.display_flag)
+    if (work->field_CC_radar_data.display_flag)
     {
         if (work->field_2A_state == MENU_CLOSED)
         {
-            if ( GM_GameStatus & STATE_RADAR_OFF_REQ )
+            if ((GM_GameStatus & STATE_HIDE_RADAR) != 0)
             {
-                pos = work->radar.pos_y - 16;
-                if ( pos <= -64 )
+                clipY = work->field_CC_radar_data.pos_y - 16;
+                if (clipY < (-63))
                 {
-                    pos = -64;
                     GM_GameStatus |= STATE_RADAR_OFF;
-                    GM_GameStatus &= ~STATE_RADAR_OFF_REQ;
+                    GM_GameStatus &= ~STATE_HIDE_RADAR;
+                    clipY = -64;
                 }
             }
-            else if ( GM_GameStatus & STATE_RADAR_ON_REQ )
+            else if ((GM_GameStatus & STATE_SHOW_RADAR) != 0)
             {
-                pos = work->radar.pos_y + 16;
                 GM_GameStatus &= ~STATE_RADAR_OFF;
-                if ( pos >= 0 )
+                clipY = work->field_CC_radar_data.pos_y + 16;
+                if (clipY >= 0)
                 {
-                    pos = 0;
-                    GM_GameStatus &= ~STATE_RADAR_ON_REQ;
+                    clipY = 0;
+                    GM_GameStatus &= ~STATE_SHOW_RADAR;
                 }
             }
             else
             {
-                pos = 0;
+                clipY = 0;
             }
-
-            if ( GM_GameStatus & ( STATE_RADAR_OFF | STATE_CAMERA_ACTIVE ) )
+            if ((GM_GameStatus & (STATE_JPEGCAM | STATE_RADAR_OFF)) != 0)
             {
-                work->radar.pos_y = -64;
+                work->field_CC_radar_data.pos_y = -64;
             }
             else
             {
-                work->radar.pos_y = pos;
-                set_radar_pos(work, GV_Clock);
+                work->field_CC_radar_data.pos_y = clipY;
+                menu_radar_helper_8003ADD8(work, GV_Clock);
                 draw_radar(work, ot);
             }
         }
@@ -1229,15 +1231,15 @@ void menu_radar_init_8003B474(MenuWork *work)
 
     field_28_flags = work->field_28_flags;
     work->field_2C_modules[MENU_RADAR] = menu_radar_update_8003B350;
-    work->radar.display_flag = 1;
-    work->radar.pos_x = 0;
-    work->radar.pos_y = 0;
+    work->field_CC_radar_data.display_flag = 1;
+    work->field_CC_radar_data.pos_x = 0;
+    work->field_CC_radar_data.pos_y = 0;
     work->field_28_flags = field_28_flags | 8;
-    set_radar_pos(work, 0);
-    set_radar_pos(work, 1);
+    menu_radar_helper_8003ADD8(work, 0);
+    menu_radar_helper_8003ADD8(work, 1);
 
-    work->radar.org_env[0] = work->field_4C_drawEnv[0];
-    work->radar.org_env[1] = work->field_4C_drawEnv[1];
+    work->field_CC_radar_data.org_env[0] = work->field_4C_drawEnv[0];
+    work->field_CC_radar_data.org_env[1] = work->field_4C_drawEnv[1];
 
     menu_init_radar_helper_8003ADAC();
     gFn_radar_800AB48C = 0;

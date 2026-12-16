@@ -1,10 +1,10 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "wsurface.h"
 
+#include "common.h"
+#include "libdg/libdg.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 #include "takabe/thing.h"
 
 typedef struct _Work
@@ -27,6 +27,8 @@ typedef struct _Work
     short    f104;
     char     pad2[0x2];
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 void Wsurface_800DAC14(POLY_GT4 *poly, DG_TEX *tex, Work *work)
 {
@@ -437,7 +439,7 @@ void *NewWaterSurface(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, WsurfaceAct_800DB564, WsurfaceDie_800DB630, "wsurface.c");

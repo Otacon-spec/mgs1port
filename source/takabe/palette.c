@@ -1,12 +1,12 @@
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "mgstype.h"
+#include "common.h"
 
-static void     SECTION(".bss") (*pfn_800BDFB0)();
-static u_short  SECTION(".bss") (*pfn_800BDFB4)(u_short);
+extern void (*pfn_800BDFB0)();
+extern unsigned short (*pfn_800BDFB4)(unsigned short);
 
-extern u_long DG_PaletteBuffer[ 256 ];
+extern u_long DG_PaletteBuffer[256];
 
 /*---------------------------------------------------------------------------*/
 

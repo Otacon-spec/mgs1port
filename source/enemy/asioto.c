@@ -1,9 +1,11 @@
+#include "asioto.h"
+
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "asioto.h"
 
 typedef struct _Work
 {
@@ -15,6 +17,8 @@ typedef struct _Work
     int    se_duct[4][2];
     int    noise[4];
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_PREV
 
 int asioto_800C38AC(Work *work)
 {
@@ -52,11 +56,11 @@ int asioto_800C396C(Work *work)
     if (asioto_800C394C() == 0)
         return -1;
 
-    if (GM_PlayerFrame == 8)
+    if (dword_800AB9D4 == 8)
     {
         return 0;
     }
-    if (GM_PlayerFrame == 0x10)
+    if (dword_800AB9D4 == 0x10)
     {
         return 1;
     }
@@ -65,9 +69,9 @@ int asioto_800C396C(Work *work)
 
 int asioto_800C39B8(void)
 {
-    if (GM_PlayerFrame == 0xC)
+    if (dword_800AB9D4 == 0xC)
         return 0;
-    if (GM_PlayerFrame == 0x18)
+    if (dword_800AB9D4 == 0x18)
         return 1;
     return -1;
 }
@@ -234,7 +238,7 @@ void *NewAsiotoKun(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, AsiotoAct_800C39E8, AsiotoDie_800C3B8C, "asioto.c");

@@ -1,14 +1,12 @@
 #include "jfamas.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
 #include "okajima/bullet.h"
 #include "anime/animconv/anime.h"
+#include "sound/g_sound.h"
 
 typedef struct _Work
 {
@@ -21,6 +19,7 @@ typedef struct _Work
     int            side;
 } Work;
 
+#define EXEC_LEVEL  GV_ACTOR_USER
 #define BODY_MODEL  GV_StrCode("famas")
 #define BODY_FLAG   ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_SHADE | DG_FLAG_GBOUND | DG_FLAG_ONEPIECE )
 
@@ -75,7 +74,7 @@ void *NewJohnnyFamas(CONTROL *root_ctrl, OBJECT *root_obj, int unit, int *trigge
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "jfamas.c");

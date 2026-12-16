@@ -1,12 +1,14 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-#include "strcode.h"
+#include "hind2.h"
+#include "hd_bul2.h"    // for NewHdBul2
 
-extern void *NewHdBul2( SVECTOR *arg0, SVECTOR *arg1, int enable );
+#include <stdio.h>
+#include "common.h"
+#include "libdg/libdg.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "linkvar.h"
+#include "strcode.h"
 
 typedef struct _Hind2Work
 {
@@ -41,6 +43,7 @@ typedef struct _Hind2Work
 
 SVECTOR s11i_800C32C0 = { 0, -2728, 5587, 0 };
 
+#define EXEC_LEVEL GV_ACTOR_USER
 #define BODY_FLAG  ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_GBOUND | DG_FLAG_SHADE )
 
 void Hind2_800C43F0( SVECTOR *a, SVECTOR *b, VECTOR *out )
@@ -457,7 +460,7 @@ void Hind2_800C499C( Hind2Work *work )
         break;
     }
 
-    if ( work->f1FC >= 2 && work->f1FC != 8 && work->f1FC != 9 && GM_Weapon == WP_Stinger )
+    if ( work->f1FC >= 2 && work->f1FC != 8 && work->f1FC != 9 && GM_CurrentWeaponId == WP_Stinger )
     {
         work->f1FC = 8;
         work->f200 = 0;
@@ -575,6 +578,7 @@ int Hind2_800C54C8( Hind2Work *work )
     DG_TEX   *tex;
     int       i;
     POLY_FT4 *poly;
+    int       x, y, w, h;
 
     prim_rect = &work->prim_rect;
     prim_rect->x = 400;
@@ -599,9 +603,21 @@ int Hind2_800C54C8( Hind2Work *work )
         setPolyFT4( poly );
         setRGB0( poly, 128, 128, 128 );
         setSemiTrans( poly, 1 );
-        DG_SetPacketTextureUV( poly, tex );
-        poly->tpage &= ~(3<<5);
-        poly->tpage |= 1<<5;
+
+        x = tex->off_x;
+        w = tex->w + 1;
+        poly->u0 = poly->u2 = x;
+        poly->u1 = poly->u3 = x + w / 2 - 1;
+
+        y = tex->off_y;
+        h = tex->h + 1;
+        poly->v0 = poly->v1 = y;
+        poly->v2 = poly->v3 = y + h / 2 - 1;
+
+        poly->tpage = tex->tpage;
+        poly->clut = tex->clut;
+
+        poly->tpage = ( poly->tpage & ~0x60 ) | 0x20;
     }
 
     DG_InvisiblePrim( prim );
@@ -708,7 +724,7 @@ void *NewHind2( int name, int where )
 {
     Hind2Work *work;
 
-    work = GV_NewActor( GV_ACTOR_USER, sizeof(Hind2Work) );
+    work = GV_NewActor( EXEC_LEVEL, sizeof(Hind2Work) );
     if ( work )
     {
         GV_SetNamedActor( &work->actor, Hind2Act, Hind2Die, "hind2.c" );

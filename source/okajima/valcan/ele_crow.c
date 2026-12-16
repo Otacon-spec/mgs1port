@@ -1,11 +1,12 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "game/homing.h"
+#include "linkvar.h"
+#include "game/control.h"
+extern CONTROL *GM_WhereList[96];
+extern int GM_N_WhereList;
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 
-/*---------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------*/
 
 #define MOTION_DATA GV_StrCode( "crow" )
 #define BODY_DATA   GV_StrCode( "crow" )
@@ -72,7 +73,7 @@ typedef struct _Work {
     CROW    crow[ 0 ];
 } Work;
 
-/*---------------------------------------------------------------------------*/
+/*----------------------------------------------------------------------------*/
 
 static void SortVecXZ( SVECTOR *vec1, SVECTOR *vec2 )
 {
@@ -852,7 +853,7 @@ static void Act( Work *work )
             GM_ActControl( &crow->control );
             GM_ActObject2( &crow->body );
 
-            if ( GM_Item == IT_ThermG )
+            if ( GM_CurrentItemId == IT_ThermG )
             {
                 DG_AmbientObjs( crow->body.objs );
             }
@@ -895,10 +896,10 @@ static void Act( Work *work )
 
         if ( work->hom != NULL )
         {
-            GM_ResetHomingTarget( work->hom );
+            GM_FreeHomingTarget( work->hom );
         }
 
-        work->hom = GM_SetHomingTarget( &crow->body.objs->objs[ 0 ].world, &crow->control );
+        work->hom = GM_AllocHomingTarget( &crow->body.objs->objs[ 0 ].world, &crow->control );
         if ( work->hom != NULL )
         {
             work->hom->flag = 1;
@@ -1096,7 +1097,7 @@ static void Die( Work *work )
 
     if ( work->hom != NULL )
     {
-        GM_ResetHomingTarget( work->hom );
+        GM_FreeHomingTarget( work->hom );
     }
 }
 

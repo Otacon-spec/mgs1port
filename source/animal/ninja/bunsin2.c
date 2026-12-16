@@ -1,9 +1,4 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "game/game.h"
 
 #define BODY_DATA GV_StrCode("njatrans")
 #define BODY_FLAG ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_SHADE | DG_FLAG_GBOUND | DG_FLAG_AMBIENT | DG_FLAG_IRTEXTURE )
@@ -31,7 +26,7 @@ static void s08b_bunsin2_800D54CC(DG_OBJS *objs)
 
     for (i = 0; i < 16; i++)
     {
-        objs->objs[i].model->flag |= DG_FLAG_PAINT;
+        objs->objs[i].model->flags |= DG_FLAG_PAINT;
     }
 }
 
@@ -41,7 +36,7 @@ static void s08b_bunsin2_800D54FC(DG_OBJS *objs)
 
     for (i = 0; i < 16; i++)
     {
-        objs->objs[i].model->flag &= ~DG_FLAG_PAINT;
+        objs->objs[i].model->flags &= ~DG_FLAG_PAINT;
     }
 }
 
@@ -153,7 +148,7 @@ static int GetResources(Work *work, OBJECT *root_obj, int arg2, int *arg3)
 
     for (i = 0; i < 16; i++)
     {
-        body->objs->objs[i].model->flag |= DG_MODEL_TRANS;
+        body->objs->objs[i].model->flags |= DG_MODEL_TRANS;
     }
 
     work->root_obj = root_obj;

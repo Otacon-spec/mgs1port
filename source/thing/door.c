@@ -1,11 +1,13 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "door.h"
 
-#include "mts.h"        // for fprintf
+#include <stdio.h>
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "libhzd/libhzd.h"
+#include "mts/mts.h" // for fprintf
+#include "game/game.h"
 #include "strcode.h"
 
 extern int dword_8009F470;
@@ -48,6 +50,8 @@ typedef struct _Work
     int            field_100_param_f_v;
     DoorLeafData   leaves[1]; // 1 or more leaves
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 /*---------------------------------------------------------------------------*/
 
@@ -696,7 +700,7 @@ static int GetResources(Work *work, int name, int where)
     DG_PutObjs(work->object.objs);
     GM_ReshadeObjs(work->object.objs);
 
-    work->field_E6_param_w_v = work->object.objs->def[2].n_models; // is this correct?
+    work->field_E6_param_w_v = work->object.objs->def[2].n_visible; // is this correct?
 
     work->field_E6_param_w_v = Door_Gcl_GetIntDefault('w', 1000);
     work->field_E8_param_s_v = Door_Gcl_GetIntDefault('s', 100);
@@ -774,7 +778,7 @@ void *NewDoor(int name, int where, int argc, char **argv)
         leaf_count = 1;
     }
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work) + sizeof(DoorLeafData) * (leaf_count - 1));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work) + sizeof(DoorLeafData) * (leaf_count - 1));
 
     door_where_8009F5F4 = 0;
 

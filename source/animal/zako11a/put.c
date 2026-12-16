@@ -1,12 +1,5 @@
 #include "zako.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
 #include "anime/animconv/anime.h"
 #include "enemy/l_sight.h"
 #include "game/item.h"
@@ -16,16 +9,15 @@
 /*---------------------------------------------------------------------------*/
 
 extern void *AN_Breath( MATRIX *world );
-extern void *AN_PunchFog( SVECTOR *pos );
-extern void *AN_HeadMark( MATRIX* world, int mark );
+extern void *AN_Fog( SVECTOR *pos );
+extern void *AN_Unknown_800CA1EC( MATRIX* world, int mark );
 
 /*---------------------------------------------------------------------------*/
 
-static void PutFootNoise( Work *work );
+static void PutSound( Work *work );
 static void PutBreath( Work *work );
-static void PutSightLine( Work *work );
-static void GunShoot( Work *work );
-static int  UnsetPutChar( Work *work, void ( *putchar )( Work * ) );
+static void PutLaserSight( Work *work );
+static void PutBullet( Work *work );
 
 static SVECTOR BloodPos = {0, 0, 100};
 static SVECTOR BloodRot = {-1024, 0, 0};
@@ -40,10 +32,10 @@ static char *ItemText[] = {
 };
 
 static void *PutChars[] = {
-    PutFootNoise,
+    PutSound,
     PutBreath,
-    PutSightLine,
-    GunShoot,
+    PutLaserSight,
+    PutBullet,
 };
 
 static SVECTOR BulletPos = {5, -500, 80};
@@ -61,7 +53,7 @@ void ZAKO11A_PutBlood( Work *work, int unit, int count )
     NewBlood( &world, count );
 }
 
-void ZAKO11A_PutDust( Work *work )
+void ZAKO11A_PutFog( Work *work )
 {
     MATRIX world;
     SVECTOR pos;
@@ -71,7 +63,7 @@ void ZAKO11A_PutDust( Work *work )
     DG_RotatePos( &FogRot );
     ReadRotMatrix( &world );
     DG_COPY_VEC( &pos, (VECTOR *)world.t );
-    AN_PunchFog( &pos );
+    AN_Fog( &pos );
 }
 
 void ZAKO11A_PutItem( Work *work )
@@ -144,13 +136,13 @@ void ZAKO11A_PutMark( Work *work, int mark )
     if ( mark == 0 ) GM_SeSet( &work->control.mov, SE_EXCLAMATION );
     if ( work->mark_time != 0 ) GV_DestroyActor( work->mark );
 
-    work->mark = AN_HeadMark( world, mark );
+    work->mark = AN_Unknown_800CA1EC( world, mark );
     work->mark_time = 30;
 }
 
 /*---------------------------------------------------------------------------*/
 
-static void PutFootNoise( Work *work )
+static void PutSound( Work *work )
 {
     int action, frame, l, r;
 
@@ -163,58 +155,58 @@ static void PutFootNoise( Work *work )
     {
         if ( frame == 22 )
         {
-            if ( work->floor_level > work->control.levels[ 0 ] )
+            if ( work->field_BD4 > work->control.levels[ 0 ] )
             {
                 r += 31;
             }
-            else if ( work->floor_level < work->control.levels[ 0 ] )
+            else if ( work->field_BD4 < work->control.levels[ 0 ] )
             {
                 r += 23;
             }
             GM_SeSetMode( &work->control.mov, r, GM_SEMODE_NORMAL );
-            work->floor_level = work->control.levels[ 0 ];
+            work->field_BD4 = work->control.levels[ 0 ];
         }
         else if ( frame == 11 )
         {            
-            if ( work->floor_level > work->control.levels[ 0 ] )
+            if ( work->field_BD4 > work->control.levels[ 0 ] )
             {
                 l += 31;
             }
-            else if ( work->floor_level < work->control.levels[ 0 ] )
+            else if ( work->field_BD4 < work->control.levels[ 0 ] )
             {
                 l += 23;
             }
             GM_SeSetMode( &work->control.mov, l, GM_SEMODE_NORMAL );
-            work->floor_level = work->control.levels[ 0 ];
+            work->field_BD4 = work->control.levels[ 0 ];
         }
     }
     else if ( action == 2 )
     {
         if ( frame == 16 )
         {
-            if ( work->floor_level > work->control.levels[ 0 ] )
+            if ( work->field_BD4 > work->control.levels[ 0 ] )
             {
                 r += 31;
             }
-            else if ( work->floor_level < work->control.levels[ 0 ] )
+            else if ( work->field_BD4 < work->control.levels[ 0 ] )
             {
                 r += 23;
             }
             GM_SeSetMode( &work->control.mov, r, GM_SEMODE_NORMAL );
-            work->floor_level = work->control.levels[ 0 ];
+            work->field_BD4 = work->control.levels[ 0 ];
         }
         else if ( frame == 8 )
         {
-            if ( work->floor_level > work->control.levels[ 0 ] )
+            if ( work->field_BD4 > work->control.levels[ 0 ] )
             {
                 l += 31;
             }
-            else if ( work->floor_level < work->control.levels[ 0 ] )
+            else if ( work->field_BD4 < work->control.levels[ 0 ] )
             {
                 l += 23;
             }
             GM_SeSetMode( &work->control.mov, l, GM_SEMODE_NORMAL );
-            work->floor_level = work->control.levels[ 0 ];
+            work->field_BD4 = work->control.levels[ 0 ];
         }
     }
 }
@@ -261,13 +253,13 @@ static void PutBreath( Work *work )
     }
 }
 
-static void PutSightLine( Work *work )
+static void PutLaserSight( Work *work )
 {
     if ( work->vision.pad != 2 ) return;
     NewLSight( &GM_PlayerPosition, &work->control.mov, MAKE_RGB( 143, 0, 0 ) );
 }
 
-static void GunShoot( Work *work )
+static void PutBullet( Work *work )
 {
     SVECTOR rot;
     MATRIX bullet_pos;
@@ -301,7 +293,7 @@ static void GunShoot( Work *work )
     AN_BulletSmoke( world, 0 );
     AN_FamasFlash( &bullet_pos );
 
-    UnsetPutChar( work, GunShoot );
+    ZAKO11A_ClearPutChar( work, PutBullet );
 }
 
 /*---------------------------------------------------------------------------*/
@@ -322,15 +314,13 @@ int ZAKO11A_SetPutChar( Work *work, int index )
     return 0;
 }
 
-/*---------------------------------------------------------------------------*/
-
-static int UnsetPutChar( Work *work, void ( *putchar )( Work * ) )
+int ZAKO11A_ClearPutChar( Work *work, void *func )
 {
     int i;
     
     for ( i = 0; i < 8; i++ )
     {
-        if ( work->putchar[ i ] == putchar )
+        if ( work->putchar[ i ] == func )
         {
             work->putchar[ i ] = NULL;
             return 1;
@@ -339,8 +329,6 @@ static int UnsetPutChar( Work *work, void ( *putchar )( Work * ) )
 
     return 0;
 }
-
-/*---------------------------------------------------------------------------*/
 
 void ZAKO11A_ExecPutChars( Work *work )
 {

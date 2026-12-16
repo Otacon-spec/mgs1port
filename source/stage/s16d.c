@@ -9,14 +9,14 @@ CHARA _StageCharacterEntries[] = {
     CHARA_PADVIBRATE,   /* chara パッド振動 */
     CHARA_ASIOTOKUN,    /* chara 足音君 */
     CHARA_GASEFFECT,    /* chara ガス効果 */
-    CHARA_FADEIO,       /* chara フェードイン・アウト */
+    CHARA_FADEIO,       /* chara 白黒フェド */
     CHARA_CINEMA,       /* chara シネマスクリーン */
     CHARA_WALL,         /* chara 障害物 */
     CHARA_BELONG,       /* chara 付随物 */
     CHARA_FEWDAMAGE,
     CHARA_DEMODOLL,     /* chara デモ人形 */
     CHARA_PADDEMO,      /* chara パッドデモ */
-    CHARA_CAT_IN,       /* chara カットインカメラ */
+    CHARA_CAT_IN,
     CHARA_DYNWALL,      /* chara 透明壁 */
 
     DEMO_FADEIN,

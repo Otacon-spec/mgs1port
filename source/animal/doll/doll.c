@@ -1,16 +1,15 @@
 #include "doll.h"
 
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
-#include "mts.h"        // for fprintf
-
+#include "common.h"
+#include "mts/mts.h" // for fprintf
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "libhzd/libhzd.h"
 #include "strcode.h"
-#include "chara/snake/shadow.h" // for NewHumanShadow
+
+#include "chara/snake/shadow.h" // for NewShadow
 #include "enemy/asiato2.h"      // for NewAsiato2
 #include "enemy/glight.h"       // for NewGunLight
 
@@ -19,6 +18,7 @@ short s01a_word_800C3CD4[8] = {31000, 15, 30, 60, 90, 32000, 32001, 30000};
 void Demodoll_800DDEAC(DollWork *);
 void Demodoll_800DDF18(DollWork *);
 
+#define EXEC_LEVEL  GV_ACTOR_PREV
 #define BODY_FLAG   ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_GBOUND | DG_FLAG_SHADE | DG_FLAG_AMBIENT | DG_FLAG_IRTEXTURE)
 #define BODY_FLAG2  ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_GBOUND | DG_FLAG_SHADE)
 #define WEAPON_FLAG ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_GBOUND | DG_FLAG_SHADE | DG_FLAG_ONEPIECE )
@@ -352,7 +352,7 @@ int s01a_doll_800DC1AC(DollWork *work, int name, int map)
     indices.vz  = 12;
     indices.pad = 15;
 
-    work->shadow = NewHumanShadow(control, body, indices);
+    work->shadow = NewShadow(control, body, indices);
     if (work->shadow == NULL)
     {
         return -1;
@@ -744,7 +744,7 @@ void *NewDemoDoll(int name, int where, int argc, char **argv)
 {
     DollWork *work;
 
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(DollWork));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(DollWork));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, DollAct_800DBE9C, DollDie_800DC8F0, "doll.c");

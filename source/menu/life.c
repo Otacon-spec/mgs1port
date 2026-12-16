@@ -1,9 +1,10 @@
 #include "menuman.h"
 
-#include "mgstype.h"
-#include "libgcl.h"
-#include "libdg.h"
-#include "game.h"
+#include "common.h"
+#include "libgcl/libgcl.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "font/font.h"
 #include "menu/menuman.h"
 #include "menu/radio.h"
@@ -25,7 +26,7 @@ int SECTION(".sbss") dword_800ABAF4;
  * @brief Updates the displayed health bar value to match the actual health of Snake.
  *
  * This function gradually updates the displayed health bar value (`displayedHp`) to match
- * the actual health (`GM_Vitality`). It uses a delay counter to control the speed
+ * the actual health (`GM_SnakeCurrentHealth`). It uses a delay counter to control the speed
  * of the update, making the health bar decrease more slowly when Snake takes damage.
  *
  * @param pBars Pointer to the MenuMan_MenuBars structure containing the health bar state.
@@ -37,14 +38,14 @@ int menu_life_update_helper_8003ECCC(MenuMan_MenuBars *pBars)
 
     displayedHp = pBars->field_6_snake_hp;
 
-    if (displayedHp == GM_Vitality)
+    if (displayedHp == GM_SnakeCurrentHealth)
     {
         pBars->health_delay_counter = 10;
         return 0;
     }
     else
     {
-        if (GM_Vitality < displayedHp)
+        if (GM_SnakeCurrentHealth < displayedHp)
         {
             if (pBars->health_delay_counter == 0)
             {
@@ -57,9 +58,9 @@ int menu_life_update_helper_8003ECCC(MenuMan_MenuBars *pBars)
             }
         }
         // if we overshhoot the displayed health, just match real health
-        if (pBars->field_6_snake_hp < GM_Vitality)
+        if (pBars->field_6_snake_hp < GM_SnakeCurrentHealth)
         {
-            pBars->field_6_snake_hp = GM_Vitality;
+            pBars->field_6_snake_hp = GM_SnakeCurrentHealth;
         }
         return 1;
     }
@@ -99,7 +100,7 @@ void menu_draw_bar(MenuPrim *prim, long x, long y, long rest, long now, long max
     int        diff;
     int        width;
 
-    if (GM_GameStatus & (STATE_TAKING_PHOTO | STATE_LIFE_OFF | STATE_DEMO))
+    if (GM_GameStatus & (STATE_TAKING_PHOTO | STATE_LIFEBAR_OFF | STATE_DEMO))
     {
         return;
     }
@@ -234,8 +235,8 @@ void menu_life_update_helper2_8003F30C(MenuPrim *prim, MenuMan_MenuBars *pBars)
                   pBars->field_2_bar_x,
                   pBars->field_4_bar_y,
                   pBars->field_6_snake_hp,
-                  GM_Vitality,
-                  GM_VitalityMax,
+                  GM_SnakeCurrentHealth,
+                  GM_SnakeMaxHealth,
                   pBar);
 
     // If the oxygen bar is not full then draw it
@@ -281,9 +282,9 @@ void draw_player_life_8003F4B8(MenuPrim *prim, long x, long y)
     menu_draw_bar(prim,
                   x,
                   y,
-                  GM_Vitality,
-                  GM_Vitality,
-                  GM_VitalityMax,
+                  GM_SnakeCurrentHealth,
+                  GM_SnakeCurrentHealth,
+                  GM_SnakeMaxHealth,
                   &gSnakeLifeBarConfig_8009E5F4);
 }
 
@@ -330,7 +331,7 @@ void menu_life_update_8003F530(MenuWork *work, u_long *ot)
     }
 
     if ((pBars->field_0_state == BAR_STATE_HIDDEN || pBars->field_0_state == BAR_STATE_MOVING_UP) &&
-        (updated || GM_GameStatus & STATE_SHOW_LIFEBAR || (GM_VitalityMax / 2) >= GM_Vitality))
+        (updated || GM_GameStatus & STATE_SHOW_LIFEBAR || (GM_SnakeMaxHealth / 2) >= GM_SnakeCurrentHealth))
     {
         // hide the bar by moving it off screen
         if (pBars->field_0_state == BAR_STATE_HIDDEN)
@@ -376,7 +377,7 @@ void menu_life_update_8003F530(MenuWork *work, u_long *ot)
 
             if (GM_GameStatus & STATE_HIDE_LIFEBAR)
             {
-                GM_GameStatus = (GM_GameStatus & ~STATE_HIDE_LIFEBAR) | STATE_LIFE_OFF;
+                GM_GameStatus = (GM_GameStatus & ~STATE_HIDE_LIFEBAR) | STATE_LIFEBAR_OFF;
             }
             // if oxygen is full then hide the oxygen bar
             if (GM_O2 == 1024)
@@ -389,7 +390,7 @@ void menu_life_update_8003F530(MenuWork *work, u_long *ot)
         break;
 
     case BAR_STATE_VISIBLE:
-        if (updated || (GM_VitalityMax / 2) >= GM_Vitality || GM_GameStatus & STATE_SHOW_LIFEBAR)
+        if (updated || (GM_SnakeMaxHealth / 2) >= GM_SnakeCurrentHealth || GM_GameStatus & STATE_SHOW_LIFEBAR)
         {
             pBars->field_8_hide_bar_delay_counter = 150;
             // If the oxigen bar is not hidden then decrease the oxygen bar
@@ -429,7 +430,7 @@ void menu_life_init_8003F7E0(MenuWork *work)
     work->field_28_flags |= 1;
 
     pBar = &work->field_204_bars;
-    pBar->field_6_snake_hp = GM_Vitality;
+    pBar->field_6_snake_hp = GM_SnakeCurrentHealth;
     pBar->health_delay_counter = 10;
     pBar->field_2_bar_x = 16;
     pBar->field_0_state = BAR_STATE_HIDDEN;
@@ -450,54 +451,52 @@ void menu_life_kill_8003F838(MenuWork *work)
     work->field_28_flags &= ~1u;
 }
 
-// possible file split
-
-static KCB  SECTION(".bss") desc_font;
-char        SECTION(".bss") gap_800BD994[ 4 ]; // TODO
-static SPRT SECTION(".bss") desc_sprt;
+//below may be separate to life but draws it in one function
+extern SPRT gMenuSprt_800bd998;
+extern KCB  font_800BD968;
 
 int sub_8003F84C(int idx)
 {
     void *font_buffer;
 
-    setSprt(&desc_sprt);
+    setSprt(&gMenuSprt_800bd998);
 
-    desc_sprt.u0 = 0;
-    desc_sprt.v0 = rect_800AB600.y;
+    gMenuSprt_800bd998.u0 = 0;
+    gMenuSprt_800bd998.v0 = rect_800AB600.y;
 
-    desc_sprt.r0 = 128;
-    desc_sprt.g0 = 128;
-    desc_sprt.b0 = 128;
+    gMenuSprt_800bd998.r0 = 128;
+    gMenuSprt_800bd998.g0 = 128;
+    gMenuSprt_800bd998.b0 = 128;
 
-    desc_sprt.w = 200;
-    desc_sprt.h = 80;
+    gMenuSprt_800bd998.w = 200;
+    gMenuSprt_800bd998.h = 80;
 
     // Callers to this function call it with idx = 0 or idx = 1
-    desc_sprt.x0 = coords_800AB600[idx][0];
-    desc_sprt.y0 = coords_800AB600[idx][1];
-    desc_sprt.clut = 0x7fbc;
+    gMenuSprt_800bd998.x0 = coords_800AB600[idx][0];
+    gMenuSprt_800bd998.y0 = coords_800AB600[idx][1];
+    gMenuSprt_800bd998.clut = 0x7fbc;
 
     ClearImage(&rect_800AB600, 0, 0, 0);
 
-    font_init_kcb(&desc_font, &rect_800AB600, 960, 510);
-    font_set_kcb(&desc_font, -1, -1, 0, 6, 2, 0);
+    font_init_kcb(&font_800BD968, &rect_800AB600, 960, 510);
+    font_set_kcb(&font_800BD968, -1, -1, 0, 6, 2, 0);
 
-    font_buffer = GV_Malloc(font_get_buffer_size(&desc_font));
+    font_buffer = GV_Malloc(font_get_buffer_size(&font_800BD968));
     if (font_buffer == NULL)
     {
         return 0;
     }
 
-    font_set_buffer(&desc_font, font_buffer);
-    font_set_color(&desc_font, 0, 0x6739, 0);
-    font_clut_update(&desc_font);
+    font_set_buffer(&font_800BD968, font_buffer);
+    font_set_color(&font_800BD968, 0, 0x6739, 0);
+    font_clut_update(&font_800BD968);
     return 1;
 }
 
 void menu_printDescription_8003F97C(char *description)
 {
-    font_print_string(&desc_font, description);
-    font_update(&desc_font);
+    font_print_string(&font_800BD968, description);
+    font_update(&font_800BD968);
 }
 
 // When scrolling items/weapons menu, draws the life bar, the text "EQUIP" or
@@ -518,15 +517,15 @@ void menu_drawDescriptionPanel_8003F9B4(MenuWork *work, u_long *ot, const char *
 
     NEW_PRIM(sprt, work);
 
-    *sprt = desc_sprt;
+    *sprt = gMenuSprt_800bd998;
     addPrim(ot, sprt);
 
-    x0 = desc_sprt.x0;
+    x0 = gMenuSprt_800bd998.x0;
     x3 = x0 - 10;
-    w = desc_sprt.w + 10;
+    w = gMenuSprt_800bd998.w + 10;
     x1 = x0;
 
-    x4 = menu_number_draw_string(work, ot, x1 - 8, desc_sprt.y0 - 7, str, 0);
+    x4 = menu_number_draw_string(work, ot, x1 - 8, gMenuSprt_800bd998.y0 - 7, str, 0);
     draw_player_life_8003F4B8(work->prim, x3, 24);
 
     i = 0;
@@ -540,13 +539,13 @@ void menu_drawDescriptionPanel_8003F9B4(MenuWork *work, u_long *ot, const char *
 
         LSTORE(0, &polyF4->r0);
         polyF4->x0 = x3;
-        polyF4->y0 = desc_sprt.y0 - 9;
+        polyF4->y0 = gMenuSprt_800bd998.y0 - 9;
         polyF4->x1 = x2;
-        polyF4->y1 = desc_sprt.y0 - 9;
+        polyF4->y1 = gMenuSprt_800bd998.y0 - 9;
         polyF4->x2 = x3;
-        polyF4->y2 = desc_sprt.y0;
+        polyF4->y2 = gMenuSprt_800bd998.y0;
         polyF4->x3 = x2;
-        polyF4->y3 = desc_sprt.y0;
+        polyF4->y3 = gMenuSprt_800bd998.y0;
         polyF4->x3 += 10;
 
         setPolyF4(polyF4);
@@ -557,9 +556,9 @@ void menu_drawDescriptionPanel_8003F9B4(MenuWork *work, u_long *ot, const char *
 
         LSTORE(0, &tile->r0);
         tile->x0 = x3;
-        tile->y0 = desc_sprt.y0;
+        tile->y0 = gMenuSprt_800bd998.y0;
         tile->w = w;
-        tile->h = desc_sprt.h;
+        tile->h = gMenuSprt_800bd998.h;
 
         setTile(tile);
         setSemiTrans(tile, 1);
@@ -567,14 +566,14 @@ void menu_drawDescriptionPanel_8003F9B4(MenuWork *work, u_long *ot, const char *
     }
 }
 
-extern MenuWork Work;
+extern MenuWork gMenuWork_800BD360;
 
 void menu_font_kill_8003FC0C(void)
 {
   void *ptr;
 
-  Work.field_2B &= ~2;
+  gMenuWork_800BD360.field_2B &= ~2;
   menu_font_kill_helper_8003F50C();
-  ptr = font_get_buffer_ptr(&desc_font);
+  ptr = font_get_buffer_ptr(&font_800BD968);
   GV_Free(ptr);
 }

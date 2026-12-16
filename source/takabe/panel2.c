@@ -1,12 +1,12 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "common.h"
 #include "takabe/thing.h"
-#include "takabe/spark2.h"      // for NewSpark2
+
+#include "takabe/spark2.h"      // for NewSpark2_800CA714
 
 typedef struct _Work
 {
@@ -30,12 +30,14 @@ typedef struct _Work
     int            proc_id;
 } Work;
 
+#define EXEC_LEVEL  GV_ACTOR_USER
+
 #define OBJECT_FLAG ( DG_FLAG_TEXT | DG_FLAG_PAINT | DG_FLAG_TRANS | DG_FLAG_BOUND | DG_FLAG_ONEPIECE )
 
 static SVECTOR panel_pos = {0, 0, 65236};
 
 void     Takabe_FreeObjs(DG_OBJS *objs);
-DG_OBJS *Takabe_MakePreshade(int model, DG_LITS *lit);
+DG_OBJS *Takabe_MakePreshade(int model, LIT *lit);
 
 void AN_PanelSmoke(SVECTOR *pos);
 
@@ -73,10 +75,10 @@ static void Act(Work *work)
 
             center = &work->center;
             work->body.objs->def = work->kmd;
-            work->body.objs->objs[0].model = work->kmd->models;
+            work->body.objs->objs[0].model = work->kmd->model;
 
             AN_PanelSmoke(center);
-            NewSpark2(&work->world);
+            NewSpark2_800CA714(&work->world);
             GM_SeSet(center, 184);
 
             if (work->proc_id != 0)
@@ -155,7 +157,7 @@ static int GetResources(Work *work, int name, int where)
     work->def = work->body.objs->def;
     work->kmd = (DG_DEF *)GV_GetCache(GV_CacheID(work->model2, 'k'));
 
-    DG_PutVector(work->body.objs->def->models[0].verts, vertices, 4);
+    DG_PutVector(work->body.objs->def->model[0].vertices, vertices, 4);
 
     sum_vx = sum_vy = sum_vz = 0;
     for (i = 0; i < 4; i++)
@@ -198,7 +200,7 @@ void *NewPanel2(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "panel2.c");

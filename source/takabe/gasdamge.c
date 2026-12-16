@@ -1,10 +1,9 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "gasdamge.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "takabe/thing.h"
 
 typedef struct _Work {
@@ -20,7 +19,9 @@ typedef struct _Work {
     int    field_40;
 } Work;
 
-static int s02c_dword_800E3F40;
+#define EXEC_LEVEL GV_ACTOR_USER
+
+int SECTION(".bss") s02c_dword_800E3F40;
 
 void GasDamageAct_800E1348(Work *work)
 {
@@ -33,7 +34,7 @@ void GasDamageAct_800E1348(Work *work)
 
     if (s02c_dword_800E3F40 != 0)
     {
-        if (GM_Item == IT_GasMask)
+        if (GM_CurrentItemId == IT_GasMask)
         {
             divisor = work->field_38;
         }
@@ -48,7 +49,7 @@ void GasDamageAct_800E1348(Work *work)
         {
             GM_O2 = 0;
             temp_a0_2 = work->field_30 + work->field_34;
-            GM_Vitality -= temp_a0_2 >> 12;
+            GM_SnakeCurrentHealth -= temp_a0_2 >> 12;
             work->field_30 = temp_a0_2 & 0x0FFF;
         }
     }
@@ -95,7 +96,7 @@ void *NewGasDamage(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, GasDamageAct_800E1348, GasDamageDie_800E147C, "gasdamge.c");

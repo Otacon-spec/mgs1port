@@ -1,8 +1,3 @@
-/**
- * @file    libhzd.h
- * @brief   Hazard library header
- */
-
 #ifndef __MGS_LIBHZD_H__
 #define __MGS_LIBHZD_H__
 
@@ -10,7 +5,7 @@
 #include <libgte.h>
 #include <libgpu.h>
 
-#include "mgstype.h"
+#include "common.h"
 #include "fmt_hzd.h"
 
 #define OFFSET_TO_PTR(ptr, offset) (*(int *)offset = (int)ptr + *(int *)offset)
@@ -19,16 +14,16 @@ typedef struct {
     HZD_DEF     *def;
     HZD_GRP     *grp;
     short        map;
-    short        n_d_segs;
-    short        n_d_flrs;
+    short        dynamic_queue_index;
+    short        dynamic_floor_index;
     short        n_cameras;
-    short        max_d_flrs;
-    short        max_d_segs;
+    short        max_dynamic_floors;
+    short        max_dynamic_segments;
     u_char      *route;
     HZD_TRP     *traps;
-    HZD_FLR    **d_flrs;
-    HZD_SEG    **d_segs;
-    char        *d_seg_flag;
+    HZD_FLR    **dynamic_floors;
+    HZD_SEG    **dynamic_segments;
+    char        *dynamic_flags;
 } HZD_HDL;
 
 typedef struct {
@@ -37,7 +32,7 @@ typedef struct {
     u_short     object;
     short       n_inside;
     u_short     inside[6];
-    SVECTOR     coord;
+    SVECTOR     mov;
 } HZD_EVT;
 
 typedef struct {
@@ -66,20 +61,15 @@ typedef struct {
 #define HZD_SEG_NO_BEHIND     (0x40) /* player lean */
 #define HZD_SEG_NO_DISP_RADAR (0x80) /* radar draw */
 
-#define HZD_FLOOR_DYNAMIC (0x1)
-
-#define HZD_FLOOR_RECT (0x1)
-#define HZD_FLOOR_FLAT (0x2)
-
 #define HZD_CHK_F_FLOOR   (0x1)
 #define HZD_CHK_D_FLOOR   (0x2)
 #define HZD_CHK_F_SEGMENT (0x4)
 #define HZD_CHK_D_SEGMENT (0x8)
 #define HZD_CHK_ALL       ( HZD_CHK_F_SEGMENT | HZD_CHK_F_FLOOR | HZD_CHK_D_SEGMENT | HZD_CHK_D_FLOOR )
-#define HZD_CHK_FIX       ( HZD_CHK_F_FLOOR | HZD_CHK_F_SEGMENT )
-#define HZD_CHK_DYNAMIC   ( HZD_CHK_D_FLOOR | HZD_CHK_D_SEGMENT )
-#define HZD_CHK_SEGMENT   ( HZD_CHK_F_SEGMENT | HZD_CHK_D_SEGMENT )
-#define HZD_CHK_FLOOR     ( HZD_CHK_F_FLOOR | HZD_CHK_D_FLOOR )
+#define HZD_CHK_FIX		  ( HZD_CHK_F_FLOOR | HZD_CHK_F_SEGMENT )
+#define HZD_CHK_DYNAMIC	  ( HZD_CHK_D_FLOOR | HZD_CHK_D_SEGMENT )
+#define	HZD_CHK_SEGMENT	  ( HZD_CHK_F_SEGMENT | HZD_CHK_D_SEGMENT )
+#define	HZD_CHK_FLOOR	  ( HZD_CHK_F_FLOOR | HZD_CHK_D_FLOOR )
 
 #define HZD_NO_ZONE (0xFF)
 
@@ -97,14 +87,15 @@ static inline int HZD_Address( int zone1, int zone2 )
 {
     if ( zone2 < zone1 )
     {
-        int tmp;
-
-        tmp = zone1;
-        zone1 = zone2;
-        zone2 = tmp;
+        SWAP( zone1, zone2 );
     }
 
     return ( 255 & zone1 ) | ( ( 255 & zone2 ) << 8 );
+}
+
+static inline int HZD_ZoneAddress( int address )
+{
+    return ( 255 & address ) | ( ( 255 & address ) << 8 );
 }
 
 static inline int HZD_Zone1( int address )
@@ -112,12 +103,6 @@ static inline int HZD_Zone1( int address )
     return 255 & address;
 }
 
-static inline int HZD_Zone2( int address )
-{
-    return 255 & ( address >> 8 );
-}
-
-/* TODO: why is it like this? */
 static inline HZD_ZON *HZD_GetZone( HZD_HDL *hzd, int zone )
 {
     int index;
@@ -125,6 +110,11 @@ static inline HZD_ZON *HZD_GetZone( HZD_HDL *hzd, int zone )
     index = zone << 1;
     index += zone;
     return (HZD_ZON *)( (char *)hzd->def->zones + ( index << 3 ) );
+}
+
+static inline int HZD_Zone2( int address )
+{
+    return 255 & ( address >> 8 );
 }
 
 /*----------------------------------------------------------------*/
@@ -166,9 +156,9 @@ HZD_TRP *HZD_CheckBehindTrap( HZD_HDL *hzd, SVECTOR *pos );
 int HZD_LevelHazardCheck( HZD_HDL *hzd, SVECTOR *from, int chk_flag );
 void HZD_GetLevelHazard( HZD_FLR **flr );
 void HZD_GetLevelHeight( int *lvl_ptr );
-int HZD_SlopeFloorLevel( SVECTOR *from, HZD_FLR *flr );
-int HZD_LevelHazardCheckOne( HZD_FLR *flr, SVECTOR *from );
-int HZD_GetLevelAtr( void );
+int HZD_SlopeFloorLevel( SVECTOR *mov, HZD_FLR *flr );
+int HZD_GetFloorHit( HZD_FLR *flr, SVECTOR *mov );
+int HZD_GetFloorLevel( void );
 
 /* navigate.c */
 int HZD_GetAddress( HZD_HDL *hzd, SVECTOR *pos, int address );
@@ -191,13 +181,13 @@ void HZD_GetOnlineVector( SVECTOR *vect_ptr );
 void HZD_GetOnlinePoint( SVECTOR *ptp_ptr );
 
 /* near.c */
-int HZD_NearHazardCheck( HZD_HDL *hzd, SVECTOR *from, int sphere, int chk_flag, int seg_flag );
+int HZD_NearHazardCheck( HZD_HDL *hzd, SVECTOR *from, int range, int chk_flag, int seg_flag );
 void HZD_GetNearHazard( HZD_SEG **segs );
-void HZD_GetNearHazardAtr( char *atrs );
+void HZD_GetIsEdge( signed char *ie );
 void HZD_GetNearVector( SVECTOR *vect_ptr );
 
 /* vector.c */
 int HZD_HazardReaction( SVECTOR *vects, int n_vects, int range, SVECTOR *react );
-void HZD_NormalVector( void *hzd, SVECTOR *norm );
+void HZD_GetNormal( void *hzd, SVECTOR *norm );
 
 #endif // __MGS_LIBHZD_H__

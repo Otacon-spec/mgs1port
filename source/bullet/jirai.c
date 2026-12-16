@@ -1,16 +1,21 @@
 #include "jirai.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "libhzd/libhzd.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "okajima/claymore.h"
 #include "chara/snake/sna_init.h"
+#include "sound/g_sound.h"
 
-HITTABLE GM_ClayDatas[ 8 ];
+extern HITTABLE GM_ClayDatas[8];
 
 /*---------------------------------------------------------------------------*/
 // Claymore (armed)
@@ -201,7 +206,7 @@ static void Act(JiraiWork *work)
     int      f130;
     GV_ACT  *claymore;
 
-    if (GM_GameStatus & STATE_DEMO)
+    if (GM_GameStatus < 0)
     {
         GV_DestroyActor(&work->actor);
         return;
@@ -290,7 +295,7 @@ static void Act(JiraiWork *work)
         DG_InvisibleObjs(work->body.objs);
     }
 
-    if (GM_Item == IT_MineDetector)
+    if (GM_CurrentItemId == IT_MineDetector)
     {
         GM_ConfigControlAttribute(control, 0x202D);
     }

@@ -1,22 +1,21 @@
 #include "goggleir.h"
 #include "goggle.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "equip/equip.h"
 #include "scn_mask.h"
 
-static int dword_800BDFA8;
-
-extern u_long DG_PaletteBuffer[ 256 ];
+extern int dword_800BDFA8;
+extern u_long DG_PaletteBuffer[256];
 
 /*---------------------------------------------------------------------------*/
 // thermal goggles (screen effect)
+
+#define EXEC_LEVEL      GV_ACTOR_AFTER
 
 #define GOGGLES_MODEL   GV_StrCode("goggles")
 #define MODEL_FLAGS     ( DG_FLAG_TEXT | DG_FLAG_TRANS | DG_FLAG_SHADE \
@@ -214,7 +213,7 @@ static int GetResources(Work *work, OBJECT *parent)
 
 void *NewGoggleIr(CONTROL *control, OBJECT *parent_obj, int num_parent)
 {
-    Work *work = GV_NewActor(GV_ACTOR_AFTER, sizeof(Work));
+    Work *work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
 
     if (work)
     {

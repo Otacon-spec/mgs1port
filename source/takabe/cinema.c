@@ -1,16 +1,14 @@
 #include "cinema.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
 #include "takabe/thing.h"
 
-/*----------------------------------------------------------------*/
+/*---------------------------------------------------------------------------*/
 
+#define EXEC_LEVEL      GV_ACTOR_PREV2
 #define CHARA_NAME      0x7a05  // GV_StrCode("シネマスクリーン")
 
 typedef struct _PRIMS
@@ -33,18 +31,15 @@ typedef struct _Work
     GV_ACT actor;
     int    name;
     int    mode;
-    int    count;
+    int    time;
     int    once;
     PRIMS *prims;
     PARAM  params[2];
 } Work;
 
-static u_short mes_list[] = { 0xD420, 0x745D };
+/*---------------------------------------------------------------------------*/
 
-// clang-format off
-/*----------------------------------------------------------------*/
-/*----------------------------------------------------------------*/
-/*----------------------------------------------------------------*/
+unsigned short mes_list[] = { 0xD420, 0x745D };
 
 static void Act( Work *work )
 {
@@ -53,36 +48,41 @@ static void Act( Work *work )
 
     OPERATOR() ;
 
-    if ( GV_PauseLevel == 0 ){
+    if ( GV_PauseLevel == 0 )
+    {
         mes = THING_Msg_CheckMessage( work->name, 2, mes_list );
-        switch ( mes ){
-          case 0:/* 通常終了 */
+        switch ( mes )
+        {
+        case 0:/* 通常終了 */
             work->mode = 1 ;
-            work->count = 0 ;
+            work->time = 0 ;
             break ;
-          case 1:/* 強制消去 */
+        case 1:/* 強制消去 */
             work->mode = 2 ;
-            work->count = 0 ;
+            work->time = 0 ;
             break ;
         }
     }
 
-    if( work->mode == 2 ){
-        GV_DestroyActor( work );
+    if( work->mode == 2 )
+    {
+        GV_DestroyActor( &work->actor );
         return;
     }
 
     ot = DG_Chanl( 1 )->ot[ GV_Clock ] ;
 
-    /* 濃度計算 */
-    for ( i = 0 ; i < 2 ; i++ ){
-        int     col ;
-        PARAM   *param = &work->params[i] ;
+    for ( i = 0 ; i < 2 ; i++ )
+    {
+        int    col ;
+        PARAM *param = &work->params[i] ;
 
-        if ( work->mode == 0 ){
+        if ( work->mode == 0 )
+        {
             /* 出現時 */
             if ( param->max_count > param->count ) param->count++ ;
-        } else if ( work->mode ==1 ){
+        } else if ( work->mode ==1 )
+        {
             /* 消去時 */
             param->count-- ;
         } else {
@@ -91,10 +91,8 @@ static void Act( Work *work )
             param->offset = 0 ;
         }
 
-        /*  */
         col = param->col * param->count / param->max_count;
         col += param->offset;
-// clang-format on
 
         if ( col >= 256 )
         {
@@ -143,8 +141,8 @@ static void Act( Work *work )
 
     if ( work->mode == 0 )
     {
-        if ( work->count < 30000 ) work->count-- ;
-        if ( work->count < 0 )
+        if ( work->time < 30000 ) work->time-- ;
+        if ( work->time < 0 )
         {
             if ( work->once )
             {
@@ -256,12 +254,12 @@ static int GetResources( Work *work, int time, int type )
         params[1].count = params[1].max_count;
     }
 
-    work->count = time;
+    work->time = time;
 
     return 0;
 }
 
-/*----------------------------------------------------------------*/
+/*---------------------------------------------------------------------------*/
 // clang-format off
 
 void *NewCinemaScreen( int time, int type )
@@ -269,7 +267,7 @@ void *NewCinemaScreen( int time, int type )
     Work *work ;
 
     OPERATOR() ;
-    work = GV_NewActor( GV_ACTOR_PREV2, sizeof( Work ) ) ;
+    work = GV_NewActor( EXEC_LEVEL, sizeof( Work ) ) ;
     if ( work != NULL ) {
         GV_SetNamedActor( &( work->actor ), Act, Die, "cinema.c" ) ;
         if ( GetResources( work, time, type ) < 0 ) {
@@ -285,7 +283,7 @@ void *NewCinemaScreen( int time, int type )
 void *NewCinemaScreenClose( void *addr )
 {
     Work *work = ( Work * ) addr ;
-    work->count = 0 ;   /* 強制的に終了時間にしてしまう */
+    work->time = 0 ;    /* 強制的に終了時間にしてしまう */
     return ( NULL );
 }
 
@@ -295,7 +293,7 @@ void *NewCinemaScreenSet( int name, int where, int argc, char **argv )
     int time, type ;
 
     OPERATOR() ;
-    work = GV_NewActor( GV_ACTOR_PREV2, sizeof( Work ) ) ;
+    work = GV_NewActor( EXEC_LEVEL, sizeof( Work ) ) ;
     if ( work != NULL ) {
         GV_SetNamedActor( &( work->actor ), Act, Die, "cinema.c" ) ;
         time = THING_Gcl_GetInt( 't' ) ;

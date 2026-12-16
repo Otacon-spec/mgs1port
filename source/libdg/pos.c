@@ -1,8 +1,10 @@
 #include "libdg.h"
-
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
+#include "common.h"
+
+extern DG_CHANL DG_Chanls[3];
 
 /*---------------------------------------------------------------------------*/
 

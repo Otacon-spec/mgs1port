@@ -1,32 +1,37 @@
 #define DECLARE_NEWCHARA_PROTOS
 #include "charalst.h"
+#include <sys/types.h>
+#include <libgte.h>
+
+void *NewBlastLine(int, int, int, SVECTOR *, SVECTOR *);
+void *NewPutHZD(int, int, int, char **);
+void *NewInverseLight(SVECTOR *);
 
 CHARA _StageCharacterEntries[] = {
-    CHARA_CAT_IN,       /* chara カットインカメラ */
-    CHARA_SNEBREATH,    /* chara スネーク息 */
-    CHARA_ASIOTOKUN,    /* chara 足音君 */
-    CHARA_SPHERE,       /* chara 天球 */
-    CHARA_TEXTURE,      /* chara テクスチャ */
-    CHARA_SNOW,         /* chara 雪 */
-    CHARA_CINEMA,       /* chara シネマスクリーン */
-    CHARA_FADEIO,       /* chara フェードイン・アウト */
-    CHARA_MI24HIND,
-    CHARA_S11_OBJS,     /* chara コントロールＳ１１物 */
-    CHARA_WALL,         /* chara 障害物 */
-    CHARA_DYNWALL,      /* chara 透明壁 */
-    CHARA_LIFEUP,       /* chara ライフ増加 */
-    CHARA_PUTHZD,
-
+    CHARA_CAT_IN,
+    CHARA_SNEBREATH,
+    CHARA_ASIOTOKUN,
+    CHARA_SPHERE,
+    CHARA_TEXTURE,
+    CHARA_SNOW,
+    CHARA_CINEMA,
+    CHARA_FADEIO,
+    CHARA_1787_HIND,
+    CHARA_S11_OBJS,
+    CHARA_WALL,
+    CHARA_DYNWALL,
+    CHARA_LIFEUP,
+    {0x91aa, (NEWCHARA *)NewPutHZD},
     DEMO_FADEIN,
     DEMO_FADEOUT,
     DEMO_SHADOW,
     DEMO_BLUR,
     DEMO_MONOTONE,
-    DEMO_BLASTLINE,
+    {0x0030, (NEWCHARA *)NewBlastLine},
     DEMO_SMOKELINE,
     DEMO_ENVIRONMENTLIGHT,
     DEMO_ENVIRONMENTLIGHT2,
-    DEMO_INVERSLIGHT,
+    {0x003b, (NEWCHARA *)NewInverseLight},
     DEMO_INVERSLIGHT2,
 
     CHARA_END

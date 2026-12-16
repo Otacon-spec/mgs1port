@@ -1,15 +1,13 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 #include "takabe/thing.h"
 #include "anime/animconv/anime.h"
 
 void     Takabe_FreeObjs(DG_OBJS *objs);
-DG_OBJS *Takabe_MakePreshade(int model, DG_LITS *lit);
+DG_OBJS *Takabe_MakePreshade(int model, LIT *lit);
 
 /*---------------------------------------------------------------------------*/
 
@@ -31,6 +29,8 @@ typedef struct _Work
     short   unused1;
     short   unused2;
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 /*---------------------------------------------------------------------------*/
 
@@ -147,9 +147,9 @@ static int GetResources(Work *work, int name, int where)
     def = work->object.objs->def;
     svec3 = &work->svec3;
 
-    svec3->vx = (def->ux - def->lx) / 2;
-    svec3->vy = (def->uy - def->ly) / 2;
-    svec3->vz = (def->uz - def->lz) / 2;
+    svec3->vx = (def->max.vx - def->min.vx) / 2;
+    svec3->vy = (def->max.vy - def->min.vy) / 2;
+    svec3->vz = (def->max.vz - def->min.vz) / 2;
 
     GV_AddVec3(&work->svec3, svec1, svec3);
 
@@ -175,7 +175,7 @@ void *NewBreakObject(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "breakobj.c");

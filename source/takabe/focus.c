@@ -1,12 +1,12 @@
-#include <stdio.h>
-#include <stdlib.h>
+#include "focus.h"
+
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
 
-#include "mgstype.h"
-#include "libgv.h"
-#include "libdg.h"
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
 
 typedef struct _FocusPrims
 {
@@ -148,11 +148,13 @@ int FocusGetResources_800CEDA4(Work *work, int arg1, int arg2)
     return 0;
 }
 
+#define EXEC_LEVEL GV_ACTOR_AFTER2
+
 void *NewFocusView(int name, int where, int argc, char **argv)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_AFTER2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, FocusAct_800CEA70, FocusDie_800CED74, "focus.c");

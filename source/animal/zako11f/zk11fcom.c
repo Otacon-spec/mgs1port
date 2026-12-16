@@ -1,51 +1,43 @@
-#define __ANIMAL_ZAKO11F_ZAKOCOM_C__
-#include "zako.h"
-
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+
+#include "enemy/enemy.h"
+#include "mts/mts.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
 #include "strcode.h"
 
-#include "mts.h"        // for fprintf
+typedef struct _Zako11FCommanderWork
+{
+    GV_ACT actor;
+    int    name;
+    char   pad[0x4];
+} Zako11FCommanderWork;
 
-/*---------------------------------------------------------------------------*/
+extern int GM_GameOverTimer;
 
-SVECTOR ZAKO11F_TARGET_SIZE = {300, 1500, 300};
-SVECTOR ZAKO11F_TARGET_FORCE = {0, 0, 0};
-SVECTOR ZAKO11F_ATTACK_SIZE = {800, 500, 800};
-SVECTOR ZAKO11F_ATTACK_FORCE = {100, 0, 0};
-SVECTOR ZAKO11F_TOUCH_SIZE = {300, 800, 300};
-SVECTOR ZAKO11F_TOUCH_FORCE = {0, 0, 0};
-SVECTOR ZAKO11F_NO_POINT = {30000, 30000, 30000};
-int     ZAKO11F_EYE_LENGTH = 4000;
+extern CONTROL *GM_WhereList[96];
 
-SVECTOR SECTION(".bss") ZAKO11F_PlayerPosition;
-COMMANDER SECTION(".bss") ZAKO11FCommand;
-TOP SECTION(".bss") ZAKO11FTOPCOMMAND;
-int SECTION(".bss") ZAKO11F_GameStatus;
-int SECTION(".bss") ZAKO11F_GameFlag;
-int SECTION(".bss") ZAKO11F_PlayerAddress;
-int SECTION(".bss") ZAKO11F_PlayerMap;
+extern int               s11i_dword_800C3698;
+extern SVECTOR           ZAKOCOM_PlayerPosition_800D5AF0;
+extern ZAKO11F_COMMAND   Zako11FCommand_800D5AF8;
+extern TOPCOMMAND_STRUCT TOPCOMMAND_800D5C40;
+extern int               s11i_dword_800D5C48;
+extern int               ZAKO11F_GameFlag_800D5C4C;
+extern int               ZAKOCOM_PlayerAddress_800D5C50;
+extern int               ZAKOCOM_PlayerMap_800D5C54;
 
-/*---------------------------------------------------------------------------*/
+#define EXEC_LEVEL GV_ACTOR_PREV
 
-static int SoundPlayTime = 0;
-
-/*---------------------------------------------------------------------------*/
-
-int ZAKO11FSetWorkID( Work *work )
+int s11i_zk11fcom_800D0BF4( Zako11FWork *watcher ) // SetZako
 {
     int i;
 
     for ( i = 0 ; i < 8 ; i++ )
     {
-        if ( ZAKO11FCommand.watchers[ i ].work == NULL )
+        if ( !Zako11FCommand_800D5AF8.watchers[ i ].watcher )
         {
-            ZAKO11FCommand.watchers[ i ].work = work;
-            ZAKO11FCommand.watchers[ i ].field_4 = 2;
+            Zako11FCommand_800D5AF8.watchers[ i ].watcher = watcher;
+            Zako11FCommand_800D5AF8.watchers[ i ].field_04 = 2;
             return i;
         }
     }
@@ -53,47 +45,49 @@ int ZAKO11FSetWorkID( Work *work )
     return -1;
 }
 
-void ZAKO11FResetWorkID( int id )
+void s11i_zk11fcom_800D0C38( int index ) // ClearZako
 {
-    ZAKO11FCommand.watchers[ id ].work = NULL;
-    ZAKO11FCommand.watchers[ id ].field_4 = 1;
+    Zako11FCommand_800D5AF8.watchers[index].watcher = NULL;
+    Zako11FCommand_800D5AF8.watchers[index].field_04 = 1;
 }
 
-void ZAKO11FSetTopCommAL( int alert )
+void s11i_zk11fcom_800D0C58( int alert )
 {
-    ZAKO11FTOPCOMMAND.alert = alert;
+    TOPCOMMAND_800D5C40.alert = alert;
 }
 
-void ZAKO11FSetTopCommMD( int mode )
+void s11i_zk11fcom_800D0C64( int mode )
 {
-    ZAKO11FTOPCOMMAND.mode = mode;
+    TOPCOMMAND_800D5C40.mode = mode;
 }
 
-void ZAKO11FSetGopointLast( void )
+void s11i_zk11fcom_800D0C70( void )
 {
-    ZAKO11FCommand.target_addr = ZAKO11F_PlayerAddress;
-    ZAKO11FCommand.target_pos = ZAKO11F_PlayerPosition;
-    ZAKO11FCommand.target_map = ZAKO11F_PlayerMap;
+    Zako11FCommand_800D5AF8.com_addr = ZAKOCOM_PlayerAddress_800D5C50;
+    Zako11FCommand_800D5AF8.com_pos  = ZAKOCOM_PlayerPosition_800D5AF0;
+    Zako11FCommand_800D5AF8.com_map  = ZAKOCOM_PlayerMap_800D5C54;
 }
 
-void ZAKO11FSetGopointNoise( void )
+void s11i_zk11fcom_800D0CBC(void)
 {
-    ZAKO11FCommand.target_addr = HZD_GetAddress( GM_WhereList[ 0 ]->map->hzd, &GM_NoisePosition, -1 );
-    ZAKO11FCommand.target_pos = GM_NoisePosition;
-    ZAKO11FCommand.target_map = GM_PlayerMap;
+    Zako11FCommand_800D5AF8.com_addr = HZD_GetAddress( GM_WhereList[ 0 ]->map->hzd, &GM_NoisePosition, -1 );
+    Zako11FCommand_800D5AF8.com_pos  = GM_NoisePosition;
+    Zako11FCommand_800D5AF8.com_map  = GM_PlayerMap;
 }
 
-int ZAKO11FGetMapJointZone( int map, int id )
+int s11i_zk11fcom_800D0D34( int map_id, int val )
 {
-    JOINT_DATA *data;
-    int i;
+    A4_STRUCT *unk = &Zako11FCommand_800D5AF8.field_0x68;
+    int        i;
 
-    data = &ZAKO11FCommand.joint_data;
-    if ( data->map == map )
+    if ( unk->map_id == map_id )
     {
-        for ( i = 0; i < data->n_joints; i++ )
+        for ( i = 0 ; i < unk->n_entry ; i++ )
         {
-            if ( data->joints[ i ].map == id ) return data->joints[ i ].zone;
+            if ( unk->field_04[ i ].field_00 == val )
+            {
+                return unk->field_04[ i ].field_02;
+            }
         }
 
         goto not_found;
@@ -105,40 +99,40 @@ not_found:
     return -1;
 }
 
-int s11i_zk11fcom_800D0DA8( void )
+int s11i_zk11fcom_800D0DA8(void)
 {
-    return ZAKO11FCommand.field_112 > 0;
+    return Zako11FCommand_800D5AF8.field_0x112 > 0;
 }
 
-void s11i_zk11fcom_800D0DB8( void )
+void s11i_zk11fcom_800D0DB8(void)
 {
-    ZAKO11FCommand.field_112 = 5;
-    ZAKO11FCommand.field_114++;
+    Zako11FCommand_800D5AF8.field_0x112 = 5;
+    Zako11FCommand_800D5AF8.field_0x114++;
 }
 
-void ZAKO11FSetFirstDamage( void )
+void s11i_zk11fcom_800D0DD8(void)
 {
-    if ( ZAKO11FCommand.firstdamage == 0 )
+    if (Zako11FCommand_800D5AF8.first_damage == 0)
     {
-        ZAKO11FCommand.field_112 = 5;
-        ZAKO11FCommand.firstdamage = 1;
+        Zako11FCommand_800D5AF8.field_0x112 = 5;
+        Zako11FCommand_800D5AF8.first_damage = 1;
     }
 }
 
-/*---------------------------------------------------------------------------*/
-
-static int ReadMapJdata( char *opt, JOINT_DATA *data )
+int s11i_zk11fcom_800D0E04(char *opt, A4_STRUCT *out)
 {
-    int i;
+    int count;
 
-    i = 0;
-    do {
-        data->joints[ i ].map = GCL_StrToInt( GCL_NextStr() );
-        data->joints[ i ].zone = GCL_StrToInt( GCL_NextStr() );
-        i++;
-    } while ( GCL_NextStr() != NULL );
+    count = 0;
 
-    return i;
+    do
+    {
+        out->field_04[count].field_00 = GCL_StrToInt(GCL_NextStr());
+        out->field_04[count].field_02 = GCL_StrToInt(GCL_NextStr());
+        count++;
+    } while (GCL_NextStr());
+
+    return count;
 }
 
 int s11i_zk11fcom_800D0E64(char *opt, short *out)
@@ -157,21 +151,21 @@ int s11i_zk11fcom_800D0E64(char *opt, short *out)
     return count;
 }
 
-static void SetCurrentReset( void )
+void s11i_zk11fcom_800D0EBC( void )
 {
     SVECTOR  dest;
     int      max;
-    int      c_reset_pos;
+    int      reset_zone;
     int      i;
     HZD_ZON *zone;
     int      dist;
 
     max = 0;
-    c_reset_pos = 0;
+    reset_zone = 0;
 
-    for ( i = 0; i < ZAKO11FCommand.n_zones ; i++ )
+    for ( i = 0; i < Zako11FCommand_800D5AF8.n_zones ; i++ )
     {
-        zone = &ZAKO11FCommand.map->hzd->def->zones[ ZAKO11FCommand.zones[ i ] ];
+        zone = &Zako11FCommand_800D5AF8.map->hzd->def->zones[ Zako11FCommand_800D5AF8.zones[ i ] ];
 
         dest.vx = zone->x;
         dest.vy = GM_PlayerPosition.vy;
@@ -181,16 +175,16 @@ static void SetCurrentReset( void )
         if ( max < dist )
         {
             max = dist;
-            c_reset_pos = i;
+            reset_zone = i;
         }
     }
 
-    ZAKO11FCommand.c_reset_pos = c_reset_pos;
+    Zako11FCommand_800D5AF8.reset_zone = reset_zone;
 }
 
 int s11i_zk11fcom_800D0FAC( int n )
 {
-    return ZAKO11FCommand.time % n;
+    return Zako11FCommand_800D5AF8.field_0x0C % n;
 }
 
 void s11i_zk11fcom_800D0FEC( int *se_id )
@@ -199,12 +193,12 @@ void s11i_zk11fcom_800D0FEC( int *se_id )
     {
     case 0:
         fprintf( 1, "dareda!!\n" );
-        *se_id = SE_V_ENE_FOUND01; // 敵兵「誰だ！」
+        *se_id = VO_ENEMY_WHOSTHAT;
         break;
 
     case 1:
         fprintf( 1, "dareda!!\n" );
-        *se_id = SE_V_ENE_FOUND01; // 敵兵「誰だ！」
+        *se_id = VO_ENEMY_WHOSTHAT;
         break;
     }
 }
@@ -215,12 +209,12 @@ void s11i_zk11fcom_800D1040( int *se_id )
     {
     case 0:
         fprintf( 1, "nanno otoda!!\n" );
-        *se_id = SE_V_ENE_NOISE; // 敵兵「何の音だ？」
+        *se_id = VO_ENEMY_THATNOISE;
         break;
 
     case 1:
         fprintf( 1, "nanno otoda!!\n" );
-        *se_id = SE_V_ENE_NOISE; // 敵兵「何の音だ？」
+        *se_id = VO_ENEMY_THATNOISE;
         break;
     }
 }
@@ -231,12 +225,12 @@ void s11i_zk11fcom_800D1094( int *se_id )
     {
     case 0:
         fprintf( 1, "tadano hakoka\n" );
-        *se_id = SE_V_ENE_JUSTABOX; // 敵兵「ただの箱か」
+        *se_id = VO_ENEMY_JUSTABOX;
         break;
 
     case 1:
         fprintf( 1, "tadano hakoka\n" );
-        *se_id = SE_V_ENE_JUSTABOX; // 敵兵「ただの箱か」
+        *se_id = VO_ENEMY_JUSTABOX;
         break;
     }
 }
@@ -247,12 +241,12 @@ void s11i_zk11fcom_800D10E8( int *se_id )
     {
     case 0:
         fprintf( 1, "kono asiatoha??\n" );
-        *se_id = SE_V_ENE_FOOTPRINTS; // 敵兵「この足跡は？」
+        *se_id = VO_ENEMY_FOOTPRINTS;
         break;
 
     case 1:
         fprintf( 1, "kono asiatoha??\n" );
-        *se_id = SE_V_ENE_FOOTPRINTS; // 敵兵「この足跡は？」
+        *se_id = VO_ENEMY_FOOTPRINTS;
         break;
     }
 }
@@ -263,12 +257,12 @@ void s11i_zk11fcom_800D113C( int *se_id )
     {
     case 0:
         fprintf( 1, "kinoseika !!\n" );
-        *se_id = SE_V_ENE_NOTHING; // 敵兵「気のせいか」
+        *se_id = VO_ENEMY_NOTHINGHERE;
         break;
 
     case 1:
         fprintf( 1, "kinoseika !!\n" );
-        *se_id = SE_V_ENE_NOTHING; // 敵兵「気のせいか」
+        *se_id = VO_ENEMY_NOTHINGHERE;
         break;
     }
 }
@@ -279,17 +273,17 @@ void s11i_zk11fcom_800D1190( int *se_id )
     {
     case 0:
         fprintf( 1, "itazo \n" );
-        *se_id = SE_V_ENE_FOUND03; // 敵兵「（無線）いたぞ！」
+        *se_id = VO_ENEMY_LETSGO;
         break;
 
     case 1:
         fprintf( 1, "kottida!!\n" );
-        *se_id = SE_V_ENE_FOUND02; // 敵兵「（無線）こっちだ！」
+        *se_id = VO_ENEMY_THISWAY;
         break;
 
     case 2:
         fprintf( 1, "kottida!!\n" );
-        *se_id = SE_V_ENE_FOUND02; // 敵兵「（無線）こっちだ！」
+        *se_id = VO_ENEMY_THISWAY;
         break;
     }
 }
@@ -300,12 +294,12 @@ void s11i_zk11fcom_800D1220( int *se_id )
     {
     case 0:
         fprintf( 1, "haitini modoruzo!!\n" );
-        *se_id = SE_V_ENE_RETURN; // 敵兵「（無線）配置に戻るぞ！」
+        *se_id = VO_ENEMY_RETURN;
         break;
 
     case 1:
         fprintf( 1, "haitini modoruzo!!\n" );
-        *se_id = SE_V_ENE_RETURN; // 敵兵「（無線）配置に戻るぞ！」
+        *se_id = VO_ENEMY_RETURN;
         break;
     }
 }
@@ -316,7 +310,7 @@ void s11i_zk11fcom_800D1274( int *se_id )
     {
     case 0:
         fprintf( 1, "kottida !!\n" );
-        *se_id = SE_V_ENE_FOUND02; // 敵兵「（無線）こっちだ！」
+        *se_id = VO_ENEMY_THISWAY;
         break;
 
     case 1:
@@ -365,19 +359,19 @@ int s11i_zk11fcom_800D12D8( int se_id )
     return se_id;
 }
 
-void s11i_zk11fcom_800D139C( COMMANDER *command )
+void s11i_zk11fcom_800D139C( ZAKO11F_COMMAND *command )
 {
     int          sound;
     int          min;
     int          i;
-    Work *watcher;
+    Zako11FWork *watcher;
 
-    if ( --SoundPlayTime < 0 )
+    if ( --s11i_dword_800C3698 < 0 )
     {
-        SoundPlayTime = 0;
+        s11i_dword_800C3698 = 0;
     }
 
-    if ( SoundPlayTime > 0 )
+    if ( s11i_dword_800C3698 > 0 )
     {
         return;
     }
@@ -387,9 +381,9 @@ void s11i_zk11fcom_800D139C( COMMANDER *command )
 
     for ( i = 0 ; i < command->n_watchers ; i++ )
     {
-        if ( command->watchers[ i ].field_4 == 2 )
+        if ( command->watchers[ i ].field_04 == 2 )
         {
-            watcher = command->watchers[ i ].work;
+            watcher = command->watchers[ i ].watcher;
             if ( watcher->pad.sound != SE_DUMMY && watcher->sn_dis < min )
             {
                 sound = watcher->pad.sound;
@@ -401,54 +395,54 @@ void s11i_zk11fcom_800D139C( COMMANDER *command )
 
     if ( sound != SE_DUMMY )
     {
-        SoundPlayTime = 30;
+        s11i_dword_800C3698 = 30;
         GM_SeSet2(0, 48, s11i_zk11fcom_800D12D8( sound ) );
     }
 }
 
 void s11i_zk11fcom_800D1480( WATCHER *watcher, int i )
 {
-    switch (watcher->field_8)
+    switch (watcher->field_08)
     {
     case 0:
-        if ( watcher->field_4 == 1 )
+        if ( watcher->field_04 == 1 )
         {
-            watcher->field_8 = 1;
-            watcher->field_0 = 1;
-            ZAKO11FCommand.field_60++;
+            watcher->field_08 = 1;
+            watcher->field_00 = 1;
+            Zako11FCommand_800D5AF8.field_0x60++;
 
             // This is probably a shared base struct
-            ZAKO11FCommand.field_118 = watcher->work->control.mov;
+            Zako11FCommand_800D5AF8.field_0x118 = ((WatcherWork *)watcher->watcher)->control.mov;
         }
         break;
 
     case 1:
-        watcher->field_0--;
-        if ( watcher->field_0 <= 0 )
+        watcher->field_00--;
+        if ( watcher->field_00 <= 0 )
         {
-            watcher->field_8 = 2;
-            watcher->field_0 = 0;
+            watcher->field_08 = 2;
+            watcher->field_00 = 0;
         }
         break;
 
     case 2:
-        switch ( ZAKO11FCommand.alert_mode )
+        switch ( Zako11FCommand_800D5AF8.mode )
         {
         case TOP_COMM_TRAVEL:
-            if ( ZAKO11FCommand.field_10C & 1 )
+            if ( Zako11FCommand_800D5AF8.field_0x10C & 1 )
             {
-                SetCurrentReset();
-                watcher->field_4 = 2;
-                watcher->field_8 = 0;
+                s11i_zk11fcom_800D0EBC();
+                watcher->field_04 = 2;
+                watcher->field_08 = 0;
             }
             break;
 
         case TOP_COMM_ALERT:
-            if ( ZAKO11FCommand.field_60 < 0 )
+            if ( Zako11FCommand_800D5AF8.field_0x60 < 0 )
             {
-                SetCurrentReset();
-                watcher->field_4 = 2;
-                watcher->field_8 = 0;
+                s11i_zk11fcom_800D0EBC();
+                watcher->field_04 = 2;
+                watcher->field_08 = 0;
             }
             break;
         }
@@ -461,89 +455,89 @@ int s11i_zk11fcom_800D15C4( int a0, int a1 )
     return MAX(a1, a0);
 }
 
-void s11i_zk11fcom_800D15DC( int alert_level, COMMANDER *command )
+void s11i_zk11fcom_800D15DC( int alert, ZAKO11F_COMMAND *command )
 {
-    if ( (command->alert_level - alert_level) > 4 )
+    if ( (command->alert - alert) > 4 )
     {
-        command->alert_level -= 4;
+        command->alert -= 4;
     }
     else
     {
-        command->alert_level = alert_level;
+        command->alert = alert;
     }
 
-    if ( command->alert_level < ZAKO11FTOPCOMMAND.alert )
+    if ( command->alert < TOPCOMMAND_800D5C40.alert )
     {
-        command->alert_level = ZAKO11FTOPCOMMAND.alert;
+        command->alert = TOPCOMMAND_800D5C40.alert;
     }
 
-    ZAKO11FSetTopCommAL( 0 );
+    s11i_zk11fcom_800D0C58( 0 );
 }
 
-void s11i_zk11fcom_800D1640(COMMANDER *command)
+void s11i_zk11fcom_800D1640(ZAKO11F_COMMAND *command)
 {
-    switch (command->alert_mode)
+    switch (command->mode)
     {
     case 0:
-        if (ZAKO11F_GameFlag == 1 || ZAKO11F_GameFlag == 2 || ZAKO11FCommand.firstdamage == 1)
+        if (ZAKO11F_GameFlag_800D5C4C == 1 || ZAKO11F_GameFlag_800D5C4C == 2 || Zako11FCommand_800D5AF8.first_damage == 1)
         {
-            printf(" gameflag=%d   firstdamage=%d \n", ZAKO11F_GameFlag, ZAKO11FCommand.firstdamage);
-            ZAKO11FCommand.firstdamage = 2;
+            printf(" gameflag=%d   firstdamage=%d \n", ZAKO11F_GameFlag_800D5C4C, Zako11FCommand_800D5AF8.first_damage);
+            Zako11FCommand_800D5AF8.first_damage = 2;
 
-            command->alert_level = 0xFF;
-            command->alert_mode = 1;
+            command->alert = 0xFF;
+            command->mode = 1;
 
-            if (ZAKO11FCommand.proc[0] >= 0)
+            if (Zako11FCommand_800D5AF8.field_0x124[0] >= 0)
             {
-                GCL_ExecProc(ZAKO11FCommand.proc[0], 0);
+                GCL_ExecProc(Zako11FCommand_800D5AF8.field_0x124[0], 0);
             }
         }
         break;
 
     case 1:
-        if (command->alert_level <= 0)
+        if (command->alert <= 0)
         {
-            command->alert_mode = 2;
-            command->alert_time = 0;
+            command->mode = 2;
+            command->field_0x14 = 0;
         }
         break;
 
     case 2:
-        command->alert_time--;
+        command->field_0x14--;
         break;
     }
 
-    ZAKO11FTOPCOMMAND.mode = command->alert_mode;
+    TOPCOMMAND_800D5C40.mode = command->mode;
 }
 
-void s11i_zk11fcom_800D1754(CommanderWork *work)
+void s11i_zk11fcom_800D1754(Zako11FCommanderWork *work)
 {
     int level;
     int i;
 
     level = 0;
 
-    for (i = 0; i < ZAKO11FCommand.n_watchers; i++)
+    for (i = 0; i < Zako11FCommand_800D5AF8.n_watchers; i++)
     {
-        if (ZAKO11FCommand.watchers[i].field_4 == 2)
+        if (Zako11FCommand_800D5AF8.watchers[i].field_04 == 2)
         {
-            level = s11i_zk11fcom_800D15C4(level, ZAKO11FCommand.watchers[i].work->alert_level);
+            level = s11i_zk11fcom_800D15C4(level, ((WatcherWork *)Zako11FCommand_800D5AF8.watchers[i].watcher)->alert_level);
         }
-        else if (ZAKO11FCommand.watchers[i].field_4 == 1)
+        else if (Zako11FCommand_800D5AF8.watchers[i].field_04 == 1)
         {
-            s11i_zk11fcom_800D1480(&ZAKO11FCommand.watchers[i], i);
+            s11i_zk11fcom_800D1480(&Zako11FCommand_800D5AF8.watchers[i], i);
         }
     }
 
-    s11i_zk11fcom_800D139C(&ZAKO11FCommand);
-    s11i_zk11fcom_800D15DC(level, &ZAKO11FCommand);
-    s11i_zk11fcom_800D1640(&ZAKO11FCommand);
+    s11i_zk11fcom_800D139C(&Zako11FCommand_800D5AF8);
+    s11i_zk11fcom_800D15DC(level, &Zako11FCommand_800D5AF8);
+    s11i_zk11fcom_800D1640(&Zako11FCommand_800D5AF8);
 
-    ZAKO11FCommand.field_10C = 0;
+    Zako11FCommand_800D5AF8.field_0x10C = 0;
 
-    if (--ZAKO11FCommand.field_112 < 0)
+    if (--Zako11FCommand_800D5AF8.field_0x112 < 0)
     {
-        ZAKO11FCommand.field_112 = 0;
+        Zako11FCommand_800D5AF8.field_0x112 = 0;
     }
 }
 
@@ -556,9 +550,9 @@ void s11i_zk11fcom_800D185C(void)
 
     if ( lo == hi && lo != 0xFF )
     {
-        ZAKO11F_PlayerAddress = GM_PlayerAddress;
-        ZAKO11F_PlayerPosition = GM_PlayerPosition;
-        ZAKO11F_PlayerMap = GM_PlayerMap;
+        ZAKOCOM_PlayerAddress_800D5C50 = GM_PlayerAddress;
+        ZAKOCOM_PlayerPosition_800D5AF0 = GM_PlayerPosition;
+        ZAKOCOM_PlayerMap_800D5C54 = GM_PlayerMap;
     }
 }
 
@@ -626,146 +620,146 @@ int s11i_zk11fcom_800D1990(int arg0)
     return 1;
 }
 
-static void GameFlagChk(void)
+void s11i_zk11fcom_800D19D4(void)
 {
     int f114;
     int i;
 
-    f114 = ZAKO11FCommand.field_114;
+    f114 = Zako11FCommand_800D5AF8.field_0x114;
 
-    switch( ZAKO11F_GameFlag )
+    switch( ZAKO11F_GameFlag_800D5C4C )
     {
     case 0:
         if (f114 != 0)
         {
-            ZAKO11F_GameFlag = 2;
-            ZAKO11FCommand.time2 = 0;
+            ZAKO11F_GameFlag_800D5C4C = 2;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
 
         }
         else if (s11i_zk11fcom_800D1934(1))
         {
-            ZAKO11F_GameFlag = 1;
-            ZAKO11FCommand.time2 = 0;
+            ZAKO11F_GameFlag_800D5C4C = 1;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
         }
         break;
 
     case 1:
         if (f114 != 0)
         {
-            ZAKO11F_GameFlag = 2;
-            ZAKO11FCommand.time2 = 0;
+            ZAKO11F_GameFlag_800D5C4C = 2;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
         }
         else if (!s11i_zk11fcom_800D1934(0))
         {
-            ZAKO11F_GameFlag = 0;
-            ZAKO11FCommand.time2 = 0;
+            ZAKO11F_GameFlag_800D5C4C = 0;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
         }
         else if (s11i_zk11fcom_800D1990(0))
         {
-            ZAKO11F_GameFlag = 9;
-            ZAKO11FCommand.time2 = 0;
+            ZAKO11F_GameFlag_800D5C4C = 9;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
         }
         break;
 
     case 2:
-        if ( ZAKO11FCommand.time2 > 150 )
+        if ( Zako11FCommand_800D5AF8.field_0x10 > 150 )
         {
-            ZAKO11F_GameFlag = 3;
-            ZAKO11FCommand.time2 = 0;
+            ZAKO11F_GameFlag_800D5C4C = 3;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
         }
         break;
 
     case 3:
         if ( f114 > 1 )
         {
-            ZAKO11F_GameFlag = 5;
-            ZAKO11FCommand.time2 = 0;
+            ZAKO11F_GameFlag_800D5C4C = 5;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
         }
         else if (s11i_zk11fcom_800D1934(0))
         {
-            if (ZAKO11FCommand.time2 > 120 || s11i_zk11fcom_800D1934(1))
+            if (Zako11FCommand_800D5AF8.field_0x10 > 120 || s11i_zk11fcom_800D1934(1))
             {
-                ZAKO11F_GameFlag = 4;
-                ZAKO11FCommand.time2 = 0;
+                ZAKO11F_GameFlag_800D5C4C = 4;
+                Zako11FCommand_800D5AF8.field_0x10 = 0;
             }
         }
         else if (s11i_zk11fcom_800D1990(0))
         {
-            ZAKO11F_GameFlag = 9;
-            ZAKO11FCommand.time2 = 0;
+            ZAKO11F_GameFlag_800D5C4C = 9;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
         }
         else
         {
-            ZAKO11FCommand.time2 = 0;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
         }
         break;
 
     case 4:
         if ( f114 > 1 )
         {
-            ZAKO11F_GameFlag = 5;
-            ZAKO11FCommand.time2 = 0;
+            ZAKO11F_GameFlag_800D5C4C = 5;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
         }
         else if (!s11i_zk11fcom_800D1934(0))
         {
-            ZAKO11F_GameFlag = 3;
-            ZAKO11FCommand.time2 = 0;
+            ZAKO11F_GameFlag_800D5C4C = 3;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
         }
         else if (s11i_zk11fcom_800D1990(0))
         {
-            ZAKO11F_GameFlag = 9;
-            ZAKO11FCommand.time2 = 0;
+            ZAKO11F_GameFlag_800D5C4C = 9;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
         }
         else
         {
-            ZAKO11FCommand.time2 = 0;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
         }
         break;
 
     case 5:
-        if ( ZAKO11FCommand.time2 > 60 )
+        if ( Zako11FCommand_800D5AF8.field_0x10 > 60 )
         {
-            ZAKO11F_GameFlag = 6;
-            ZAKO11FCommand.time2 = 0;
+            ZAKO11F_GameFlag_800D5C4C = 6;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
         }
         break;
 
     case 6:
         if (f114 > 2)
         {
-            ZAKO11F_GameFlag = 8;
-            ZAKO11FCommand.time2 = 0;
+            ZAKO11F_GameFlag_800D5C4C = 8;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
         }
-        else if (ZAKO11FCommand.time2 >= 2)
+        else if (Zako11FCommand_800D5AF8.field_0x10 >= 2)
         {
-            ZAKO11F_GameFlag = 7;
-            ZAKO11FCommand.time2 = 0;
+            ZAKO11F_GameFlag_800D5C4C = 7;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
         }
         break;
 
     case 7:
         if (f114 > 2)
         {
-            ZAKO11F_GameFlag = 8;
-            ZAKO11FCommand.time2 = 0;
+            ZAKO11F_GameFlag_800D5C4C = 8;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
         }
-        else if (ZAKO11FCommand.time2 > 60)
+        else if (Zako11FCommand_800D5AF8.field_0x10 > 60)
         {
-            ZAKO11F_GameFlag = 5;
-            ZAKO11FCommand.time2 = 0;
+            ZAKO11F_GameFlag_800D5C4C = 5;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
         }
         else if (s11i_zk11fcom_800D1990(0))
         {
-            ZAKO11F_GameFlag = 9;
-            ZAKO11FCommand.time2 = 0;
+            ZAKO11F_GameFlag_800D5C4C = 9;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
         }
         break;
 
     case 8:
         if (f114 > 2)
         {
-            ZAKO11F_GameFlag = 15;
-            ZAKO11FCommand.time2 = 0;
+            ZAKO11F_GameFlag_800D5C4C = 15;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
         }
         break;
 
@@ -775,52 +769,52 @@ static void GameFlagChk(void)
             switch (f114)
             {
             case 0:
-                ZAKO11F_GameFlag = 1;
+                ZAKO11F_GameFlag_800D5C4C = 1;
                 break;
 
             case 1:
-                ZAKO11F_GameFlag = 4;
+                ZAKO11F_GameFlag_800D5C4C = 4;
                 break;
 
             case 2:
-                ZAKO11F_GameFlag = 7;
+                ZAKO11F_GameFlag_800D5C4C = 7;
                 break;
             }
 
-            ZAKO11FCommand.time2 = 0;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
         }
 
-        if (ZAKO11FCommand.field_60 > 2)
+        if (Zako11FCommand_800D5AF8.field_0x60 > 2)
         {
-            ZAKO11F_GameFlag = 8;
-            ZAKO11FCommand.time2 = 0;
+            ZAKO11F_GameFlag_800D5C4C = 8;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
         }
         break;
 
     case 13:
-        if (ZAKO11FCommand.time2 > 60)
+        if (Zako11FCommand_800D5AF8.field_0x10 > 60)
         {
-            ZAKO11F_GameFlag = 0;
-            ZAKO11FCommand.time2 = 0;
+            ZAKO11F_GameFlag_800D5C4C = 0;
+            Zako11FCommand_800D5AF8.field_0x10 = 0;
         }
         break;
 
     case 15:
-        if (ZAKO11FTOPCOMMAND.mode == 2)
+        if (TOPCOMMAND_800D5C40.mode == 2)
         {
-            ZAKO11F_GameFlag = 16;
+            ZAKO11F_GameFlag_800D5C4C = 16;
 
             for (i = 0; i < 8; i++)
             {
-                if (ZAKO11FCommand.watchers[i].work)
+                if (Zako11FCommand_800D5AF8.watchers[i].watcher)
                 {
-                    ZAKO11F_GameFlag = 15;
+                    ZAKO11F_GameFlag_800D5C4C = 15;
                 }
             }
 
-            if (ZAKO11F_GameFlag == 16 && ZAKO11FCommand.end_proc > -1)
+            if (ZAKO11F_GameFlag_800D5C4C == 16 && Zako11FCommand_800D5AF8.field_0x120 > -1)
             {
-                GCL_ExecProc(ZAKO11FCommand.end_proc, NULL);
+                GCL_ExecProc(Zako11FCommand_800D5AF8.field_0x120, NULL);
             }
         }
         break;
@@ -829,12 +823,12 @@ static void GameFlagChk(void)
         break;
     }
 
-    ZAKO11FCommand.time2++;
+    Zako11FCommand_800D5AF8.field_0x10++;
 }
 
 /*---------------------------------------------------------------------------*/
 
-static void Act(CommanderWork *work)
+static void Act(Zako11FCommanderWork *work)
 {
     if (GM_CheckMessage(&work->actor, work->name, HASH_KILL))
     {
@@ -842,33 +836,33 @@ static void Act(CommanderWork *work)
         return;
     }
 
-    GameFlagChk();
+    s11i_zk11fcom_800D19D4();
     s11i_zk11fcom_800D185C();
     s11i_zk11fcom_800D1754(work);
 
-    ZAKO11FCommand.time++;
+    Zako11FCommand_800D5AF8.field_0x0C++;
 
-    if (ZAKO11F_GameFlag == 16)
+    if (ZAKO11F_GameFlag_800D5C4C == 16)
     {
         GV_DestroyActor(&work->actor);
     }
 }
 
-static void Die(CommanderWork *work)
+static void Die(Zako11FCommanderWork *work)
 {
     /* do nothing */
 }
 
 /*---------------------------------------------------------------------------*/
 
-static int GetProcs(void)
+int ZakoCommander_800D1E38(void)
 {
     int   i;
     char *opt;
 
     for (i = 0; i < 8; i++)
     {
-        ZAKO11FCommand.proc[i] = -1;
+        Zako11FCommand_800D5AF8.field_0x124[i] = -1;
     }
 
     i = 0;
@@ -880,7 +874,7 @@ static int GetProcs(void)
             return -1;
         }
 
-        ZAKO11FCommand.proc[i] = GCL_StrToInt(opt);
+        Zako11FCommand_800D5AF8.field_0x124[i] = GCL_StrToInt(opt);
         opt = GCL_NextStr();
         i++;
     }
@@ -888,108 +882,108 @@ static int GetProcs(void)
     return i;
 }
 
-static void GetResources(CommanderWork *work, int name, int where)
+static void GetResources(Zako11FCommanderWork *work, int name, int where)
 {
     int   i;
     char *opt;
 
     work->name = name;
 
-    ZAKO11F_GameFlag = 0;
+    ZAKO11F_GameFlag_800D5C4C = 0;
 
-    ZAKO11FCommand.field_20 = 0;
-    ZAKO11FCommand.alert_level = 0;
-    ZAKO11FCommand.time2 = 0;
-    ZAKO11FCommand.field_60 = 0;
-    ZAKO11FCommand.field_112 = 0;
-    ZAKO11FCommand.field_114 = 0;
-    ZAKO11FCommand.firstdamage = 0;
+    Zako11FCommand_800D5AF8.field_0x20 = 0;
+    Zako11FCommand_800D5AF8.alert = 0;
+    Zako11FCommand_800D5AF8.field_0x10 = 0;
+    Zako11FCommand_800D5AF8.field_0x60 = 0;
+    Zako11FCommand_800D5AF8.field_0x112 = 0;
+    Zako11FCommand_800D5AF8.field_0x114 = 0;
+    Zako11FCommand_800D5AF8.first_damage = 0;
 
     for (i = 0; i < 8; i++)
     {
-        ZAKO11FCommand.watchers[i].field_0 = 0;
-        ZAKO11FCommand.watchers[i].field_4 = 0;
-        ZAKO11FCommand.watchers[i].field_8 = 0;
-        ZAKO11FCommand.watchers[i].work = NULL;
+        Zako11FCommand_800D5AF8.watchers[i].field_00 = 0;
+        Zako11FCommand_800D5AF8.watchers[i].field_04 = 0;
+        Zako11FCommand_800D5AF8.watchers[i].field_08 = 0;
+        Zako11FCommand_800D5AF8.watchers[i].watcher = NULL;
     }
 
     for (i = 0; i < 8; i++)
     {
-        ZAKO11FCommand.field_40[i] = i;
+        Zako11FCommand_800D5AF8.field_0x40[i] = i;
     }
 
-    ZAKO11FCommand.time = 0;
-    ZAKO11FCommand.alert_mode = 0;
+    Zako11FCommand_800D5AF8.field_0x0C = 0;
+    Zako11FCommand_800D5AF8.mode = 0;
 
-    ZAKO11FTOPCOMMAND.mode = 0;
-    ZAKO11FTOPCOMMAND.alert = 0;
+    TOPCOMMAND_800D5C40.mode = 0;
+    TOPCOMMAND_800D5C40.alert = 0;
 
-    ZAKO11FCommand.map = GM_GetMap(where);
+    Zako11FCommand_800D5AF8.map = GM_GetMap(where);
 
     opt = GCL_GetOption('e');
     if (opt)
     {
-        ZAKO11FCommand.end_proc = GCL_StrToInt(GCL_NextStr());
+        Zako11FCommand_800D5AF8.field_0x120 = GCL_StrToInt(GCL_NextStr());
     }
     else
     {
-        ZAKO11FCommand.end_proc = -1;
+        Zako11FCommand_800D5AF8.field_0x120 = -1;
     }
 
-    GetProcs();
+    ZakoCommander_800D1E38();
 
     opt = GCL_GetOption('v');
     if (opt)
     {
-        ZAKO11FCommand.n_zones = s11i_zk11fcom_800D0E64(opt, ZAKO11FCommand.zones);
+        Zako11FCommand_800D5AF8.n_zones = s11i_zk11fcom_800D0E64(opt, Zako11FCommand_800D5AF8.zones);
     }
     else
     {
-        ZAKO11FCommand.n_zones = 1;
-        ZAKO11FCommand.zones[0] = 0;
+        Zako11FCommand_800D5AF8.n_zones = 1;
+        Zako11FCommand_800D5AF8.zones[0] = 0;
     }
 
-    for (i = 0; i < ZAKO11FCommand.n_zones; i++)
+    for (i = 0; i < Zako11FCommand_800D5AF8.n_zones; i++)
     {
-        fprintf(1, "zone=%d ", ZAKO11FCommand.zones[i]);
+        fprintf(1, "zone=%d ", Zako11FCommand_800D5AF8.zones[i]);
     }
 
-    ZAKO11FCommand.c_reset_pos = 0;
-    ZAKO11F_GameStatus = 0;
+    Zako11FCommand_800D5AF8.reset_zone = 0;
+    s11i_dword_800D5C48 = 0;
 
     opt = GCL_GetOption('j');
     if (opt)
     {
-        ZAKO11FCommand.joint_data.n_joints = ReadMapJdata(opt, &ZAKO11FCommand.joint_data);
+        Zako11FCommand_800D5AF8.field_0x68.n_entry = s11i_zk11fcom_800D0E04(opt, &Zako11FCommand_800D5AF8.field_0x68);
     }
     else
     {
-        ZAKO11FCommand.joint_data.n_joints = 1;
-        ZAKO11FCommand.joint_data.joints[0].map = 0;
-        ZAKO11FCommand.joint_data.joints[0].zone = 0;
+        Zako11FCommand_800D5AF8.field_0x68.n_entry = 1;
+        Zako11FCommand_800D5AF8.field_0x68.field_04[0].field_00 = 0;
+        Zako11FCommand_800D5AF8.field_0x68.field_04[0].field_02 = 0;
     }
 
-    ZAKO11FCommand.joint_data.map = where;
-    ZAKO11FCommand.n_watchers = 0;
+    Zako11FCommand_800D5AF8.field_0x68.map_id = where;
+    Zako11FCommand_800D5AF8.n_watchers = 0;
 
     opt = GCL_GetOption('n');
     if (opt)
     {
-        ZAKO11FCommand.n_watchers = s11i_zk11fcom_800D18D0(opt);
+        Zako11FCommand_800D5AF8.n_watchers = s11i_zk11fcom_800D18D0(opt);
     }
 
-    ZAKO11FCommand.field_0 = 0;
-    ZAKO11FCommand.field_4 = 0;
-    ZAKO11FCommand.field_110 = 0;
+    Zako11FCommand_800D5AF8.field_0x00 = 0;
+    Zako11FCommand_800D5AF8.field_0x04 = 0;
+    Zako11FCommand_800D5AF8.field_0x110 = 0;
 }
 
 /*---------------------------------------------------------------------------*/
 
 void *NewZako11FCommander( int name, int where )
 {
-    CommanderWork *work ;
+    Zako11FCommanderWork *work ;
 
-    work = GV_NewActor( GV_ACTOR_PREV, sizeof( CommanderWork ) ) ;
+    work = GV_NewActor( EXEC_LEVEL, sizeof( Zako11FCommanderWork ) ) ;
     if ( work != NULL ) {
         GV_SetNamedActor( &( work->actor ), Act, Die, "zk11fcom.c" );
         GetResources( work, name, where );

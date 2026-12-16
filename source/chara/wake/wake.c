@@ -1,13 +1,21 @@
-#include <stdio.h>
-#include <stdlib.h>
+#include "wake.h"
+
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 #include "chara/snake/sna_init.h"
 
+extern GM_CameraSystemWork        GM_Camera;
+extern GM_SnakeCameraWork  GM_SnakeCamera;
+
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL      GV_ACTOR_USER
 
 #define MESG_UNK_7E11   0x7e11
 
@@ -148,7 +156,7 @@ static void CheckPad(Work *work)
         work->field_30.vx = -1000;
     }
 
-    GV_NearExp4PV(&GM_SnakeCamera.subject_rotate.vx, &work->field_30.vx, 3);
+    GV_NearExp4PV(&GM_SnakeCamera.rotate2.vx, &work->field_30.vx, 3);
     GM_SnakeCamera.position = work->player_pos;
 }
 
@@ -204,7 +212,7 @@ static int GetResources(Work *work, int where)
     work->where = where;
 
     GM_Camera.first_person = 2;
-    GM_SnakeCamera.subject_rotate = work->field_30;
+    GM_SnakeCamera.rotate2 = work->field_30;
 
     GM_PlayerStatus |= PLAYER_MENU_DISABLE;
 
@@ -217,7 +225,7 @@ void *NewWake(int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work == NULL)
     {
         return NULL;

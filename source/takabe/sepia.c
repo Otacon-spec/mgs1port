@@ -1,14 +1,9 @@
 #include "sepia.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "libgv.h"
-#include "libdg.h"
-
+#include "common.h"
 #include "takabe/goggle.h"
+#include "libdg/libdg.h"
+#include "libgv/libgv.h"
 
 typedef struct SepiaPrims
 {
@@ -28,6 +23,8 @@ RECT rect_800C3258 = {768, 226, 256, 2};
 RECT rect_800C3260 = {768, 196, 256, 2};
 RECT rect_800C3268 = {768, 226, 256, 2};
 RECT rect_800C3270 = {768, 196, 256, 2};
+
+#define EXEC_LEVEL GV_ACTOR_AFTER2
 
 u_short s16b_800C4C60(u_short color)
 {
@@ -138,11 +135,11 @@ int s16b_800C4EAC(Work *work, short r, short g, short b)
     return 0;
 }
 
-void *NewSepia(int r, int g, int b)
+void *NewSepia_800C4F9C(int r, int g, int b)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_AFTER2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, SepiaAct_800C4DC4, SepiaDie_800C4E70, "sepia.c");
@@ -159,7 +156,7 @@ void *NewSepia(int r, int g, int b)
 
 void *NewSepia2_800C504C(void)
 {
-    return NewSepia(64, 32, 0);
+    return NewSepia_800C4F9C(64, 32, 0);
 }
 
 u_short s16b_800C5074(u_short arg0)
@@ -218,7 +215,6 @@ void s16b_800C50EC(void)
 
 void SepiaAct_800C51E0(Work *work)
 {
-    /* do nothing */
 }
 
 int SepiaGetResources_800C51E8(Work *work)
@@ -227,11 +223,11 @@ int SepiaGetResources_800C51E8(Work *work)
     return 0;
 }
 
-void *NewMonotone(void)
+void *NewSepia_800C5214(void)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_AFTER2, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, SepiaAct_800C51E0, SepiaDie_800C4E70, "sepia.c");

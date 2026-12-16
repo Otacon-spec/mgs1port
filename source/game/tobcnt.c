@@ -1,12 +1,19 @@
-#include <stdio.h>
-#include <stdlib.h>
+#include "tobcnt.h"
+
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
 #include "strcode.h"
 
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_DAEMON
 
 #define NUM_LINES       166 // ((countof(tobcnt_logo_data)-1)/4)
 
@@ -486,7 +493,7 @@ static void Act( Work *work )
                 work->timeout = 300;
 
                 GV_PauseLevel |= GV_PAUSE_STOP;
-                DG_StopMainChanlSystem();
+                DG_FreeObjectQueue();
                 GM_GameStatus |= STATE_ALL_OFF;
             }
         }
@@ -583,7 +590,7 @@ void *NewToBeContinued(int name, int where, int argc, char **argv)
 
     GM_GameStatus |= STATE_ALL_OFF;
 
-    work = GV_NewActor(GV_ACTOR_DAEMON, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "tobcnt.c");
@@ -603,8 +610,8 @@ void *NewToBeContinued(int name, int where, int argc, char **argv)
         GetResources(work);
     }
 
-    GM_SetSound(SE_JOUCHUU_OFF, SD_ASYNC);
-    GM_SetSound(SNG_FOUTS_S, SD_ASYNC);
+    GM_SetSound(0xff0000fe, SD_ASYNC);
+    GM_SetSound(0x01ffff0b, SD_ASYNC);
     GM_SeSet3(0, 63, SE_GAMEOVER);
 
     if (work->vox >= 0)

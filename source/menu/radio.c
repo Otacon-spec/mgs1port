@@ -7,22 +7,14 @@
 #include <libgte.h>
 #include <libgpu.h>
 
-#include "mgstype.h"
+#include "common.h"
 #include "radar.h"
-#include "libgv.h"
-#include "libdg.h"
-#include "libgcl.h"
-#include "game.h"
-
-static SPRT             SECTION(".bss") gRadioNumberSprt_800bd9b0;
-char                    SECTION(".bss") gap_800BD9C4[ 12 ]; // TODO
-static SPRT             SECTION(".bss") gRadioNumberSprt2_800bd9d0;
-char                    SECTION(".bss") gap_800BD9E4[ 12 ]; // TODO
-static SPRT             SECTION(".bss") gRadioStringSprt_800BD9F0;
-char                    SECTION(".bss") gap_800BDA04[ 12 ]; // TODO
-static PANEL_TEXTURE    SECTION(".bss") dword_800BDA10;
-char                    SECTION(".bss") gap_800BDA24[ 12 ]; // TODO
-static PANEL_TEXTURE    SECTION(".bss") dword_800BDA30;
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "linkvar.h"
+#include "sound/g_sound.h"
 
 int                       SECTION(".sbss") dword_800ABAF8;
 int                       SECTION(".sbss") gRadioClut_800ABAFC;
@@ -35,6 +27,8 @@ short                     SECTION(".sbss") gCodecFadingCount;
 short                     SECTION(".sbss") word_800ABB1A;
 int                       SECTION(".sbss") dword_800ABB1C;
 
+extern PANEL_TEXTURE     dword_800BDA10;
+extern PANEL_TEXTURE     dword_800BDA30;
 extern RadioIncomingCall gRadioIncomingCall_8009E708;
 
 STATIC char dword_800AB610[8] = {2, 4, 3, 1, 4, 3, 1, 0};
@@ -904,7 +898,7 @@ int menu_radio_codec_helper_helper12_80041280(MenuWork *work, u_long *ot, GV_PAD
 
     if (pPad->press & PAD_CIRCLE)
     {
-        GM_Result = pMenuChara->field_1A_index;
+        GM_LastResultFlag = pMenuChara->field_1A_index;
         sub_80041118(work);
         return 1;
     }
@@ -1192,7 +1186,7 @@ skip_fading:
                     break;
                 case 2:
                     printf("set call freq %d\n", codec_freq_800AB638);
-                    MENU_SetCallFreq(codec_freq_800AB638);
+                    menu_radio_codec_helper_helper_8004E198(codec_freq_800AB638);
                     work->field_210_codec_state = 6;
                     break;
                 case 3:
@@ -1315,7 +1309,7 @@ skip_fading:
             work->field_212--;
             if (work->field_212 == 0)
             {
-                if (GM_Configuration & GM_CONFIG_ENGLISH)
+                if (GM_OptionFlag & OPTION_ENGLISH)
                 {
                     menu_radio_codec_helper__helper13_800410E4(work, "NO RESPONSE");
                 }
@@ -1381,7 +1375,7 @@ skip_fading:
             work->field_210_codec_state = 0x11;
             dword_800ABB14 = -1;
         }
-        GM_SetSound(SNG_SYUKAN_OFF, SD_ASYNC);
+        GM_SetSound(0x01ffff21, SD_ASYNC);
         gCodecFadingStep = 0x10;
         work->field_212 = 0;
         work->field_210_codec_state = 0x13;
@@ -1430,7 +1424,7 @@ skip_fading:
         {
             sub_8004124C(work);
             work->field_210_codec_state = 15;
-            GM_SetSound(SNG_SYUKAN_OFF, SD_ASYNC);
+            GM_SetSound(0x01ffff21, SD_ASYNC);
             gMenuCallbackProc_800ABB08.param2 = 0;
             if (ret2 == 2)
             {
@@ -1515,7 +1509,7 @@ STATIC void menu_radio_update_80042198(MenuWork *work, u_long *ot)
                 menu_radio_update_helper2_80038A7C();
                 MENU_JimakuClear();
                 GV_PauseLevel |= GV_PAUSE_STOP;
-                DG_StopMainChanlSystem();
+                DG_FreeObjectQueue();
                 DG_BackGroundBlack();
                 GV_SetPacketTempMemory();
                 menu_radio_update_helper5_80042160(work);
@@ -1550,7 +1544,7 @@ STATIC void menu_radio_update_80042198(MenuWork *work, u_long *ot)
                 GM_StreamPlayStop();
                 DG_UnDrawFrameCount = 2;
                 dword_800AB648 = 3;
-                GM_SetSound(SNG_SYUKAN_ON, SD_ASYNC);
+                GM_SetSound(0x01ffff20, SD_ASYNC);
                 if (gRadioIncomingCall_8009E708.field_0 >= 1 && gRadioIncomingCall_8009E708.field_0 <= 2)
                 {
                     init_radio_message_board_80040F74(work);
@@ -1592,7 +1586,7 @@ STATIC void menu_radio_update_80042198(MenuWork *work, u_long *ot)
                     if (timer == 0 &&
                         (gRadioIncomingCall_8009E708.field_2_timer > 240 || gRadioIncomingCall_8009E708.field_8 != 0))
                     {
-                        GM_SeSet2(0, 0x3F, SE_RADIO_CALL);
+                        GM_SeSet2(0, 0x3F, SE_RADIO_INCOMING);
                         return;
                     }
                 }
@@ -1615,7 +1609,7 @@ STATIC void menu_radio_update_80042198(MenuWork *work, u_long *ot)
             sub_8003EBDC(work);
             menu_radar_load_rpk_8003AD64();
             gRadioIncomingCall_8009E708.field_0 = 0;
-            GM_GameStatus &= ~STATE_MENU_DISABLE;
+            GM_GameStatus &= ~STATE_MENU_OFF;
             printf("callback type %d proc %X\n", gMenuCallbackProc_800ABB08.type,
                                 gMenuCallbackProc_800ABB08.procNameHashed);
             if (gMenuCallbackProc_800ABB08.type != 0xF && gMenuCallbackProc_800ABB08.procNameHashed > 0)
@@ -1680,7 +1674,7 @@ void MENU_RadioCall(int param_1, int param_2, int time)
             gRadioIncomingCall_8009E708.field_8 = 0;
         }
 
-        GM_GameStatus |= STATE_MENU_DISABLE;
+        GM_GameStatus |= STATE_MENU_OFF;
     }
 }
 
@@ -1718,6 +1712,9 @@ void MENU_SetRadioCallbackProc(int proc_id)
 // under the "8 bytes" threshold in G8). Without it, it would force
 // us to compile this function (and the entire file) with -G0.
 STATIC RECT SECTION(".sdata") rect_800AB64C[] = {{960, 488, 64, 10}};
+
+extern SPRT gRadioNumberSprt_800bd9b0;
+extern SPRT gRadioNumberSprt2_800bd9d0;
 
 void menu_number_init(MenuWork *work)
 {
@@ -2061,6 +2058,8 @@ int menu_number_draw(MenuWork *work, u_long *ot, int xpos, int ypos, int number,
     return textConfig.xpos;
 }
 
+extern SPRT gRadioNumberSprt_800bd9b0;
+
 int menu_number_draw_number2(MenuWork *work, int xpos, int ypos, int current, int total)
 {
     SPRT      *pPrim;
@@ -2104,6 +2103,8 @@ int menu_number_draw_string(MenuWork *work, u_long *ot, int xpos, int ypos, cons
 }
 
 STATIC RECT gRadioStringRect_800AB658 = {960, 498, 0, 0};
+
+extern SPRT gRadioStringSprt_800BD9F0;
 
 void menu_set_string2(void)
 {

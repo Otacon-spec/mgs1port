@@ -1,16 +1,21 @@
 #include "weapon.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "bullet/rmissile.h"
+#include "sound/g_sound.h"
 
 /*---------------------------------------------------------------------------*/
 // RC-Missile (Nikita)
+
+#define EXEC_LEVEL      GV_ACTOR_AFTER
 
 #define NIKITA_MODEL    GV_StrCode("nikita")
 #define LIGHT_TEXTURE   GV_StrCode("rcm_l")
@@ -257,7 +262,7 @@ void *NewRCM(CONTROL *root_ctrl, OBJECT *root_obj, int unit, u_long *flags, int 
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_AFTER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "rcm.c");

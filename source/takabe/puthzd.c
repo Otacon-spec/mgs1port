@@ -1,213 +1,192 @@
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
-
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "libhzd/libhzd.h"
+#include "game/game.h"
 #include "strcode.h"
 #include "takabe/thing.h"
 
-/* Places additional hazard data (walls and floors) from a .hzm file */
-
-typedef struct _Work {
-    GV_ACT    actor;
-    int       map;
-    int       name;
-    int       move;
-    SVECTOR   pos;
-    HZD_DEF  *def;
-    HZD_GRP  *grp;
-    HZD_HDL  *hzd;
-    int       n_flrs;
-    int       n_segs;
-    HZD_SEG  *segs;
-    HZD_FLR  *flrs;
+typedef struct _Work
+{
+    GV_ACT actor;
+    int map;
+    int name;
+    int allocated;
+    SVECTOR pos;
+    HZD_DEF *def;
+    HZD_GRP *area;
+    HZD_HDL *hzd;
+    int n_floors;
+    int n_walls;
+    HZD_SEG *walls;
+    HZD_FLR *floors;
 } Work;
 
-u_short mes_list[2] = {HASH_ON2, HASH_OFF2};
-
-static void QueueHazard(Work *work, HZD_GRP *grp);
-static void DequeueHazard(Work *work, HZD_GRP *grp);
-static void CopyHazard(Work *work, HZD_GRP *grp);
+static unsigned short mesg_list[] = {HASH_ON2, HASH_OFF2};
+void PutHZD_Queue(Work *work, HZD_GRP *area);
+void PutHZD_Dequeue(Work *work, HZD_GRP *area);
+void PutHZD_Translate(Work *work, HZD_GRP *area);
 
 static void Act(Work *work)
 {
-    GM_SetCurrentMap(work->map);
-
-    if (THING_Msg_CheckMessage(work->name, 2, mes_list) == 1)
+    GM_CurrentMap = work->map;
+    if (THING_Msg_CheckMessage(work->name, 2, mesg_list) == 1)
     {
-        THING_Hzd_800C4874(work->n_segs, work->segs, work->n_flrs, work->flrs);
-        GV_DestroyActor(work);
+        THING_Hzd_800C4874(work->n_walls, work->walls, work->n_floors, work->floors);
+        GV_DestroyActor(&work->actor);
     }
 }
 
 static void Die(Work *work)
 {
-    DequeueHazard(work, work->grp);
-
-    if (work->move)
+    PutHZD_Dequeue(work, work->area);
+    if (work->allocated)
     {
-        GV_Free(work->segs);
+        GV_Free(work->walls);
     }
 }
 
-static int GetResources(Work *work, int name, int map)
+static int GetResources(Work *work, int name, int where)
 {
-    GM_CurrentMap = map;
-
-    work->map = map;
+    work->map = where;
+    GM_CurrentMap = where;
     work->name = name;
     work->hzd = GM_GetMap(work->map)->hzd;
-
     if (GCL_GetOption('p'))
     {
-        work->move = 1;
+        work->allocated = 1;
         GCL_StrToSV(GCL_NextStr(), (short *)&work->pos);
     }
-
-    if (GCL_GetOption('h') == NULL) return 0;
-
-    work->def = GV_GetCache(GV_CacheID(GCL_StrToInt(GCL_NextStr()), 'h'));
-    work->grp = work->def->groups;
-
-    work->n_segs = work->grp->n_walls;
-    work->n_flrs = work->grp->n_floors;
-
-    if (work->move)
+    if (GCL_GetOption('h'))
     {
-        work->segs = GV_Malloc((work->n_flrs * 3 + work->n_segs) * sizeof(HZD_SEG));
-        work->flrs = (HZD_FLR *)(work->segs + work->n_segs);
-        CopyHazard(work, work->grp);
+        work->def = GV_GetCache(GV_CacheID(GCL_StrToInt(GCL_NextStr()), 'h'));
+        work->area = work->def->groups;
+        work->n_walls = work->area->n_walls;
+        work->n_floors = work->area->n_floors;
+        if (work->allocated)
+        {
+            work->walls = GV_Malloc(work->n_walls * sizeof(HZD_SEG) + work->n_floors * sizeof(HZD_FLR));
+            work->floors = (HZD_FLR *)(work->walls + work->n_walls);
+            PutHZD_Translate(work, work->area);
+        }
+        else
+        {
+            work->walls = work->area->walls;
+            work->floors = work->area->floors;
+        }
+        PutHZD_Queue(work, work->area);
+        return 0;
     }
-    else
-    {
-        work->segs = work->grp->walls;
-        work->flrs = work->grp->floors;
-    }
-
-    QueueHazard(work, work->grp);
     return 0;
 }
 
-void *NewPutHazard(int name, int where)
+void *NewPutHZD(int name, int where, int argc, char **argv)
 {
     Work *work;
-
     work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "puthzd.c");
-
         if (GetResources(work, name, where) < 0)
         {
-            GV_DestroyActor(work);
+            GV_DestroyActor(&work->actor);
             return NULL;
         }
     }
-    return (void *)work;
+    return work;
 }
 
-static void QueueHazard(Work *work, HZD_GRP *grp)
+void PutHZD_Queue(Work *work, HZD_GRP *area)
 {
-    HZD_SEG *seg;
-    HZD_FLR *flr;
-    char *flags;
-    char *flags2;
+    HZD_SEG *wall;
+    char *flags_lo;
+    char *flags_hi;
+    HZD_FLR *floor;
     int i;
-
-    seg = work->segs;
-    flags = grp->wallsFlags;
-    flags2 = flags + grp->n_walls;
-
-    for (i = work->n_segs; i > 0; i--)
+    wall = work->walls;
+    flags_lo = area->wallsFlags;
+    flags_hi = flags_lo + area->n_walls;
+    for (i = work->n_walls; i > 0; i--)
     {
-        HZD_QueueDynamicSegment2(work->hzd, seg++, *flags | (*flags2 << 8));
-        flags++;
-        flags2++;
+        HZD_QueueDynamicSegment2(work->hzd, wall, *flags_lo | (*flags_hi << 8));
+        wall++;
+        flags_lo++;
+        flags_hi++;
     }
-
-    flr = work->flrs;
-    for (i = work->n_flrs; i > 0; i--)
+    floor = work->floors;
+    for (i = work->n_floors; i > 0; i--)
     {
-        HZD_QueueDynamicFloor(work->hzd, flr);
-        flr++;
+        HZD_QueueDynamicFloor(work->hzd, floor);
+        floor++;
     }
 }
 
-static void DequeueHazard(Work *work, HZD_GRP *grp)
+void PutHZD_Dequeue(Work *work, HZD_GRP *area)
 {
-    HZD_SEG *seg;
-    HZD_FLR *flr;
-    int      i;
-
-    seg = work->segs;
-    for (i = work->n_segs; i > 0; i--)
+    HZD_SEG *wall;
+    HZD_FLR *floor;
+    int i;
+    wall = work->walls;
+    for (i = work->n_walls; i > 0; i--)
     {
-        HZD_DequeueDynamicSegment(work->hzd, seg);
-        seg++;
+        HZD_DequeueDynamicSegment(work->hzd, wall);
+        wall++;
     }
-
-    flr = work->flrs;
-    for (i = work->n_flrs; i > 0; i--)
+    floor = work->floors;
+    for (i = work->n_floors; i > 0; i--)
     {
-        HZD_DequeueDynamicFloor(work->hzd, flr);
-        flr++;
+        HZD_DequeueDynamicFloor(work->hzd, floor);
+        floor++;
     }
 }
 
-static void CopyHazard(Work *work, HZD_GRP *grp)
+void PutHZD_Translate(Work *work, HZD_GRP *area)
 {
-    HZD_SEG *src_seg, *dst_seg;
-    HZD_FLR *src_flr, *dst_flr;
-    int      x, y, z;
-    int      i;
-
-    src_seg = grp->walls;
-    dst_seg = work->segs;
-
+    HZD_SEG *wall, *src_wall;
+    HZD_FLR *floor, *src_floor;
+    int x, y, z, i;
+    src_wall = area->walls;
+    wall = work->walls;
     x = work->pos.vx;
     y = work->pos.vy;
     z = work->pos.vz;
-
-    for (i = work->n_segs; i > 0; i--)
+    for (i = work->n_walls; i > 0; i--)
     {
-        *dst_seg = *src_seg++;
-
-        dst_seg->p1.x += x;
-        dst_seg->p1.y += y;
-        dst_seg->p1.z += z;
-        dst_seg->p2.x += x;
-        dst_seg->p2.y += y;
-        dst_seg->p2.z += z;
-        dst_seg++;
+        *wall = *src_wall++;
+        wall->p1.x += x;
+        wall->p1.y += y;
+        wall->p1.z += z;
+        wall->p2.x += x;
+        wall->p2.y += y;
+        wall->p2.z += z;
+        wall++;
     }
-
-    src_flr = grp->floors;
-    dst_flr = work->flrs;
-
-    for (i = work->n_flrs; i > 0; i--)
+    src_floor = area->floors;
+    floor = work->floors;
+    for (i = work->n_floors; i > 0; i--)
     {
-        *dst_flr = *src_flr++;
-
-        dst_flr->b1.x += x;
-        dst_flr->b1.y += y;
-        dst_flr->b1.z += z;
-        dst_flr->b2.x += x;
-        dst_flr->b2.y += y;
-        dst_flr->b2.z += z;
-        dst_flr->p1.x += x;
-        dst_flr->p1.y += y;
-        dst_flr->p1.z += z;
-        dst_flr->p2.x += x;
-        dst_flr->p2.y += y;
-        dst_flr->p2.z += z;
-        dst_flr->p3.x += x;
-        dst_flr->p3.y += y;
-        dst_flr->p3.z += z;
-        dst_flr->p4.x += x;
-        dst_flr->p4.y += y;
-        dst_flr->p4.z += z;
-        dst_flr++;
+        *floor = *src_floor++;
+        floor->b1.x += x;
+        floor->b1.y += y;
+        floor->b1.z += z;
+        floor->b2.x += x;
+        floor->b2.y += y;
+        floor->b2.z += z;
+        floor->p1.x += x;
+        floor->p1.y += y;
+        floor->p1.z += z;
+        floor->p2.x += x;
+        floor->p2.y += y;
+        floor->p2.z += z;
+        floor->p3.x += x;
+        floor->p3.y += y;
+        floor->p3.z += z;
+        floor->p4.x += x;
+        floor->p4.y += y;
+        floor->p4.z += z;
+        floor++;
     }
 }

@@ -1,15 +1,23 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "evpanel.h"
 
+#include <stdio.h>
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "game/vibrate.h"
 #include "takabe/thing.h"
+#include "sound/g_sound.h"
 #include "strcode.h"
 
+extern GM_CameraSystemWork    GM_Camera;
+extern int          GM_CameraShakeOffset;
+
 /*---------------------------------------------------------------------------*/
+
+#define EXEC_LEVEL GV_ACTOR_PREV
 
 //  #61808a  97,128,138
 //  #202020  32, 32, 32
@@ -75,6 +83,14 @@ char s03e_dword_800C327C[] = {0x55, 0x02, 0x6E, 0x02, 0x1E, 0x0E, 0x41, 0x04, 0x
 char s03e_dword_800C3290[] = {0x00, 0x0A, 0x7F, 0x02, 0x00, 0x1E, 0x7F, 0x02, 0x00, 0x00, 0x00, 0x00};
 char s03e_dword_800C329C[] = {0x23, 0x04, 0x4B, 0x04, 0x87, 0x06, 0x41, 0x08, 0x2D, 0x0C, 0x41, 0x06, 0x5F, 0x04, 0x00, 0x00};
 
+const char s03e_aMessagein_800CBF18[] = "message in\n";
+const char s03e_aMessageout_800CBF24[] = "message out\n";
+const char s03e_aMessagex_800CBF34[] = "message %X\n";
+const char s03e_aNofloorproc_800CBF40[] = "NO FLOOR PROC\n";
+const char s03e_aRotd_800CBF50[] = "ROT %d\n";
+const char s03e_aReqdoorclose_800CBF58[] = "REQ:DOOR CLOSE\n";
+const char s03e_aInitopen_800CBF68[] = "INiTOPEN\n";
+
 Work *SECTION(".bss") s03e_dword_800CC6B8;
 
 /*---------------------------------------------------------------------------*/
@@ -136,12 +152,12 @@ static int s03e_evpanel_800C3488(Work *work)
 
                 if (code == HASH_ENTER)
                 {
-                    printf("message in\n");
+                    printf((char *)s03e_aMessagein_800CBF18);
                     work->field_44++;
                 }
                 else
                 {
-                    printf("message out\n");
+                    printf((char *)s03e_aMessageout_800CBF24);
 
                     if (--work->field_44 < 0)
                     {
@@ -186,7 +202,7 @@ static int s03e_evpanel_800C3488(Work *work)
 
     if (message != 0)
     {
-        printf("message %X\n", message);
+        printf((char *)s03e_aMessagex_800CBF34, message);
     }
 
     return message;
@@ -207,7 +223,7 @@ static void s03e_evpanel_800C36B0(Work *work)
         script = GCL_GetNextValue(script, &code, &proc);
         if (script == NULL)
         {
-            printf("NO FLOOR PROC\n");
+            printf((char *)s03e_aNofloorproc_800CBF40);
         }
 
         if (i == work->current_button_idx)
@@ -216,7 +232,7 @@ static void s03e_evpanel_800C36B0(Work *work)
             args.argv = data;
 
             data[0] = work->f8C.vy;
-            printf("ROT %d\n", work->f8C.vy);
+            printf((char *)s03e_aRotd_800CBF50, work->f8C.vy);
 
             GCL_ExecProc(proc, &args);
             break;
@@ -302,7 +318,7 @@ static void s03e_evpanel_800C38F4(Work *work)
 
     GV_SendMessage(&msg);
 
-    printf("REQ:DOOR CLOSE\n");
+    printf((char *)s03e_aReqdoorclose_800CBF58);
     work->field_42 = 1;
 }
 
@@ -339,29 +355,29 @@ static void s03e_evpanel_800C39F8(Work *work)
     work->field_4A = work->field_48;
 
     GM_Camera.flag = 0x2;
-    GM_Camera.mode = 2;
-    GM_Camera.time = 30;
+    GM_Camera.interp_mode = 2;
+    GM_Camera.interp = 30;
 
     GM_PlayerStatus |= PLAYER_PAD_OFF;
 
     DG_InvisibleObjs(GM_PlayerBody->objs);
 
-    if (((1 << GM_Item) & 0x101E) != 0)
+    if (((1 << GM_CurrentItemId) & 0x101E) != 0)
     {
-        GM_Item = IT_None;
+        GM_CurrentItemId = IT_None;
     }
 
-    if (((1 << GM_Weapon) & 0x210) != 0)
+    if (((1 << GM_CurrentWeaponId) & 0x210) != 0)
     {
-        GM_Weapon = WP_None;
+        GM_CurrentWeaponId = WP_None;
     }
 }
 
 static void s03e_evpanel_800C3AD0(Work *work)
 {
     GM_Camera.flag = work->field_4C;
-    GM_Camera.mode = 2;
-    GM_Camera.time = 30;
+    GM_Camera.interp_mode = 2;
+    GM_Camera.interp = 30;
 
     GM_SetCameraCallbackFunc(1, NULL);
 }
@@ -431,20 +447,20 @@ static void Act(Work *work)
             work->field_4A = work->f8C.vy;
         }
 
-        GM_Camera.mode = 0;
-        GM_Camera.time = -1;
+        GM_Camera.interp_mode = 0;
+        GM_Camera.interp = -1;
 
         work->field_36 = 25;
         work->field_2E = 9;
 
-        printf("INiTOPEN\n");
+        printf((char *)s03e_aInitopen_800CBF68);
 
         NewPadVibration(s03e_dword_800C3290, 1);
         NewPadVibration(s03e_dword_800C329C, 2);
 
         DG_UnDrawFrameCount = 0x7fff0000;
 
-        GM_SetSound(SE_JOUCHUU_OFF, SD_ASYNC);
+        GM_SetSound(0xff0000fe, SD_ASYNC);
         return;
 
     case 1:
@@ -521,7 +537,7 @@ static void Act(Work *work)
             {
                 if ((GM_Camera.first_person != 0) || (GM_PlayerStatus & PLAYER_WATCH))
                 {
-                    if ((GM_FirstPerson == 0) || !(GM_PlayerStatus & PLAYER_MOVE_WATCH))
+                    if ((GM_UnkFlagBE == 0) || !(GM_PlayerStatus & PLAYER_MOVE_WATCH))
                     {
                         break;
                     }
@@ -647,7 +663,7 @@ static void Act(Work *work)
         break;
 
     case 11:
-        if (GM_Camera.time < 24)
+        if (GM_Camera.interp < 24)
         {
             work->field_42 = 2;
             DG_VisibleObjs(GM_PlayerBody->objs);
@@ -994,7 +1010,7 @@ void *NewElevatorPanel(int name, int where, int argc, char **argv)
     int          button_count;
 
     button_count = THING_Gcl_GetIntDefault('n', 3);
-    work = GV_NewActor(GV_ACTOR_PREV, sizeof(Work) + sizeof(SVECTOR) * button_count * 4);
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work) + sizeof(SVECTOR) * button_count * 4);
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, Act, Die, "evpanel.c");

@@ -1,15 +1,17 @@
 #include "weapon.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
 #include <libpad.h>
-#include "game.h"
 
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
 #include "bullet/blast.h"
 #include "bullet/tenage.h"
+#include "game/game.h"
+#include "linkvar.h"
 #include "okajima/chafgrnd.h"
 #include "okajima/stngrnd.h"
 #include "strcode.h"
@@ -18,6 +20,8 @@ extern BLAST_DATA    blast_data_8009F4B8[8];
 
 /*---------------------------------------------------------------------------*/
 // Grenade (frag/stun/chaff)
+
+#define EXEC_LEVEL      GV_ACTOR_AFTER
 
 #define GRENADE_MODEL   0x3b88  // GV_StrCode("grenade")
 #define CANISTER_MODEL  0x7a64  // GV_StrCode("can_gren")
@@ -124,7 +128,7 @@ static void Act( Work *work )
             work->time = 168;
             if ( type != GRD_TBOMB )
             {
-                --GM_Weapons[ GM_Weapon ];
+                --GM_CurrentWeapon;
             }
             work->has_exploded = TRUE;
             flags &= ~( 2 | 4 | 8 );
@@ -135,7 +139,7 @@ static void Act( Work *work )
         }
         else
         {
-            ammo = GM_Weapons[ GM_Weapon ];
+            ammo = GM_CurrentWeapon;
         }
         if ( ( ammo > 0 ) && ( flags & ( 2 | 4 | 8 ) ) )
         {
@@ -182,12 +186,12 @@ static void Act( Work *work )
                 work->time = 168;
                 if ( type != GRD_TBOMB )
                 {
-                    GM_Weapons[ GM_Weapon ] = --ammo;
+                    GM_CurrentWeapon = --ammo;
                 }
             }
         }
     }
-    else if ( ( type == GRD_TBOMB ) || ( GM_Weapons[ GM_Weapon ] > 0 ) )
+    else if ( ( type == GRD_TBOMB ) || ( GM_CurrentWeapon > 0 ) )
     {
         if ( work->time > 120 )
         {
@@ -238,7 +242,7 @@ static void *InitGrenade( CONTROL *root_ctrl, OBJECT *root_obj, int unit,
 {
     Work *work;
 
-    work = GV_NewActor( GV_ACTOR_AFTER, sizeof( Work ) );
+    work = GV_NewActor( EXEC_LEVEL, sizeof( Work ) );
     if ( work )
     {
         GV_SetNamedActor( &work->actor, &Act, &Die, "grenade.c");

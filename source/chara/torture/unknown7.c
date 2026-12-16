@@ -1,10 +1,8 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "libgv/libgv.h"
+#include "game/game.h"
 #include "strcode.h"
+
+extern GM_CameraSystemWork GM_Camera;
 
 SECTION(".bss") int     s03b_dword_800D3318;
 SECTION(".bss") int     s03b_dword_800D331C;
@@ -69,8 +67,8 @@ void s03b_800CA794(void)
     if (s03b_dword_800C33A0 == 0)
     {
         GM_Camera.flag = 2;
-        GM_Camera.time = 0;
-        GM_Camera.mode = 0;
+        GM_Camera.interp = 0;
+        GM_Camera.interp_mode = 0;
         s03b_dword_800D3318 = GM_Camera.type;
         GM_SetCameraCallbackFunc(1, s03b_800CA5DC);
         s03b_dword_800C33A0 = 1;
@@ -81,8 +79,8 @@ void s03b_800CA7FC(void)
 {
     if (s03b_dword_800C33A0 != 0)
     {
-        GM_Camera.mode = 2;
-        GM_Camera.time = 0;
+        GM_Camera.interp_mode = 2;
+        GM_Camera.interp = 0;
         GM_Camera.type = s03b_dword_800D3318;
         GM_Camera.flag &= ~0x2;
         GM_SetCameraCallbackFunc(1, NULL);

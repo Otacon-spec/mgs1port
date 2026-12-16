@@ -1,26 +1,32 @@
-#include "meryl72.h"
-
 #include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
-#include "mts.h" // for fprintf
+#include "common.h"
+#include "mts/mts.h" // for fprintf
 #include "chara/snake/shadow.h"
+#include "libgv/libgv.h"
+#include "libgcl/libgcl.h"
+#include "libhzd/libhzd.h"
+#include "game/game.h"
+
+#include "linkvar.h"
 #include "strcode.h"
 
-extern SVECTOR KORE_GuestPosition;
+#include "meryl72.h"
 
-extern void KORE_InitGuest( void );
-extern void KORE_UseGuest( void );
+extern GM_CameraSystemWork        GM_Camera;
+extern UnkCameraStruct2 gUnkCameraStruct2_800B7868;
 
+int       SECTION(".bss") meryl72_800D5274;
 GM_CameraSystemWork SECTION(".bss") meryl72_camera_800D5278;
 int       SECTION(".bss") meryl72_800D52F4;
+SVECTOR   SECTION(".bss") meryl72_800D52F8;
 
 void Meryl72ActionMain_800CBC44( Meryl72Work * );
 void s07c_meryl72_unk1_800CBCD8( Meryl72Work * );
+
+void s07c_meryl72_unk2_800D0220( void );
+void s07c_meryl72_unk2_800D025C( void );
+
+#define EXEC_LEVEL GV_ACTOR_PREV
 
 void s07c_meryl72_800C6AF8( Meryl72Work *work )
 {
@@ -102,13 +108,13 @@ void s07c_meryl72_800C6C48( Meryl72Work *work )
         param->max_life -= 4;
     }
 
-    MENU_DrawBar2( 28, param->max_life, param->life, GM_VitalityMax, &s07c_dword_800C32E4 );
+    MENU_DrawBar2( 28, param->max_life, param->life, GM_SnakeMaxHealth, &s07c_dword_800C32E4 );
 
     if ( work->fC36 > 0 )
     {
         work->fC36--;
     }
-    else if ( param->life > ( GM_VitalityMax / 2 ) )
+    else if ( param->life > ( GM_SnakeMaxHealth / 2 ) )
     {
         GM_GameStatus &= ~STATE_SHOW_LIFEBAR;
     }
@@ -146,7 +152,7 @@ void Meryl72Act_800C6D54( Meryl72Work *work )
     s07c_meryl72_800C6C48( work );
     work->fC04++;
 
-    KORE_GuestPosition = work->control.mov;
+    meryl72_800D52F8 = work->control.mov;
 }
 
 SVECTOR s07c_dword_800C32F0 = { 300, 1500, 300, 0 };
@@ -167,7 +173,7 @@ void s07c_meryl72_800C6E48( Meryl72Work *work )
     GM_SetTarget( target, TARGET_FLAG, ENEMY_SIDE, &s07c_dword_800C32F0 );
     GM_SetPowerTarget( target, POWER_DECREASE, -1, life, faint, &s07c_dword_800C32F8 );
     GM_SetCaptureTarget( target, -1, faint, NULL, NULL );
-    GM_SetC4Target( target, &work->body.objs->objs[1].world );
+    GM_TargetBody( target, &work->body.objs->objs[1].world );
 
     GM_SetTarget( &work->target2, TARGET_POWER | TARGET_TOUCH, PLAYER_SIDE, &s07c_dword_800C3300 );
     GM_SetPowerTarget( &work->target2, POWER_CONST | POWER_EXPLODE, 5, 0, 0, &s07c_dword_800C3308 );
@@ -231,7 +237,7 @@ int s07c_meryl72_800C6F8C( Meryl72Work *work, int name, int map )
     GM_ConfigMotionControl( body, &work->m_ctrl, motion, work->m_segs1, work->m_segs2, control, work->rots );
     GM_ConfigObjectLight( body, work->light );
 
-    work->hom = GM_SetHomingTarget( &work->body.objs->objs[6].world, control );
+    work->hom = GM_AllocHomingTarget( &work->body.objs->objs[6].world, control );
 
     GM_InitObject( weapon, WEAPON_DATA, WEAPON_FLAG, 0 );
     GM_ConfigObjectLight( weapon, work->light );
@@ -241,7 +247,7 @@ int s07c_meryl72_800C6F8C( Meryl72Work *work, int name, int map )
     indices.vy = 6;
     indices.vz = 12;
     indices.pad = 15;
-    work->shadow = (GV_ACT *)NewHumanShadow2( control, body, indices, &work->shadow_enable );
+    work->shadow = (GV_ACT *)NewShadow2( control, body, indices, &work->shadow_enable );
 
     ML72_SetPutChar_800CB584( work, 2 );
 
@@ -259,7 +265,7 @@ void s07c_meryl72_800C7194( Meryl72Work *work )
     GCL_ARGS args;
     long     data[4];
 
-    GM_ResetHomingTarget( work->hom );
+    GM_FreeHomingTarget( work->hom );
     GM_FreeControl( &work->control );
     GM_FreeObject( &work->body );
     GM_FreeObject( &work->weapon );
@@ -278,19 +284,19 @@ void s07c_meryl72_800C7194( Meryl72Work *work )
 
 void s07c_meryl72_800C722C( void )
 {
-    printf( " type=0x%x\n", GM_RenderCamera.type );
+    printf( " type=0x%x\n", gUnkCameraStruct2_800B7868.type );
     printf( " rotate x=%d y=%d z=%d\n",
-            GM_RenderCamera.rotate.vx,
-            GM_RenderCamera.rotate.vy,
-            GM_RenderCamera.rotate.vz );
-    printf( " track=%d\n", GM_RenderCamera.track );
+            gUnkCameraStruct2_800B7868.rotate.vx,
+            gUnkCameraStruct2_800B7868.rotate.vy,
+            gUnkCameraStruct2_800B7868.rotate.vz );
+    printf( " track=%d\n", gUnkCameraStruct2_800B7868.track );
 
     memcpy( &meryl72_camera_800D5278, &GM_Camera, sizeof(GM_Camera) );
 
     GM_Camera.rotate.vx = 480;
     GM_Camera.type = 2;
-    GM_Camera.mode = 2;
-    GM_Camera.time = 0;
+    GM_Camera.interp_mode = 2;
+    GM_Camera.interp = 0;
     GM_Camera.flag |= 0x2;
 }
 
@@ -503,7 +509,7 @@ int Meryl72GetResources_800C7738( Meryl72Work *work, int arg1, int arg2 )
 
     work->fB58 = 2000;
     work->fB0B = work->param.roots[0];
-    work->param.life = GM_VitalityMax;
+    work->param.life = GM_SnakeMaxHealth;
 
     opt = GCL_GetOption( 'l' );
     if ( opt )
@@ -645,17 +651,17 @@ int Meryl72GetResources_800C7738( Meryl72Work *work, int arg1, int arg2 )
     work->fC04 = 0;
     work->fAF4 = 0;
 
-    KORE_UseGuest();
-    KORE_InitGuest();
+    s07c_meryl72_unk2_800D025C();
+    s07c_meryl72_unk2_800D0220();
 
     return 0;
 }
 
-void *NewMeryl72( int arg0, int arg1 )
+void *NewMeryl72_800C7BC4( int arg0, int arg1 )
 {
     Meryl72Work *work;
 
-    work = GV_NewActor( GV_ACTOR_PREV, sizeof(Meryl72Work) );
+    work = GV_NewActor( EXEC_LEVEL, sizeof(Meryl72Work) );
     if (work)
     {
         GV_SetNamedActor( &work->actor, Meryl72Act_800C6D54, Meryl72Die_800C73AC, "meryl72.c" );

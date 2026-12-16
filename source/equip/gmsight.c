@@ -1,20 +1,19 @@
 // #include "equip.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
+#include "common.h"
+#include "libgv/libgv.h"
+#include "game/game.h"
 #include "thing/sight.h"
+#include "sound/g_sound.h"
+#include "linkvar.h"
 
-static short word_800BDCC0;
-
-extern int dword_8009F604;
+extern int              dword_8009F604;
+extern short            word_800BDCC0;
 
 /*---------------------------------------------------------------------------*/
 // Gas Mask sight
+
+#define EXEC_LEVEL      GV_ACTOR_AFTER
 
 #define MASK_SIGHT      0x1303  // GV_StrCode("mask")
 #define BREATH_DELAY    45
@@ -61,7 +60,7 @@ void *NewGasmaskSight(CONTROL *control, OBJECT *parent, int num_parent)
 
     word_800BDCC0 = 0;
 
-    work = GV_NewActor(GV_ACTOR_AFTER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work)
     {
         GV_SetNamedActor(&work->actor, &Act, &Die, "gmsight.c");

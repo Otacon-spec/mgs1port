@@ -1,11 +1,13 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
+#include "glass.h"
 
-#include "takabe/thing.h"       // for THING_*
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "game/game.h"
+#include "takabe/thing.h"
+#include "sound/g_sound.h"
+
 #include "takabe/gsplash.h"     // for NewGsplash_800D4000
 
 #define SEGMENT_ATR ( HZD_SEG_NO_DISP_RADAR | HZD_SEG_NO_BULLET | HZD_SEG_NO_HARITSUKI | HZD_SEG_NO_PLAYER )
@@ -31,6 +33,8 @@ typedef struct _Work
     HZD_SEG  bounds[2];
     int      proc;
 } Work;
+
+#define EXEC_LEVEL GV_ACTOR_USER
 
 static inline void GlassInitPack(POLY_FT4 *poly, DG_TEX *tex, int size, int which)
 {
@@ -314,7 +318,7 @@ void *NewGlassSet(int name, int where)
 {
     Work *work;
 
-    work = GV_NewActor(GV_ACTOR_USER, sizeof(Work));
+    work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
     if (work != NULL)
     {
         GV_SetNamedActor(&work->actor, GlassAct_800D302C, GlassDie_800D3270, "glass.c");

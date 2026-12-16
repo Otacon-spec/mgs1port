@@ -1,16 +1,42 @@
 #include "zako.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <sys/types.h>
-#include <libgte.h>
-#include <libgpu.h>
-#include "game.h"
-
 #include "enemy/grnad_e.h"
 #include "game/vibrate.h"
 
 /*---------------------------------------------------------------------------*/
+
+void s11a_800CAF9C( Work *work, int time );
+void s11a_800CB248( Work *work, int time );
+void s11a_800CB2D8( Work *work, int time );
+void s11a_800CB3C0( Work *work, int time );
+void ActReadyGun( Work *work, int time );
+void s11a_800CB534( Work *work, int time );
+void s11a_800CB5E4( Work *work, int time );
+void ActGrenade( Work *work, int time );
+void s11a_800CB88C( Work *work, int time );
+void s11a_800CBA0C( Work *work, int time );
+void s11a_800CBD74( Work *work, int time );
+void s11a_800CC0E8( Work *work, int time );
+void s11a_800CC15C( Work *work, int time );
+void s11a_800CC2AC( Work *work, int time );
+void s11a_800CC424( Work *work, int time );
+void s11a_800CC4EC( Work *work, int time );
+void s11a_800CC5F0( Work *work, int time );
+void s11a_800CC70C( Work *work, int time );
+void s11a_800CCC3C( Work *work, int time );
+void s11a_800CCE1C( Work *work, int time );
+void s11a_800CCF18( Work *work, int time );
+void s11a_800CD198( Work *work, int time );
+void s11a_800CD264( Work *work, int time );
+void s11a_800CD330( Work *work, int time );
+void s11a_800CD3C8( Work *work, int time );
+void s11a_800CD460( Work *work, int time );
+void s11a_800CD514( Work *work, int time );
+void s11a_800CD5DC( Work *work, int time );
+void s11a_800CD680( Work *work, int time );
+void s11a_800CD748( Work *work, int time );
+void s11a_800CD960( Work *work, int time );
+void s11a_800CDAA8( Work *work, int time );
 
 short ActionTable[] = {
     19, 20, 10, 22,  9, 34, 35, 36,
@@ -24,13 +50,11 @@ short ActionTable[] = {
 
 static u_char VibH[] = { 1, 4, 0, 0 };
 static u_char VibL[] = { 255, 4, 0, 0 };
-static SVECTOR DragStep = { -150, 0, 300 };
-
-static void ShowMotion( Work *work, int time );
+static SVECTOR s11a_dword_800C34A0 = { -150, 0, 300 };
 
 /*---------------------------------------------------------------------------*/
 
-static int CheckCapture( Work *work )
+int CheckCapture( Work *work )
 {
     TARGET *target;
 
@@ -39,11 +63,11 @@ static int CheckCapture( Work *work )
     {
         if ( target->a_mode == 36 )
         {
-            SetMode( work, ActThrowDown );
+            SetMode( work, s11a_800CBA0C );
         }
         else
         {
-            SetMode( work, ActGrab );
+            SetMode( work, s11a_800CBD74 );
         }
 
         target->damaged = 0;
@@ -53,7 +77,7 @@ static int CheckCapture( Work *work )
     return 0;
 }
 
-static int CheckDown( Work *work )
+int CheckDown( Work *work )
 {
     int down;
 
@@ -61,12 +85,12 @@ static int CheckDown( Work *work )
     return down != 0;
 }
 
-static int VectorSize( SVECTOR *vec )
+int VectorSize( SVECTOR *vec )
 {
     return ABS( vec->vx ) + ABS( vec->vy ) + ABS( vec->vz );
 }
 
-static int CheckPower( Work *work )
+int CheckPower( Work *work )
 {
     TARGET *target;
 
@@ -80,27 +104,27 @@ static int CheckPower( Work *work )
         if ( target->faint <= 0 )
         {
             work->act.field_14 = 1;
-            SetMode( work, ActDown );
+            SetMode( work, s11a_800CC70C );
         }
         else
         {
-            SetMode( work, ActShrink );
+            SetMode( work, s11a_800CC5F0 );
         }
         break;
     case 4:
         work->act.field_14 = 0;
-        SetMode( work, ActDown );
+        SetMode( work, s11a_800CC70C );
         break;
     case 1:
         target->force = DG_ZeroVector;
         if ( target->vital <= 0 )
         {
             work->act.field_14 = 1;
-            SetMode( work, ActDown );
+            SetMode( work, s11a_800CC70C );
         }
         else
         {
-            SetMode( work, ActShrink );
+            SetMode( work, s11a_800CC5F0 );
         }
         break;
     case 2:
@@ -112,17 +136,17 @@ static int CheckPower( Work *work )
         {
             work->act.field_14 = 2;
         }
-        SetMode( work, ActDown );
+        SetMode( work, s11a_800CC70C );
         break;
     case 5:
         work->act.field_14 = 3;
-        SetMode( work, ActDown );
+        SetMode( work, s11a_800CC70C );
         break;
     case 8:
-        SetMode( work, ActBlast );
+        SetMode( work, s11a_800CC0E8 );
         break;
     case 9:
-        SetMode( work, ActFlash );
+        SetMode( work, s11a_800CC15C );
         break;
     }
 
@@ -131,7 +155,7 @@ static int CheckPower( Work *work )
     return 1;
 }
 
-static int CheckStun( Work *work )
+int CheckStun( Work *work )
 {
     CONTROL *ctrl;
 
@@ -145,14 +169,14 @@ static int CheckStun( Work *work )
 
     if ( GM_GameStatus & STATE_STUN )
     {
-        SetMode( work, ActFlash );
+        SetMode( work, s11a_800CC15C );
         return 1;
     }
 
     return 0;
 }
 
-static int CheckDamage( Work *work )
+int CheckDamage( Work *work )
 {
     int capture, power, stun;
 
@@ -168,7 +192,7 @@ static int CheckDamage( Work *work )
     return 0;
 }
 
-static void ResetParam( Work *work )
+void s11a_800CA8C8( Work *work )
 {
     SVECTOR *mov;
 
@@ -176,27 +200,27 @@ static void ResetParam( Work *work )
     setVector( mov, 30000, 30000, 30000 );
     work->param.item = 1;
     work->think3 = 1;
-    work->visible = 0;
+    work->field_9E4 = 0;
     work->think1 = 0;
     work->think2 = 0;
     work->think4 = 0;
     work->count3 = 0;
     work->next_node = work->n_nodes - 1;
-    work->target_addr = work->start_addr;
+    work->target_addr = work->field_BE8;
     work->target_pos = work->start_pos;
     work->vision.range = 512;
     work->vision.length = ZAKO11A_EYE_LENGTH;
     work->alert_level = 0;
     work->vision.facedir = 0;
     work->pad.sound = 0;
-    work->pad.mode = 1;
+    work->pad.field_4 = 1;
     work->field_C44 = 0;
     work->target_map = work->start_map;
     work->next_pos = work->start_pos;
-    work->last_addr = work->next_addr = work->start_addr;
+    work->last_addr = work->next_addr = work->field_BE8;
 }
 
-static int CheckDir( int from, int to )
+int s11a_800CA99C( int from, int to )
 {
     int diff;
 
@@ -208,7 +232,7 @@ static int CheckDir( int from, int to )
     return 2;
 }
 
-static void ReviseReadyGun( Work *work )
+void ReviseReadyGun( Work *work )
 {
     int h1, h2, ang, rotx;
 
@@ -229,7 +253,7 @@ static void ReviseReadyGun( Work *work )
     }
 }
 
-static int AttackForce( Work *work )
+int AttackForce( Work *work )
 {
     SVECTOR svec;
     SVECTOR rp_shift = { -200, 100, 600 };
@@ -248,7 +272,7 @@ static int AttackForce( Work *work )
     return GM_PowerTarget( target );
 }
 
-static void ThrowForce( Work *work )
+void s11a_800CAB88( Work *work )
 {
     TARGET *target;
 
@@ -258,7 +282,7 @@ static void ThrowForce( Work *work )
     GM_PowerTarget( target );
 }
 
-static int CheckPad( Work *work )
+int s11a_800CABF0( Work *work )
 {
     int press;
 
@@ -266,55 +290,55 @@ static int CheckPad( Work *work )
 
     if ( press & 0x1 )
     {
-        SetMode2( work, ActOverScoutR );
+        SetMode2( work, s11a_800CD198 );
         return 0;
     }
 
     if ( press & 0x2 )
     {
-        SetMode2( work, ActOverScoutL );
+        SetMode2( work, s11a_800CD264 );
         return 0;
     }
 
     if ( press & 0x4 )
     {
-        SetMode2( work, ActOverScoutD );
+        SetMode2( work, s11a_800CD330 );
         return 0;
     }
 
     if ( press & 0x2000 )
     {
-        SetMode2( work, ActOverScoutU );
+        SetMode2( work, s11a_800CD3C8 );
         return 0;
     }
 
     if ( press & 0x40 )
     {
-        SetMode2( work, ActOverKushami );
+        SetMode2( work, s11a_800CD460 );
         return 0;
     }
 
     if ( press & 0x80 )
     {
-        SetMode2( work, ActOverAkubi );
+        SetMode2( work, s11a_800CD514 );
         return 0;
     }
 
     if ( press & 0x400 )
     {
-        SetMode2( work, ActOverKatakori );
+        SetMode2( work, s11a_800CD5DC );
         return 0;
     }
 
     if ( press & 0x800 )
     {
-        SetMode2( work, ActOverSenobi );
+        SetMode2( work, s11a_800CD680 );
         return 0;
     }
 
     if ( press & 0x200 )
     {
-        SetMode2( work, ActOverInemuri );
+        SetMode2( work, s11a_800CD748 );
         return 0;
     }
 
@@ -332,19 +356,19 @@ static int CheckPad( Work *work )
 
     if ( press & 0x100 )
     {
-        SetMode( work, ActThrown );
+        SetMode( work, s11a_800CB248 );
         return 1;
     }
 
     if ( press & 0x20 )
     {
-        SetMode( work, ActDiscovery );
+        SetMode( work, s11a_800CB2D8 );
         return 1;
     }
 
     if ( press & 0x400000 )
     {
-        SetMode( work, ActDanbowlKeri );
+        SetMode( work, s11a_800CB3C0 );
         return 1;
     }
 
@@ -358,9 +382,7 @@ static int CheckPad( Work *work )
     return 0;
 }
 
-/*---------------------------------------------------------------------------*/
-
-void ActStandStill( Work *work, int time )
+void s11a_800CADF4( Work *work, int time )
 {
     work->target->class |= TARGET_FLAG;
     work->act_status |= 0x1;
@@ -369,7 +391,7 @@ void ActStandStill( Work *work, int time )
 
     if ( time == 0 ) SetAction( work, 0, 4 );
 
-    if ( CheckDamage( work ) || CheckPad( work ) )
+    if ( CheckDamage( work ) || s11a_800CABF0( work ) )
     {
         UnsetMode( work );
         return;
@@ -379,7 +401,7 @@ void ActStandStill( Work *work, int time )
     {
         if ( GV_DiffDirAbs( work->control.rot.vy, work->pad.dir ) < 256 )
         {
-            if ( work->pad.mode & 1 )
+            if ( work->pad.field_4 & 1 )
             {
                 SetAction( work, 2, 4 );
             }
@@ -388,7 +410,7 @@ void ActStandStill( Work *work, int time )
                 SetAction( work, 1, 4 );
             }
 
-            SetMode( work, ActMove );
+            SetMode( work, s11a_800CAF9C );
         }
         else
         {
@@ -399,7 +421,7 @@ void ActStandStill( Work *work, int time )
     work->vision.facedir = work->control.rot.vy;
 }
 
-void ActMove( Work *work, int time )
+void s11a_800CAF9C( Work *work, int time )
 {
     CONTROL *ctrl;
     SVECTOR *vecs;
@@ -415,7 +437,7 @@ void ActMove( Work *work, int time )
         return;
     }
 
-    if ( CheckPad( work ) )
+    if ( s11a_800CABF0( work ) )
     {
         UnsetMode( work );
         return;
@@ -427,14 +449,14 @@ void ActMove( Work *work, int time )
     motion = work->act.motion1;
     touch = -1;
 
-    if ( ( work->pad.mode & 1 ) && motion != 2 )
+    if ( ( work->pad.field_4 & 1 ) && motion != 2 )
     {
         SetAction( work, 2, 4 );
     }
 
     if ( dir < 0 )
     {
-        SetMode( work, ActStandStill );
+        SetMode( work, s11a_800CADF4 );
         UnsetMode( work );
         return;
     }
@@ -456,12 +478,12 @@ void ActMove( Work *work, int time )
 
     if ( dir < 0 )
     {
-        SetMode( work, ActStandStill );
+        SetMode( work, s11a_800CADF4 );
         UnsetMode( work );
         return;
     }
 
-    switch ( CheckDir( dir, touch ) )
+    switch ( s11a_800CA99C( dir, touch ) )
     {
     case 1:
         dir = ( touch - 1024 ) & 4095;
@@ -496,7 +518,7 @@ void ActMove( Work *work, int time )
     work->vision.facedir = work->control.rot.vy;
 }
 
-void ActThrown( Work *work, int time )
+void s11a_800CB248( Work *work, int time )
 {
     if ( time == 0 )
     {
@@ -506,12 +528,12 @@ void ActThrown( Work *work, int time )
 
     if ( !CheckDamage( work ) && work->body.is_end )
     {
-        work->pad.tmp = 0;
-        SetMode( work, ActFaint );
+        work->pad.field_8 = 0;
+        SetMode( work, s11a_800CC2AC );
     }
 }
 
-void ActDiscovery( Work *work, int time )
+void s11a_800CB2D8( Work *work, int time )
 {
     CONTROL *ctrl;
 
@@ -526,7 +548,7 @@ void ActDiscovery( Work *work, int time )
     {
         if ( work->body.is_end || !( work->pad.press & 0x20 ) )
         {
-            SetMode( work, ActStandStill );
+            SetMode( work, s11a_800CADF4 );
         }
         else
         {
@@ -538,7 +560,7 @@ void ActDiscovery( Work *work, int time )
     }
 }
 
-void ActDanbowlKeri( Work *work, int time )
+void s11a_800CB3C0( Work *work, int time )
 {
     /* do nothing */
 }
@@ -571,19 +593,19 @@ void ActReadyGun( Work *work, int time )
 
     if ( !( press & 0x30000 ) )
     {
-        SetMode( work, ActStandStill );
+        SetMode( work, s11a_800CADF4 );
         return;
     }
 
     if ( press & 0x40000 )
     {
-        SetModeNoAdjust( work, ActShoot );
+        SetModeNoAdjust( work, s11a_800CB534 );
         return;
     }
 
     if ( press & 0x80000 )
     {
-        SetModeNoAdjust( work, ActShoot3burst );
+        SetModeNoAdjust( work, s11a_800CB5E4 );
         return;
     }
 
@@ -595,7 +617,7 @@ void ActReadyGun( Work *work, int time )
 
     if ( press & 0x200000 )
     {
-        SetModeNoAdjust( work, ActPunch );
+        SetModeNoAdjust( work, s11a_800CB88C );
         return;
     }
 
@@ -603,7 +625,7 @@ void ActReadyGun( Work *work, int time )
     work->vision.facedir = work->control.rot.vy;
 }
 
-void ActShoot( Work *work, int time )
+void s11a_800CB534( Work *work, int time )
 {
     work->target->class |= TARGET_FLAG;
     work->vision.length = ZAKO11A_EYE_LENGTH;
@@ -619,7 +641,7 @@ void ActShoot( Work *work, int time )
     if ( !CheckDamage( work ) ) SetModeNoAdjust( work, ActReadyGun );
 }
 
-void ActShoot3burst( Work *work, int time )
+void s11a_800CB5E4( Work *work, int time )
 {
     SVECTOR *rot;
 
@@ -675,7 +697,7 @@ void ActGrenade( Work *work, int time )
     }
 }
 
-void ActPunch( Work *work, int time )
+void s11a_800CB88C( Work *work, int time )
 {
     work->target->class |= TARGET_FLAG;
     work->vision.length = ZAKO11A_EYE_LENGTH;
@@ -685,7 +707,7 @@ void ActPunch( Work *work, int time )
         SetAction( work, 8, 0 );
     }
 
-    if ( time == 3 && AttackForce( work ) )
+    if ( time == 3 && AttackForce( work ) != 0 )
     {
         GM_SeSet( &work->control.mov, SE_HIT );
     }
@@ -698,7 +720,7 @@ void ActPunch( Work *work, int time )
     }
 }
 
-void ActWakeup( Work *work, int time )
+void s11a_800CB964( Work *work, int time )
 {
     work->vision.length = 0;
 
@@ -712,13 +734,13 @@ void ActWakeup( Work *work, int time )
         work->target->class |= TARGET_FLAG;
         if ( work->body.is_end )
         {
-            work->actend = 1;
-            SetMode( work, ActStandStill );
+            work->field_8FC = 1;
+            SetMode( work, s11a_800CADF4 );
         }
     }
 }
 
-void ActThrowDown( Work *work, int time )
+void s11a_800CBA0C( Work *work, int time )
 {
     TARGET *target;
     CONTROL *control;
@@ -737,7 +759,7 @@ void ActThrowDown( Work *work, int time )
 
     if ( time > 7 && time < 20 )
     {
-        ThrowForce( work );
+        s11a_800CAB88( work );
     }
 
     if ( work->act.motion1 == 31 )
@@ -766,7 +788,7 @@ void ActThrowDown( Work *work, int time )
             }
             else
             {
-                SetMode( work, ActFaint );
+                SetMode( work, s11a_800CC2AC );
             }
         }
     }
@@ -778,12 +800,12 @@ void ActThrowDown( Work *work, int time )
 
         if ( work->target->vital <= 0 )
         {
-            SetMode( work, ActDeath );
+            SetMode( work, s11a_800CCE1C );
         }
         else
         {
             GM_SeSet( &control->mov, SE_V_ENE_THROWN );
-            SetMode( work, ActFaint );
+            SetMode( work, s11a_800CC2AC );
         }
     }
 
@@ -798,21 +820,17 @@ void ActThrowDown( Work *work, int time )
     }
 }
 
-/*---------------------------------------------------------------------------*/
-
-static void SetDrag( Work *work )
+void s11a_800CBCF4( Work *work )
 {
     SVECTOR pos;
 
     work->control.turn = GM_PlayerControl->rot;
     DG_SetPos2( &GM_PlayerPosition, &GM_PlayerControl->rot );
-    DG_PutVector( &DragStep, &pos, 1 );
+    DG_PutVector( &s11a_dword_800C34A0, &pos, 1 );
     GV_SubVec3( &pos, &work->control.mov, &work->control.step );
 }
 
-/*---------------------------------------------------------------------------*/
-
-void ActGrab( Work *work, int time )
+void s11a_800CBD74( Work *work, int time )
 {
     TARGET *target;
     int motion;
@@ -853,7 +871,7 @@ void ActGrab( Work *work, int time )
 
             work->act.field_14 = 5;
             target->side = ENEMY_SIDE;
-            SetMode( work, ActDown );
+            SetMode( work, s11a_800CC70C );
             target->captured = 0;
         }
     }
@@ -881,7 +899,7 @@ void ActGrab( Work *work, int time )
         }
 
         work->control.turn = GM_PlayerControl->rot;
-        SetDrag( work );
+        s11a_800CBCF4( work );
         work->field_B5C++;
         break;
     case 38:
@@ -892,18 +910,18 @@ void ActGrab( Work *work, int time )
         }
 
         work->control.turn = GM_PlayerControl->rot;
-        SetDrag( work );
+        s11a_800CBCF4( work );
         break;
     case 39:
         work->act.field_14 = 4;
         target->side = ENEMY_SIDE;
         target->vital = 0;
-        SetMode( work, ActDown );
+        SetMode( work, s11a_800CC70C );
         return;
     default:
         work->act.field_14 = 5;
         target->side = ENEMY_SIDE;
-        SetMode( work, ActDown );
+        SetMode( work, s11a_800CC70C );
         return;
     }
 
@@ -916,7 +934,7 @@ void ActGrab( Work *work, int time )
     work->vision.facedir = work->control.rot.vy;
 }
 
-void ActBlast( Work *work, int time )
+void s11a_800CC0E8( Work *work, int time )
 {
     if ( time == 0 )
     {
@@ -925,11 +943,11 @@ void ActBlast( Work *work, int time )
 
     if ( work->body.is_end )
     {
-        SetMode( work, ActDeath );
+        SetMode( work, s11a_800CCE1C );
     }
 }
 
-void ActFlash( Work *work, int time )
+void s11a_800CC15C( Work *work, int time )
 {
     CONTROL *control;
     int start;
@@ -972,12 +990,12 @@ void ActFlash( Work *work, int time )
 
         if ( time >= ( start + 50 ) && work->body.is_end )
         {
-            SetMode( work, ActFaint );
+            SetMode( work, s11a_800CC2AC );
         }
     }
 }
 
-void ActFaint( Work *work, int time )
+void s11a_800CC2AC( Work *work, int time )
 {
     int x;
 
@@ -1008,7 +1026,7 @@ void ActFaint( Work *work, int time )
 
     if ( CheckDown( work ) )
     {
-        SetMode( work, ActItem );
+        SetMode( work, s11a_800CC424 );
     }
     else if ( work->field_B5A < time )
     {
@@ -1017,11 +1035,11 @@ void ActFaint( Work *work, int time )
             work->target->faint = work->param.faint;
         }
 
-        SetMode( work, ActOgetup );
+        SetMode( work, s11a_800CC4EC );
     }
 }
 
-void ActItem( Work *work, int time )
+void s11a_800CC424( Work *work, int time )
 {
     if ( time == 0 )
     {
@@ -1044,11 +1062,11 @@ void ActItem( Work *work, int time )
 
     if ( work->body.is_end )
     {
-        SetMode( work, ActDeath );
+        SetMode( work, s11a_800CCE1C );
     }
 }
 
-void ActOgetup( Work *work, int time )
+void s11a_800CC4EC( Work *work, int time )
 {
     work->act.field_1E = 0;
     work->act_status |= 0x8;
@@ -1081,11 +1099,11 @@ void ActOgetup( Work *work, int time )
 
     if ( work->body.is_end )
     {
-        SetMode( work, ActStandStill );
+        SetMode( work, s11a_800CADF4 );
     }
 }
 
-void ActShrink( Work *work, int time )
+void s11a_800CC5F0( Work *work, int time )
 {
     TARGET *target;
 
@@ -1105,7 +1123,7 @@ void ActShrink( Work *work, int time )
             if ( target->a_mode == 3 )
             {
                 GM_SeSet( &work->control.mov, SE_PUNCH_HIT );
-                ZAKO11A_PutDust( work );
+                ZAKO11A_PutFog( work );
             }
             else
             {
@@ -1115,7 +1133,7 @@ void ActShrink( Work *work, int time )
 
         if ( work->body.is_end )
         {
-            SetMode( work, ActStandStill );
+            SetMode( work, s11a_800CADF4 );
         }
 
         work->target->class |= TARGET_FLAG;
@@ -1124,7 +1142,7 @@ void ActShrink( Work *work, int time )
     }
 }
 
-void ActDown( Work *work, int time )
+void s11a_800CC70C( Work *work, int time )
 {
     ACT *act;
     CONTROL *control;
@@ -1209,7 +1227,7 @@ void ActDown( Work *work, int time )
 
         if ( time > 6 && time < 30 )
         {
-            ThrowForce( work );
+            s11a_800CAB88( work );
         }
 
         if ( time < 20 )
@@ -1226,7 +1244,7 @@ void ActDown( Work *work, int time )
     case 3:
         if ( time > 6 && time < 30 )
         {
-            ThrowForce( work );
+            s11a_800CAB88( work );
         }
 
         if ( time < 15 )
@@ -1237,7 +1255,7 @@ void ActDown( Work *work, int time )
     case 2:
         if ( time > 6 && time < 30 )
         {
-            ThrowForce( work );
+            s11a_800CAB88( work );
         }
 
         if ( time < 20 )
@@ -1267,7 +1285,7 @@ void ActDown( Work *work, int time )
         else if ( ( control->mov.vy - control->levels[ 0 ] ) > 3000 )
         {
             work->target->vital = 0;
-            SetMode( work, ActDroppe );
+            SetMode( work, s11a_800CCC3C );
             return;
         }
     }
@@ -1279,16 +1297,16 @@ void ActDown( Work *work, int time )
 
         if ( work->target->vital <= 0 )
         {
-            SetMode( work, ActDeath );
+            SetMode( work, s11a_800CCE1C );
         }
         else
         {
-            SetMode( work, ActFaint );
+            SetMode( work, s11a_800CC2AC );
         }
     }
 }
 
-void ActDroppe( Work *work, int time )
+void s11a_800CCC3C( Work *work, int time )
 {
     CONTROL *control;
 
@@ -1328,11 +1346,11 @@ void ActDroppe( Work *work, int time )
         work->target->force = DG_ZeroVector;
         GM_SeSet( &control->mov, SE_HIT_FLOOR );
         ZAKO11A_PutBlood( work, 6, 1 );
-        SetMode( work, ActDeath );
+        SetMode( work, s11a_800CCE1C );
     }
 }
 
-void ActDeath( Work *work, int time )
+void s11a_800CCE1C( Work *work, int time )
 {
     work->act_status |= 0x40;
 
@@ -1363,25 +1381,23 @@ void ActDeath( Work *work, int time )
 
     if ( time & 2 )
     {
-        work->visible = 0;
+        work->field_9E4 = 0;
     }
     else
     {
-        work->visible = 1;
+        work->field_9E4 = 1;
     }
 
-    if ( time > 8 ) SetMode( work, ShowMotion );
+    if ( time > 8 ) SetMode( work, s11a_800CCF18 );
 }
 
-/*---------------------------------------------------------------------------*/
-
-static void ShowMotion( Work *work, int time )
+void s11a_800CCF18( Work *work, int time )
 {
     work->act_status |= 0x40;
 
     if ( time == 0 )
     {
-        work->visible = 0;
+        work->field_9E4 = 0;
         work->control.mov = ZAKO11A_NO_POINT;
         ZAKO11ACommand.watchers[ work->param.index ].field_4 = 1;
         if ( work->field_C44 == 0 ) GM_EnemyKillCount++;
@@ -1389,14 +1405,14 @@ static void ShowMotion( Work *work, int time )
 
     if ( ZAKO11ACommand.watchers[ work->param.index ].field_4 == 2 )
     {
-        ResetParam( work );
-        SetMode( work, ActStandStill );
+        s11a_800CA8C8( work );
+        SetMode( work, s11a_800CADF4 );
     }
 }
 
 /*---------------------------------------------------------------------------*/
 
-void ZAKO11A_Action( Work *work )
+void ZAKO11A_ActionUpdate( Work *work )
 {
     ACT *act;
     CONTROL *control;
@@ -1409,7 +1425,7 @@ void ZAKO11A_Action( Work *work )
     work->trigger = 0;
     work->vision.length = 0;
     work->target->class = TARGET_AVAIL;
-    work->actend = 0;
+    work->field_8FC = 0;
     work->act_status = 0;
     work->field_C3C = 0;
 
@@ -1422,8 +1438,8 @@ void ZAKO11A_Action( Work *work )
 
     if ( action == NULL )
     {
-        action = ActStandStill;
-        work->action = ActStandStill;
+        action = s11a_800CADF4;
+        work->action = s11a_800CADF4;
     }
 
     action( work, time );

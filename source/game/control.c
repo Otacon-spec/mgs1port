@@ -1,11 +1,16 @@
-#define __GAME_CONTROL_C__
+#include "control.h"
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
-#include "game.h"
+
+#include "common.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libgcl/libgcl.h"
+#include "libhzd/libhzd.h"
+#include "game/map.h"
 #include "strcode.h"
 
 #define MAX_WHERES 96
@@ -13,10 +18,8 @@
 int SECTION(".sbss") GM_CurrentMap;
 int SECTION(".sbss") GM_N_WhereList;
 
-static CONTROL SECTION(".bss") DummyPlayer;
-char           SECTION(".bss") gap_800B56CC[ 4 ]; // TODO
-
-CONTROL *SECTION(".bss") GM_WhereList[ 96 ];
+extern CONTROL *GM_WhereList[96];
+extern CONTROL  DummyPlayer;
 
 static int QueueWhere(CONTROL *where)
 {
@@ -198,7 +201,7 @@ static inline void CheckCollide(CONTROL *ctrl, HZD_HDL *hzd)
         {
             ctrl->n_touches = 0x1;
             ctrl->segs[0] = HZD_GetOnlineHazard();
-            ctrl->atrs[0] = HZD_GetOnlineHazardAtr();
+            ctrl->is_edge[0] = HZD_GetOnlineHazardAtr();
 
             HZD_GetOnlineVector(ctrl->vecs);
 
@@ -246,7 +249,7 @@ retry:
     ctrl->n_touches = i;
 
     HZD_GetNearHazard(ctrl->segs);
-    HZD_GetNearHazardAtr(ctrl->atrs);
+    HZD_GetIsEdge(ctrl->is_edge);
     HZD_GetNearVector(ctrl->vecs);
 
     if (!HZD_HazardReaction(ctrl->vecs, i, ctrl->r_sphere, &vec) && !bVar7)
@@ -279,7 +282,7 @@ static inline void CheckHeight(CONTROL *ctrl, HZD_HDL *hzd)
     ctrl->grounded = 0;
     uVar14 = HZD_LevelHazardCheck(hzd, &ctrl->mov, HZD_CHK_FLOOR);
     HZD_GetLevelHeight(levels);
-    ctrl->vecs[0].pad = HZD_GetLevelAtr();
+    ctrl->vecs[0].pad = HZD_GetFloorLevel();
     uVar15 = uVar14 & 1;
 
     if (((uVar14 & 2) != 0) && ((levels[1] - ctrl->levels[0]) + 199U < 399))
@@ -405,8 +408,8 @@ void GM_ActControl(CONTROL *ctrl)
 
     if (!(ctrl->skip_flag & CTRL_SKIP_TRAP))
     {
-        ctrl->evt.coord = ctrl->mov;
-        ctrl->evt.coord.pad = ctrl->rot.vy;
+        ctrl->evt.mov = ctrl->mov;
+        ctrl->evt.mov.pad = ctrl->rot.vy;
         HZD_EnterTrap(hzd, &ctrl->evt);
     }
 
@@ -503,7 +506,8 @@ int GM_CheckControlTouches(CONTROL *ctrl, int range)
     return 0;
 }
 
-void GM_ConfigControlRadarparam(CONTROL *ctrl, u_short dir, u_short dis, u_short range, u_short r)
+// TODO: range should be u_short
+void GM_ConfigControlRadarparam(CONTROL *ctrl, u_short dir, u_short dis, int range, u_short r)
 {
     RADAR_SIGHT_PARAM *r_param;
 

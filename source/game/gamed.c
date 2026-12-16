@@ -10,36 +10,18 @@
 #include <libpad.h>
 #include <libspu.h>
 
-#include "mts.h"
-#include "mgstype.h"
-#include "libgv.h"
-#include "libdg.h"
-#include "libfs.h"
-#include "libgcl.h"
+#include "common.h"
+#include "mts/mts.h"
+#include "libgv/libgv.h"
+#include "libdg/libdg.h"
+#include "libfs/libfs.h"
+#include "libgcl/libgcl.h"
 #include "memcard/memcard.h"
 
-#include "game/over.h"          // for NewGameOver
+#include "linkvar.h"
+#include "game/loader.h"
+#include "game/over.h"
 #include "menu/menuman.h"
-
-/* in sound.lib */
-extern int str_mute_fg;
-extern unsigned int str_status;
-extern int spu_irq_counter;
-extern int irq_addr;
-extern int str_off_idx;
-
-extern char *MGS_DiskName[3]; /* in main.c */
-
-/* in libfs.lib */
-extern int FS_DiskNum;
-extern int FS_ResidentCacheDirty;
-extern int gOverlayBinSize_800B5290;
-
-/* in libgv/resident.c */
-extern unsigned char *GV_ResidentMemoryBottom;
-
-/* in game/chara.c */
-extern void *StageCharacterEntries;
 
 /*---------------------------------------------------------------------------*/
 
@@ -56,21 +38,21 @@ int GM_GameOverTimer = 0;
 
 SVECTOR *GM_lpsvectWind = NULL;
 
-int (*GM_lpfnPlayerActControl)(GV_ACT *) = NULL;
-int (*GM_lpfnPlayerActObject2)(GV_ACT *) = NULL;
+TPlayerActFunction GM_lpfnPlayerActControl = NULL;
+TPlayerActFunction GM_lpfnPlayerActObject2 = NULL;
 
 short GM_uBombHoming = 0;
 short GM_uTenageMotion = -1;
 
-int (*GM_lpfnBombHoming)(CONTROL *, int, int *) = NULL;
-int (*GM_lpfnBombBound)(int, CONTROL *, int *) = NULL;
-int (*GM_lpfnBombExplosion)(TARGET *, int) = NULL;
+TBombFunction  GM_lpfnBombHoming = NULL;
+TBombFunction2 GM_lpfnBombBound = NULL;
+TBombFunction3 GM_lpfnBombExplosion = NULL;
 
 int GM_PadResetDisable = FALSE;
 
 int          SECTION(".sbss") dword_800AB9CC;
 int          SECTION(".sbss") reset_timer;
-int          SECTION(".sbss") GM_PlayerFrame;
+int          SECTION(".sbss") dword_800AB9D4;
 short        SECTION(".sbss") GM_WeaponChanged;
 short        SECTION(".sbss") word_800AB9DA;
 int          SECTION(".sbss") GM_ClaymoreMap;
@@ -101,34 +83,49 @@ int          SECTION(".sbss") GM_PlayerAction;
 STATIC int   SECTION(".sbss") dword_800ABA44;
 SVECTOR      SECTION(".sbss") GM_PhotoViewPos;
 
-int SECTION(".sbss") GM_PlayerStatus;
-int SECTION(".sbss") GM_PadVibration2;
+/**
+ * Some known settings via GM_SetPlayerStatusFlag():
+ * |= 0x20008000 if Snake dies from sna_check_dead_8004E384() and sna_anim_dying_80055524().
+ * |= 0x20 if Snake crouches from sna_anim_crouch_800527DC().
+ * |= 0x40 if Snake goes prone from  sna_anim_prone_begin_80053BE8() and sna_anim_prone_idle_800528BC().
+ * |= 0x10 if Snake runs from sna_anim_run_begin_80053B88(), sna_anim_run_8005292C(),
+ * sna_anim_rungun_begin_80056BDC() and sna_anim_rungun_80056C3C().
+ * |= 0x10 if Snake moves while prone from sna_anim_prone_move_800529C0().
+ * |= 0x10 if Snake moves while in a box from sna_anim_box_run_8005544C().
+ * |= 0x10000 if Snake pushes up against a wall from sna_anim_wall_idle_and_c4_80052A5C().
+ * |= 0x10010 if Snake moves while up against a wall from sna_anim_wall_move_80052BA8().
+ * |= 0x10020 if Snake crouches while up against a wall from sna_anim_wall_crouch_80052CCC().
+ * |= 0x10 from sna_anim_choke_drag_80059054().
+ */
+PlayerStatusFlag SECTION(".sbss") GM_PlayerStatus;
+int              SECTION(".sbss") GM_PadVibration2;
 
-enum GAMED_STATE {
-    WAIT_LOAD,
-    WORKING
-};
+extern unsigned short   GM_SystemCallbackProc[6];
+extern int          str_mute_fg;
+extern unsigned int str_status;
+extern int          dword_800BF1A8;
+extern int          dword_800BF270;
+extern int          str_off_idx;
+extern char         exe_name[32];
+extern char        *MGS_DiskName[3]; /* in main.c */
+extern int          FS_DiskNum;
+extern int          FS_ResidentCacheDirty;
 
-typedef struct {
-    GV_ACT actor;
-    enum GAMED_STATE status;
-    int killing_count;
-} Work;
+extern DG_TEX gMenuTextureRec_800B58B0;
 
-static char     SECTION(".bss") exe_name[ 32 ];
-static Work     SECTION(".bss") GameWork;
-char            SECTION(".bss") gap_800B58A8[ 8 ]; // TODO
-static DG_TEX   SECTION(".bss") read_error_tex;
-char            SECTION(".bss") gap_800B58BC[ 4 ]; // TODO
-static u_short  SECTION(".bss") GM_SystemCallbackProc[ 6 ];
-char            SECTION(".bss") gap_800B58CC[ 20 ]; // TODO
+extern gameWork GameWork;
+
+extern unsigned char *GV_ResidentMemoryBottom;
+
+extern void *StageCharacterEntries;
+extern int gOverlayBinSize_800B5290;
 
 /*---------------------------------------------------------------------------*/
 
 static void GM_ClearWeaponAndItem(void)
 {
-    GM_Weapon = WP_None;
-    GM_Item = IT_None;
+    GM_CurrentWeaponId = WP_None;
+    GM_CurrentItemId = IT_None;
 }
 
 static void GM_InitGameSystem(void)
@@ -153,9 +150,9 @@ static void GM_InitGameSystem(void)
     GM_O2 = 1024;
     GM_StageName = NULL;
     GM_EnvironTemp = 0;
-    GM_PlayerPosition.vx = GM_PlayerPosX;
-    GM_PlayerPosition.vy = GM_PlayerPosY;
-    GM_PlayerPosition.vz = GM_PlayerPosZ;
+    GM_PlayerPosition.vx = GM_SnakePosX;
+    GM_PlayerPosition.vy = GM_SnakePosY;
+    GM_PlayerPosition.vz = GM_SnakePosZ;
 
     for (i = 5; i >= 0; i--)
     {
@@ -189,13 +186,13 @@ static void GM_ResetSystem(void)
 {
     menuman_Reset();
     GV_ResetSystem();
-    DG_ResetSystem();
+    DG_ResetPipeline();
     GCL_ResetSystem();
 }
 
 static void GM_ResetMemory(void)
 {
-    DG_ResetTexture();
+    DG_ResetTextureCache();
     GV_ResetMemory();
     GM_ResetChara();
 }
@@ -204,17 +201,17 @@ static void GM_ResetMemory(void)
 static void GM_CreateLoader(void)
 {
     char *stage = "init";
-    if (GM_SaveArea != 0)
+    if (GM_CurrentStageFlag != 0)
     {
-        stage = GM_GetArea(GM_SaveArea);
+        stage = GM_GetArea(GM_CurrentStageFlag);
     }
-    GM_StartLoader(stage);
+    NewLoader(stage);
 }
 
 static void GM_HidePauseScreen(void)
 {
     GV_PauseLevel &= ~GV_PAUSE_PAUSE;
-    GM_SetSound(SNG_PAUSEOFF, SD_ASYNC);
+    GM_SetSound(0x01ffff02, SD_ASYNC);
     MENU_JimakuClear();
     GM_GameStatus &= ~GAME_FLAG_BIT_08;
 }
@@ -225,7 +222,7 @@ static void GM_ShowPauseScreen(void)
 
     areaName = "";
     GV_PauseLevel |= GV_PAUSE_PAUSE;
-    GM_SetSound(SNG_PAUSEON, SD_ASYNC);
+    GM_SetSound(0x01ffff01, SD_ASYNC);
     if (GM_StageName)
     {
         areaName = GM_StageName;
@@ -255,12 +252,12 @@ static void GM_TogglePauseScreen(void)
     }
 }
 
-static void GM_ActInit(Work *work)
+static void GM_ActInit(gameWork *work)
 {
-    GM_ResetCamera();
+    GM_Reset_helper3_80030760();
     GM_InitWhereSystem();
     GM_InitTargetSystem();
-    GM_InitHomingSystem();
+    GM_ResetHomingTargets();
     GM_ResetScript();
     GM_InitGameSystem();
     GM_AlertModeInit();
@@ -275,8 +272,8 @@ void GM_InitReadError(void)
     DG_TEX *tex;
 
     tex = DG_GetTexture(PCC_READ);
-    read_error_tex = *tex;
-    read_error_tex.id = 0;
+    gMenuTextureRec_800B58B0 = *tex;
+    gMenuTextureRec_800B58B0.id = 0;
 }
 
 void DrawReadError(void)
@@ -286,12 +283,12 @@ void DrawReadError(void)
     SPRT     sprt;
     TILE     tile;
 
-    u_off = 16 * read_error_tex.id;
-    read_error_tex.id = (read_error_tex.id + 1) % 6;
+    u_off = 16 * gMenuTextureRec_800B58B0.id;
+    gMenuTextureRec_800B58B0.id = (gMenuTextureRec_800B58B0.id + 1) % 6;
 
     DG_DisableClipping();
 
-    setDrawTPage(&tpage, 1, 1, read_error_tex.tpage);
+    setDrawTPage(&tpage, 1, 1, gMenuTextureRec_800B58B0.tpage);
     DrawPrim(&tpage);
 
     LSTORE(0, &tile.r0);
@@ -308,15 +305,15 @@ void DrawReadError(void)
     sprt.h = 16;
     sprt.x0 = 288;
     sprt.y0 = 16;
-    sprt.u0 = read_error_tex.off_x + u_off;
-    sprt.v0 = read_error_tex.off_y;
-    sprt.clut = read_error_tex.clut;
+    sprt.u0 = gMenuTextureRec_800B58B0.off_x + u_off;
+    sprt.v0 = gMenuTextureRec_800B58B0.off_y;
+    sprt.clut = gMenuTextureRec_800B58B0.clut;
     DrawPrim(&sprt);
 }
 
 /*---------------------------------------------------------------------------*/
 
-static void Act(Work *work)
+static void Act(gameWork *work)
 {
     int load_request;
     int status;
@@ -325,14 +322,14 @@ static void Act(Work *work)
 
     if (mts_get_pad_vibration_type(1) == 1)
     {
-        GM_Configuration &= ~GM_CONFIG_VIBRATION_OFF;
+        GM_OptionFlag &= ~OPTION_VIBRATION_OFF;
     }
     else
     {
-        GM_Configuration |= GM_CONFIG_VIBRATION_OFF;
+        GM_OptionFlag |= OPTION_VIBRATION_OFF;
     }
 
-    if ((GM_Configuration & (GM_CONFIG_UNKNOWN_2000 | GM_CONFIG_VIBRATION_OFF)) == 0)
+    if ((GM_OptionFlag & (OPTION_UNKNOWN_2000 | OPTION_VIBRATION_OFF)) == 0)
     {
         int vibration2;
         if (GM_PadVibration != 0)
@@ -376,8 +373,8 @@ static void Act(Work *work)
         int minutes;
         gTotalFrameTime += GV_PassageTime;
         minutes = gTotalFrameTime / 60;
-        GM_PlayTimeHours = minutes / 3600;
-        GM_PlayTimeSeconds = minutes % 3600;
+        GM_TotalHours = minutes / 3600;
+        GM_TotalSeconds = minutes % 3600;
     }
 
     status = work->status;
@@ -405,11 +402,11 @@ static void Act(Work *work)
         if (FS_ResidentCacheDirty)
         {
             GV_SaveResidentFileCache();
-            DG_SaveResidentTexture();
+            DG_SaveResidentTextureCache();
         }
 
         GM_ResetMap();
-        GM_StartCamera();
+        NewCameraSystem();
         DG_StorePalette();
         GM_AlertReset();
 
@@ -550,7 +547,7 @@ static void Act(Work *work)
 #undef RESET_COMBO
 #undef RESET_DELAY
 
-        if ((GM_GameStatus & STATE_DEMO) && ((GM_CurrentPadData[2].press & (PAD_START | PAD_CROSS)) != 0))
+        if ((GM_GameStatus < 0) && ((GM_CurrentPadData[2].press & (PAD_START | PAD_CROSS)) != 0))
         {
             GM_StreamPlayStop();
         }
@@ -571,8 +568,8 @@ static void Act(Work *work)
                 spu_key |= spu_stat & 1;
             }
 
-            printf("str_status %d irq %x %X %X\n", str_status,
-                spu_irq_counter, irq_addr, str_off_idx);
+            printf("str_status %d irq %x %X %X\n", str_status, dword_800BF1A8, dword_800BF270,
+                   str_off_idx);
             printf("key %08X\n", spu_key);
         }
 
@@ -667,10 +664,10 @@ void GM_ContinueStart(void)
     int current_stage;
 
     GM_CallSystemCallbackProc(1, 0);
-    total_continues = GM_ContinueCount;
-    current_stage = GM_SaveArea;
+    total_continues = GM_TotalContinues;
+    current_stage = GM_CurrentStageFlag;
     GCL_RestoreVar();
-    if (GM_SaveArea != current_stage)
+    if (GM_CurrentStageFlag != current_stage)
     {
         GM_LoadRequest = 1;
     }
@@ -679,7 +676,7 @@ void GM_ContinueStart(void)
         GM_SetLoadCallbackProc(-1);
     }
 
-    GM_ContinueCount = total_continues + 1;
+    GM_TotalContinues = total_continues + 1;
 
     // Set the bomb to no less than 10 seconds to prevent instant death
     // note: casting needed to produce sltiu and lhu vs lh
@@ -695,7 +692,7 @@ void GM_GameOver(void)
     {
         GM_GameOverTimer = 4;
         GM_CallSystemCallbackProc(0, 0);
-        GM_GameStatus |= (STATE_RADIO_OFF | STATE_PAUSE_OFF | STATE_MENU_DISABLE);
+        GM_GameStatus |= (STATE_RADIO_OFF | STATE_PAUSE_OFF | STATE_MENU_OFF);
     }
 }
 
@@ -745,7 +742,7 @@ void GM_StartDaemon(void)
     GM_ActInit(&GameWork);
     GM_ResetMemory();
     GM_CurrentPadData = GV_PadData;
-    GM_Disk = FS_DiskNum + 1;
+    GM_CurrentDiskFlag = FS_DiskNum + 1;
     GV_SaveResidentTop();
     GameWork.status = 0;
     GameWork.killing_count = 0;
