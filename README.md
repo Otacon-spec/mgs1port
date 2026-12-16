@@ -45,10 +45,11 @@ pc_port/build-wasm/disc/mgs1.bin
 
 Disc 2 is optional: put its image next to it as `pc_port/build-wasm/disc/mgs2.bin` and the disc change happens by itself when the game asks for it (press Start on that screen, as on the console).
 
-Serve `pc_port/build-wasm/` over local HTTP and open `http://127.0.0.1:8766/mgs.html`:
+Then start it (serves `pc_port/build-wasm/` on a local port and opens the browser):
 ```bash
-python3 -m http.server 8766 --directory pc_port/build-wasm --bind 127.0.0.1
+pc_port/run.sh
 ```
+Keys: arrows move, Enter = Start, Space = Select, V = Circle, C = Cross, X = Square, Z = Triangle, A / D = L1 / R1, Shift keys = L2 / R2.
 
 ### Default Keyboard Controls
 | PS1 Button | Key |
