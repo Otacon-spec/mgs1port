@@ -18,6 +18,7 @@
 
 extern int mgs_game_main(void); /* source/main/main.c main() */
 extern void PsyX_CDFS_Init(const char *imageFileName, int track, int sectorSize);
+extern float g_PsyX_FogStrength;
 
 extern const char *g_mgs_warp_stage;
 extern int         g_mgs_warp_frame;
@@ -94,11 +95,21 @@ int main(int argc, char **argv)
     int i;
 
     setvbuf(stdout, NULL, _IONBF, 0);
+    int win_w = 1280, win_h = 960;
+    int tex_filter = 0;
     for (i = 1; i < argc; i++)
     {
         if (!strcmp(argv[i], "-disc") && i + 1 < argc)
         {
             s_disc = argv[++i];
+        }
+        else if (!strcmp(argv[i], "-res") && i + 1 < argc)
+        {
+            sscanf(argv[++i], "%dx%d", &win_w, &win_h);
+        }
+        else if (!strcmp(argv[i], "-filter") && i + 1 < argc)
+        {
+            tex_filter = atoi(argv[++i]);
         }
         else if (!strcmp(argv[i], "-warp") && i + 1 < argc)
         {
@@ -138,11 +149,21 @@ int main(int argc, char **argv)
         }
     }
 
-    MGS_LOG("Metal Gear Solid - PC port (decomp + PsyCross), disc '%s'", s_disc);
+    MGS_LOG("Metal Gear Solid - PC port (decomp + PsyCross), disc '%s' (%dx%d filter=%d)",
+            s_disc, win_w, win_h, tex_filter);
     PsxMemory_Init();
     mgs_pc_apply_data_fixups();
 
-    PsyX_Initialise("Metal Gear Solid", 640, 480, 0);
+    g_cfg_textureFilter = tex_filter;
+    g_cfg_bilinearFiltering = tex_filter ? 1 : 0;
+    g_cfg_psxDither = 0;
+    /* Disable PsyCross's Silent Hill per-vertex fog hack: PsyCross reads
+     * POLY_GT4 p1/p2/p3 as fog density, while MGS writes the GPU code byte
+     * (0x3C) into p1/p2/p3 via LCOPY2 and leaves pad2=0, darkening corners
+     * 1..3 of every quad by ~47% and producing quilted shading artifacts. */
+    g_PsyX_FogStrength = 0.0f;
+
+    PsyX_Initialise("Metal Gear Solid", win_w, win_h, 0);
     PsyX_CDFS_Init(s_disc, 0, 0);
     mgs_cd_open(s_disc);
     mgs_cd_open_other("/disc/other.bin");
