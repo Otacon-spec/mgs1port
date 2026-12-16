@@ -18,6 +18,9 @@
 extern int mgs_game_main(void); /* source/main/main.c main() */
 extern void PsyX_CDFS_Init(const char *imageFileName, int track, int sectorSize);
 
+extern const char *g_mgs_warp_stage;
+extern int         g_mgs_warp_frame;
+
 static const char *s_disc = "/disc/mgs1.bin";
 
 int main(int argc, char **argv)
@@ -30,6 +33,14 @@ int main(int argc, char **argv)
         if (!strcmp(argv[i], "-disc") && i + 1 < argc)
         {
             s_disc = argv[++i];
+        }
+        else if (!strcmp(argv[i], "-warp") && i + 1 < argc)
+        {
+            g_mgs_warp_stage = argv[++i];
+        }
+        else if (!strcmp(argv[i], "-warp-frame") && i + 1 < argc)
+        {
+            g_mgs_warp_frame = atoi(argv[++i]);
         }
     }
 

@@ -1,0 +1,654 @@
+{
+ "calls": [
+  [
+   "source/animal/meryl72/put.c",
+   "NewBlood",
+   "a2v"
+  ],
+  [
+   "source/animal/zako11a/put.c",
+   "AN_Breath",
+   "a1i"
+  ],
+  [
+   "source/animal/zako11a/put.c",
+   "AN_Fog",
+   "a1i"
+  ],
+  [
+   "source/animal/zako11e/zako11e.c",
+   "ZAKO11E_SetPutChar_800D8004",
+   "a2v"
+  ],
+  [
+   "source/animal/zako11e/zako11e.c",
+   "Zako11EActionMain_800D8830",
+   "a1i"
+  ],
+  [
+   "source/animal/zako11e/zako11e.c",
+   "Zako11EPushMove_800D889C",
+   "a1i"
+  ],
+  [
+   "source/animal/zako11e/zk11eaction.c",
+   "AN_FamasFlash",
+   "a1v"
+  ],
+  [
+   "source/animal/zako11e/zk11eaction.c",
+   "NewBlood",
+   "a2v"
+  ],
+  [
+   "source/animal/zako11e/zk11eaction.c",
+   "NewLSight",
+   "a3v"
+  ],
+  [
+   "source/animal/zako11e/zk11ethink.c",
+   "ZAKO11E_SetGoPointLast_800D9A9C",
+   "a0i"
+  ],
+  [
+   "source/animal/zako11f/action.c",
+   "ZAKO11F_SetPutChar_800CD700",
+   "a2v"
+  ],
+  [
+   "source/animal/zako11f/put.c",
+   "NewLSight",
+   "a3v"
+  ],
+  [
+   "source/animal/zako11f/zako11f.c",
+   "ZAKO11F_SetPutChar_800CD700",
+   "a2v"
+  ],
+  [
+   "source/chara/torture/revolver.c",
+   "s03b_boxall_800C9328",
+   "a0i"
+  ],
+  [
+   "source/chara/torture/torture.c",
+   "NewBlurSet",
+   "a3i"
+  ],
+  [
+   "source/enemy/action.c",
+   "AN_FamasFlash",
+   "a1v"
+  ],
+  [
+   "source/enemy/action.c",
+   "NewBlood",
+   "a2v"
+  ],
+  [
+   "source/enemy/action.c",
+   "NewLSight",
+   "a3v"
+  ],
+  [
+   "source/enemy/camera2.c",
+   "AN_Unknown_800CA1EC",
+   "a2v"
+  ],
+  [
+   "source/enemy/grnad_e.c",
+   "NewBlast",
+   "a1i"
+  ],
+  [
+   "source/enemy/merylaction.c",
+   "NewBlood",
+   "a2v"
+  ],
+  [
+   "source/okajima/ductmous.c",
+   "AN_Unknown_800CA458",
+   "a2v"
+  ],
+  [
+   "source/okajima/evntmous.c",
+   "AN_Unknown_800CA320",
+   "a2v"
+  ],
+  [
+   "source/okajima/guncame.c",
+   "AN_Unknown_800CA1EC",
+   "a2v"
+  ],
+  [
+   "source/okajima/wolf/action.c",
+   "NewBlood",
+   "a2v"
+  ],
+  [
+   "source/onoda/s04b/cape.c",
+   "OuterProduct0",
+   "a3i"
+  ],
+  [
+   "source/overlays/d18a/animal/snake18/snake18.c",
+   "NewBakudan",
+   "a4i"
+  ],
+  [
+   "source/overlays/rank/chara/pocket/entry.c",
+   "rank_800CBD14",
+   "a3i"
+  ],
+  [
+   "source/overlays/rank/menu/pocket.c",
+   "PadStartCom",
+   "a0i"
+  ],
+  [
+   "source/overlays/rank/menu/pocket.c",
+   "PadStopCom",
+   "a0i"
+  ],
+  [
+   "source/overlays/s04c/onoda/s04b/cape.c",
+   "OuterProduct0",
+   "a3i"
+  ],
+  [
+   "source/overlays/s05a/kojo/m1e1.c",
+   "NewM1Throw",
+   "a1i"
+  ],
+  [
+   "source/overlays/s05a/kojo/m1e1sold.c",
+   "NewDemoKage",
+   "a7i"
+  ],
+  [
+   "source/overlays/s07b/chara/meryl07b/meryl07b.c",
+   "ClearPadMask",
+   "a1i"
+  ],
+  [
+   "source/overlays/s07b/chara/meryl07b/meryl07b.c",
+   "GM_VoxTick",
+   "a0i"
+  ],
+  [
+   "source/overlays/s07b/chara/meryl07b/meryl07b.c",
+   "NewBlurSet",
+   "a3i"
+  ],
+  [
+   "source/overlays/s07b/chara/meryl07b/meryl07b.c",
+   "SetPadMask",
+   "a1i"
+  ],
+  [
+   "source/overlays/s07b/chara/psyco/psyco.c",
+   "ClearPadMask",
+   "a1i"
+  ],
+  [
+   "source/overlays/s07b/chara/psyco/psyco.c",
+   "GM_VoxInit",
+   "a0i"
+  ],
+  [
+   "source/overlays/s07b/chara/psyco/psyco.c",
+   "SetPadMask",
+   "a1i"
+  ],
+  [
+   "source/overlays/s08b/animal/ninja/ninja_states.c",
+   "Bunsin2_800C8F04",
+   "a4i"
+  ],
+  [
+   "source/overlays/s08b/animal/ninja/ninja_states.c",
+   "s08b_bunsin2_800CE0A4",
+   "a0v"
+  ],
+  [
+   "source/overlays/s10a/animal/zako10/zako10_new.c",
+   "s10a_800C9A0C",
+   "a3v"
+  ],
+  [
+   "source/overlays/s10a/animal/zako10/zako10_new.c",
+   "s10a_800CB370",
+   "a2v"
+  ],
+  [
+   "source/overlays/s10a/animal/zako10/zako10_t3.c",
+   "s10a_800CC95C",
+   "a0i"
+  ],
+  [
+   "source/overlays/s10a/animal/zako10/zk10com_a.c",
+   "NewAsiato",
+   "a0v"
+  ],
+  [
+   "source/overlays/s10a/animal/zako10/zk10com_a.c",
+   "NewPadVibration",
+   "a2v"
+  ],
+  [
+   "source/overlays/s10a/okajima/10a_demo.c",
+   "NewRifleSightFast",
+   "a0v"
+  ],
+  [
+   "source/overlays/s10a/okajima/meryl10/mel10_new.c",
+   "NewFadeInOut",
+   "a2v"
+  ],
+  [
+   "source/overlays/s11g/kojo/hindbody2.c",
+   "NewSpark2_800CA714",
+   "a1v"
+  ],
+  [
+   "source/overlays/s15c/okajima/valcan/valcan.c",
+   "AN_Unknown_800CA1EC",
+   "a2v"
+  ],
+  [
+   "source/overlays/s17a/jdrum.c",
+   "NewBlast",
+   "a2v"
+  ],
+  [
+   "source/overlays/s17a/s17a_800DA29C.c",
+   "s17a_800DB854",
+   "a1v"
+  ],
+  [
+   "source/overlays/s17a/s17a_800DA29C.c",
+   "s17a_800DECE4",
+   "a1v"
+  ],
+  [
+   "source/overlays/s17a/s17a_800DA9DC.c",
+   "s17a_800DF3E8",
+   "a1v"
+  ],
+  [
+   "source/overlays/s17a/s17a_800DA9DC.c",
+   "s17a_800DF720",
+   "a1v"
+  ],
+  [
+   "source/overlays/s17a/s17a_800DA9DC.c",
+   "s17a_800DFAE8",
+   "a1v"
+  ],
+  [
+   "source/overlays/s17a/s17a_800DA9DC.c",
+   "s17a_800DFF74",
+   "a1v"
+  ],
+  [
+   "source/overlays/s17a/s17a_800DA9DC.c",
+   "s17a_800E0328",
+   "a1v"
+  ],
+  [
+   "source/overlays/s17a/s17a_800DB478.c",
+   "s17a_800DEBB4",
+   "a3v"
+  ],
+  [
+   "source/overlays/s17a/s17a_800DD910.c",
+   "s17a_800DEBB4",
+   "a3v"
+  ],
+  [
+   "source/overlays/s17a/s17a_800DDFC4.c",
+   "s17a_800DEBB4",
+   "a3v"
+  ],
+  [
+   "source/overlays/s19a/s19a_800CD308.c",
+   "s10a_800CB370",
+   "a2v"
+  ],
+  [
+   "source/overlays/s19a/s19a_800CD7D4.c",
+   "s10a_800C9E0C",
+   "a1v"
+  ],
+  [
+   "source/overlays/s19a/s19a_800CF1C0.c",
+   "s03d_800CDE1C",
+   "a1i"
+  ],
+  [
+   "source/overlays/s19a/s19a_800D1A30.c",
+   "NewLSight",
+   "a3v"
+  ],
+  [
+   "source/overlays/s19a/s19a_800D49E8.c",
+   "NextAsiato",
+   "a2i"
+  ],
+  [
+   "source/overlays/s19a/s19a_800D4E04.c",
+   "s19a_800D40CC",
+   "a1v"
+  ],
+  [
+   "source/overlays/s19a/s19a_800D4E04.c",
+   "s19a_800D4580",
+   "a1i"
+  ],
+  [
+   "source/overlays/s19a/s19a_800D4E04.c",
+   "s19a_800D48D0",
+   "a1i"
+  ],
+  [
+   "source/overlays/s19a/s19a_800D4E04.c",
+   "s19a_800D48E0",
+   "a1i"
+  ],
+  [
+   "source/overlays/s19a/s19a_800D74FC.c",
+   "NewAsiato",
+   "a0v"
+  ],
+  [
+   "source/overlays/s19a/s19a_800D7E50.c",
+   "NewBlast",
+   "a2v"
+  ],
+  [
+   "source/overlays/s19a/s19a_800DA004.c",
+   "NewBlood",
+   "a2v"
+  ],
+  [
+   "source/overlays/s19a/s19a_800DBA10.c",
+   "s19a_800DB950",
+   "a1v"
+  ],
+  [
+   "source/overlays/s19a/s19a_800DC028.c",
+   "Takabe_ReshadeModel",
+   "a2i"
+  ],
+  [
+   "source/overlays/s19b/takabe/jeep/jbullet.c",
+   "NewJeepSpark",
+   "a2v"
+  ],
+  [
+   "source/overlays/s19b/takabe/jeep/jeepdemo.c",
+   "NewBlurSet",
+   "a3i"
+  ],
+  [
+   "source/overlays/s19b/takabe/jeep2.c",
+   "s19b_spark2_m_800D9C90",
+   "a4v"
+  ],
+  [
+   "source/overlays/s19b/takabe/jeep2.c",
+   "s19b_spark2_m_800D9EC0",
+   "a4v"
+  ],
+  [
+   "source/overlays/s19b/takabe/jeep_emy/jeep_emy.c",
+   "AN_Unknown_800CA1EC",
+   "a2v"
+  ],
+  [
+   "source/overlays/s19b/takabe/jeep_emy/jeep_emy.c",
+   "s19b_jblood_800C8128",
+   "a1v"
+  ],
+  [
+   "source/overlays/s19b/takabe/jeep_mrl/jeep_mrl.c",
+   "sna_act_helper2_helper2_80033054",
+   "a2i"
+  ],
+  [
+   "source/overlays/s19b/takabe/jeep_sne/jeep_sne.c",
+   "AN_FamasFlash",
+   "a1v"
+  ],
+  [
+   "source/overlays/s19b/takabe/jeep_sne/jeep_sne.c",
+   "NewBlood",
+   "a2v"
+  ],
+  [
+   "source/takabe/panel.c",
+   "OuterProduct0",
+   "a3i"
+  ],
+  [
+   "source/takabe/vib_edit.c",
+   "PCcreat",
+   "a1i"
+  ],
+  [
+   "source/takabe/vib_edit.c",
+   "mgs_PCopen",
+   "a1i"
+  ]
+ ],
+ "real": {
+  "AN_Breath": "a1v",
+  "AN_FamasFlash": "a1i",
+  "AN_Fog": "a1v",
+  "AN_Unknown_800CA1EC": "a2i",
+  "AN_Unknown_800CA320": "a2i",
+  "AN_Unknown_800CA458": "a2i",
+  "Bunsin2_800C8F04": "a0i",
+  "ClearPadMask": "a1v",
+  "GM_VoxInit": "a0v",
+  "GM_VoxTick": "a0v",
+  "NewAsiato": "a4i",
+  "NewBakudan": "a5i",
+  "NewBlast": "a2i",
+  "NewBlood": "a2i",
+  "NewBlurSet": "a4i",
+  "NewDemoKage": "a8i",
+  "NewFadeInOut": "a2i",
+  "NewJeepSpark": "a2i",
+  "NewLSight": "a3i",
+  "NewM1Throw": "a2i",
+  "NewPadVibration": "a2i",
+  "NewRifleSightFast": "a0i",
+  "NewSpark2_800CA714": "a1i",
+  "NextAsiato": "a3i",
+  "OuterProduct0": "a3v",
+  "PCcreat": "a2i",
+  "PadStartCom": "a0v",
+  "PadStopCom": "a0v",
+  "SetPadMask": "a1v",
+  "Takabe_ReshadeModel": "a2v",
+  "ZAKO11E_SetGoPointLast_800D9A9C": "a0v",
+  "ZAKO11E_SetPutChar_800D8004": "a2i",
+  "ZAKO11F_SetPutChar_800CD700": "a2i",
+  "Zako11EActionMain_800D8830": "a1v",
+  "Zako11EPushMove_800D889C": "a1v",
+  "mgs_PCopen": "a3i",
+  "rank_800CBD14": "a3v",
+  "s03b_boxall_800C9328": "a0v",
+  "s03d_800CDE1C": "a1v",
+  "s08b_bunsin2_800CE0A4": "a1v",
+  "s10a_800C9A0C": "a3i",
+  "s10a_800C9E0C": "a1i",
+  "s10a_800CB370": "a2i",
+  "s10a_800CC95C": "a1i",
+  "s17a_800DB854": "a0v",
+  "s17a_800DEBB4": "a3i",
+  "s17a_800DECE4": "a1i",
+  "s17a_800DF3E8": "a1i",
+  "s17a_800DF720": "a1i",
+  "s17a_800DFAE8": "a1i",
+  "s17a_800DFF74": "a1i",
+  "s17a_800E0328": "a1i",
+  "s19a_800D40CC": "a1i",
+  "s19a_800D4580": "a2i",
+  "s19a_800D48D0": "a0i",
+  "s19a_800D48E0": "a0i",
+  "s19a_800DB950": "a1i",
+  "s19b_jblood_800C8128": "a2v",
+  "s19b_spark2_m_800D9C90": "a4i",
+  "s19b_spark2_m_800D9EC0": "a4i",
+  "sna_act_helper2_helper2_80033054": "a2v"
+ },
+ "thunks": [
+  "AN_FamasFlash__sf_a1v",
+  "NewBlast__sf_a1i",
+  "NewBlast__sf_a2v",
+  "NewBlood__sf_a2v",
+  "NewPadVibration__sf_a2v",
+  "NewRifleSightFast__sf_a0v",
+  "OuterProduct0__sf_a3i",
+  "PCcreat__sf_a1i",
+  "PadStartCom__sf_a0i",
+  "PadStopCom__sf_a0i",
+  "d00a__NewLSight__sf_a3v",
+  "mgs_PCopen__sf_a1i",
+  "rank__rank_800CBD14__sf_a3i",
+  "s00a__NewLSight__sf_a3v",
+  "s01a__NewLSight__sf_a3v",
+  "s02a__AN_Unknown_800CA458__sf_a2v",
+  "s02a__NewLSight__sf_a3v",
+  "s02b__AN_Unknown_800CA458__sf_a2v",
+  "s02b__NewLSight__sf_a3v",
+  "s02c__NewLSight__sf_a3v",
+  "s02d__NewLSight__sf_a3v",
+  "s02e__NewLSight__sf_a3v",
+  "s03a__AN_Unknown_800CA1EC__sf_a2v",
+  "s03ar__AN_Unknown_800CA1EC__sf_a2v",
+  "s03b__NewBlurSet__sf_a3i",
+  "s03b__s03b_boxall_800C9328__sf_a0i",
+  "s03c__AN_Unknown_800CA1EC__sf_a2v",
+  "s03e__AN_Unknown_800CA1EC__sf_a2v",
+  "s03er__AN_Unknown_800CA1EC__sf_a2v",
+  "s04a__NewLSight__sf_a3v",
+  "s04b__AN_Unknown_800CA1EC__sf_a2v",
+  "s04br__AN_Unknown_800CA1EC__sf_a2v",
+  "s04c__AN_Unknown_800CA1EC__sf_a2v",
+  "s05a__AN_Unknown_800CA1EC__sf_a2v",
+  "s05a__NewDemoKage__sf_a7i",
+  "s05a__NewM1Throw__sf_a1i",
+  "s06a__NewLSight__sf_a3v",
+  "s07a__NewLSight__sf_a3v",
+  "s07b__ClearPadMask__sf_a1i",
+  "s07b__GM_VoxInit__sf_a0i",
+  "s07b__GM_VoxTick__sf_a0i",
+  "s07b__NewBlurSet__sf_a3i",
+  "s07b__SetPadMask__sf_a1i",
+  "s07br__ClearPadMask__sf_a1i",
+  "s07br__GM_VoxInit__sf_a0i",
+  "s07br__GM_VoxTick__sf_a0i",
+  "s07br__NewBlurSet__sf_a3i",
+  "s07br__SetPadMask__sf_a1i",
+  "s08a__AN_Unknown_800CA1EC__sf_a2v",
+  "s08b__Bunsin2_800C8F04__sf_a4i",
+  "s08b__s08b_bunsin2_800CE0A4__sf_a0v",
+  "s08br__Bunsin2_800C8F04__sf_a4i",
+  "s08br__s08b_bunsin2_800CE0A4__sf_a0v",
+  "s10a__AN_Unknown_800CA1EC__sf_a2v",
+  "s10a__NewAsiato__sf_a0v",
+  "s10a__NewFadeInOut__sf_a2v",
+  "s10a__s10a_800C9A0C__sf_a3v",
+  "s10a__s10a_800CB370__sf_a2v",
+  "s10a__s10a_800CC95C__sf_a0i",
+  "s10ar__AN_Unknown_800CA1EC__sf_a2v",
+  "s10ar__NewAsiato__sf_a0v",
+  "s10ar__NewFadeInOut__sf_a2v",
+  "s10ar__s10a_800C9A0C__sf_a3v",
+  "s10ar__s10a_800CB370__sf_a2v",
+  "s10ar__s10a_800CC95C__sf_a0i",
+  "s11a__AN_Breath__sf_a1i",
+  "s11a__AN_Fog__sf_a1i",
+  "s11a__AN_Unknown_800CA1EC__sf_a2v",
+  "s11b__NewSpark2_800CA714__sf_a1v",
+  "s11c__AN_Unknown_800CA1EC__sf_a2v",
+  "s11e__NewLSight__sf_a3v",
+  "s11e__ZAKO11E_SetGoPointLast_800D9A9C__sf_a0i",
+  "s11e__ZAKO11E_SetPutChar_800D8004__sf_a2v",
+  "s11e__Zako11EActionMain_800D8830__sf_a1i",
+  "s11e__Zako11EPushMove_800D889C__sf_a1i",
+  "s11g__NewSpark2_800CA714__sf_a1v",
+  "s11h__NewSpark2_800CA714__sf_a1v",
+  "s11i__NewLSight__sf_a3v",
+  "s11i__ZAKO11F_SetPutChar_800CD700__sf_a2v",
+  "s12a__AN_Unknown_800CA1EC__sf_a2v",
+  "s12b__AN_Unknown_800CA1EC__sf_a2v",
+  "s12c__AN_Unknown_800CA1EC__sf_a2v",
+  "s13a__AN_Unknown_800CA1EC__sf_a2v",
+  "s13a__NewLSight__sf_a3v",
+  "s14e__AN_Unknown_800CA1EC__sf_a2v",
+  "s15a__AN_Unknown_800CA1EC__sf_a2v",
+  "s15b__AN_Unknown_800CA1EC__sf_a2v",
+  "s15c__NewLSight__sf_a3v",
+  "s16a__AN_Unknown_800CA1EC__sf_a2v",
+  "s16a__AN_Unknown_800CA320__sf_a2v",
+  "s16c__NewLSight__sf_a3v",
+  "s16d__NewLSight__sf_a3v",
+  "s17a__s17a_800DB854__sf_a1v",
+  "s17a__s17a_800DEBB4__sf_a3v",
+  "s17a__s17a_800DECE4__sf_a1v",
+  "s17a__s17a_800DF3E8__sf_a1v",
+  "s17a__s17a_800DF720__sf_a1v",
+  "s17a__s17a_800DFAE8__sf_a1v",
+  "s17a__s17a_800DFF74__sf_a1v",
+  "s17a__s17a_800E0328__sf_a1v",
+  "s17ar__s17a_800DB854__sf_a1v",
+  "s17ar__s17a_800DEBB4__sf_a3v",
+  "s17ar__s17a_800DECE4__sf_a1v",
+  "s17ar__s17a_800DF3E8__sf_a1v",
+  "s17ar__s17a_800DF720__sf_a1v",
+  "s17ar__s17a_800DFAE8__sf_a1v",
+  "s17ar__s17a_800DFF74__sf_a1v",
+  "s17ar__s17a_800E0328__sf_a1v",
+  "s19a__AN_Unknown_800CA1EC__sf_a2v",
+  "s19a__NewAsiato__sf_a0v",
+  "s19a__NewLSight__sf_a3v",
+  "s19a__NextAsiato__sf_a2i",
+  "s19a__Takabe_ReshadeModel__sf_a2i",
+  "s19a__s03d_800CDE1C__sf_a1i",
+  "s19a__s10a_800C9E0C__sf_a1v",
+  "s19a__s10a_800CB370__sf_a2v",
+  "s19a__s19a_800D40CC__sf_a1v",
+  "s19a__s19a_800D4580__sf_a1i",
+  "s19a__s19a_800D48D0__sf_a1i",
+  "s19a__s19a_800D48E0__sf_a1i",
+  "s19a__s19a_800DB950__sf_a1v",
+  "s19ar__AN_Unknown_800CA1EC__sf_a2v",
+  "s19ar__NewAsiato__sf_a0v",
+  "s19ar__NewLSight__sf_a3v",
+  "s19ar__NextAsiato__sf_a2i",
+  "s19ar__Takabe_ReshadeModel__sf_a2i",
+  "s19ar__s03d_800CDE1C__sf_a1i",
+  "s19ar__s10a_800C9E0C__sf_a1v",
+  "s19ar__s10a_800CB370__sf_a2v",
+  "s19ar__s19a_800D40CC__sf_a1v",
+  "s19ar__s19a_800D4580__sf_a1i",
+  "s19ar__s19a_800D48D0__sf_a1i",
+  "s19ar__s19a_800D48E0__sf_a1i",
+  "s19ar__s19a_800DB950__sf_a1v",
+  "s19b__AN_Unknown_800CA1EC__sf_a2v",
+  "s19b__NewJeepSpark__sf_a2v",
+  "s19b__s19b_jblood_800C8128__sf_a1v",
+  "s19b__s19b_spark2_m_800D9C90__sf_a4v",
+  "s19b__s19b_spark2_m_800D9EC0__sf_a4v",
+  "s19br__AN_Unknown_800CA1EC__sf_a2v",
+  "s19br__NewJeepSpark__sf_a2v",
+  "s19br__s19b_jblood_800C8128__sf_a1v",
+  "s19br__s19b_spark2_m_800D9C90__sf_a4v",
+  "s19br__s19b_spark2_m_800D9EC0__sf_a4v",
+  "sna_act_helper2_helper2_80033054__sf_a2i"
+ ]
+}

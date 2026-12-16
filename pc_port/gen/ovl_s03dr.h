@@ -502,3 +502,4 @@
 #define s16b_800C5074 s03dr__s16b_800C5074
 #define s16b_800C50EC s03dr__s16b_800C50EC
 #define uji_rect s03dr__uji_rect
+#define mgs_pc_NewZako s03dr__mgs_pc_NewZako

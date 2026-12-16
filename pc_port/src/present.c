@@ -1,4 +1,5 @@
 /* present.c - frame presentation for the PC port. */
+#include <stdio.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
@@ -12,9 +13,36 @@ extern DRAWENV activeDrawEnv;
 
 int g_mgs_presented;
 
+/* Debug stage warp (-warp STAGE [-warp-frame N]): once N frames have been
+   presented, request a load of STAGE, the way the GCL "load" command does.
+   Lets the smoke test reach stages without playing up to them. */
+const char *g_mgs_warp_stage;
+int         g_mgs_warp_frame = 2400;
+
+extern int GM_LoadRequest;
+extern int GM_SetArea(int stage_id, char *stage_name);
+extern int GV_StrCode(const char *string);
+extern void mgs_pc_set_stage_flags(int code);
+
+static void mgs_pc_debug_warp(void)
+{
+    int code;
+
+    if (!g_mgs_warp_stage || g_mgs_presented != g_mgs_warp_frame)
+    {
+        return;
+    }
+    code = GV_StrCode(g_mgs_warp_stage);
+    mgs_pc_set_stage_flags(code);
+    GM_SetArea(code, (char *)g_mgs_warp_stage);
+    GM_LoadRequest = 1;
+    printf("[MGS] debug warp to stage '%s'\n", g_mgs_warp_stage);
+}
+
 void mgs_pc_present(void)
 {
     g_mgs_presented++;
+    mgs_pc_debug_warp();
     DrawSync(0);
 #ifdef MGS_PC_TEST_RED
     { RECT r = { 0, 0, 1024, 512 }; ClearImage(&r, 255, 0, 0); DrawSync(0); }

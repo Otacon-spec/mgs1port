@@ -386,3 +386,12 @@ static void *NewZako_800CD5A0(int name, int where, int argc, char **argv)
     }
     return work;
 }
+
+#ifdef MGS_PC_PORT
+/* The stage chara table names NewZako_800CD5A0 by address only; the PC build
+   needs a linkable symbol (pc_port/tools/gen_chara_fixups.py). */
+void *mgs_pc_NewZako(int name, int where, int argc, char **argv)
+{
+    return NewZako_800CD5A0(name, where, argc, argv);
+}
+#endif

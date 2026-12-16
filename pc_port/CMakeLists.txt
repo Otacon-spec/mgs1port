@@ -132,7 +132,12 @@ mgs_game_settings(mgs)
 
 # Every game TU sees the PC prelude first (types, asm shims, logging).
 set_source_files_properties(${GAME_SOURCES} PROPERTIES
-    COMPILE_OPTIONS "-include;${CMAKE_SOURCE_DIR}/include/pc_prelude.h")
+    COMPILE_OPTIONS "-include;${CMAKE_SOURCE_DIR}/include/pc_prelude.h;-include;${CMAKE_SOURCE_DIR}/gen/sigfix.h")
+
+# Calls whose declared prototype differs from the definition go through
+# generated thunks (tools/gen_sigfix.py); wasm traps on them otherwise.
+include("${CMAKE_SOURCE_DIR}/gen/sigfix.cmake")
+target_sources(mgs PRIVATE "${CMAKE_SOURCE_DIR}/gen/sigfix_thunks.c")
 
 # -----------------------------------------------------------------------------
 # Stage overlays (sh1pc builds one DLL per map; on wasm they are linked in).
@@ -150,14 +155,16 @@ target_compile_options(ovl_probe PRIVATE -include "${CMAKE_SOURCE_DIR}/include/p
 
 set(MGS_GEN_DIR "${CMAKE_SOURCE_DIR}/gen")
 if(EXISTS "${MGS_GEN_DIR}/overlay_registry.c")
-    target_sources(mgs PRIVATE "${MGS_GEN_DIR}/overlay_registry.c")
+    target_sources(mgs PRIVATE "${MGS_GEN_DIR}/overlay_registry.c" "${MGS_GEN_DIR}/chara_fixups.c")
     foreach(ov ${MGS_OVERLAYS})
         if(EXISTS "${MGS_GEN_DIR}/ovl_${ov}.h")
             add_library(ovl_${ov} OBJECT ${MGS_OVL_${ov}_SOURCES})
             mgs_game_settings(ovl_${ov})
             target_compile_options(ovl_${ov} PRIVATE
                 "SHELL:-include ${CMAKE_SOURCE_DIR}/include/pc_prelude.h"
-                "SHELL:-include ${MGS_GEN_DIR}/ovl_${ov}.h")
+                "SHELL:-include ${MGS_GEN_DIR}/ovl_${ov}.h"
+                "SHELL:-include ${MGS_GEN_DIR}/sigfix.h")
+            target_compile_definitions(ovl_${ov} PRIVATE MGS_OVL_TOKEN=${ov})
             target_sources(mgs PRIVATE $<TARGET_OBJECTS:ovl_${ov}>)
         endif()
     endforeach()

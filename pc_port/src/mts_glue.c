@@ -54,3 +54,12 @@ void mgs_pc_on_vblank(void)
 #endif
     mgs_cd_on_vblank();
 }
+
+#include "linkvar.h"
+
+/* For the debug stage warp in present.c. */
+void mgs_pc_set_stage_flags(int code)
+{
+    GM_PreviousStageFlag = GM_CurrentStageFlag;
+    GM_CurrentStageFlag = code;
+}

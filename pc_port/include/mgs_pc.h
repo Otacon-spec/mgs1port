@@ -28,6 +28,23 @@ void  mgs_pc_overlay_select(int strcode_id);
 void  mgs_pc_overlay_reset(void);
 void *mgs_pc_overlay_charas(void);
 
+/* gen/chara_fixups.c: native constructors for the chara table entries that
+   the stage sources still give as raw PSX addresses */
+typedef struct
+{
+    int          id;
+    unsigned int psx_addr;
+    void        *func;
+} MgsCharaFixup;
+
+typedef struct
+{
+    const char          *name;
+    const MgsCharaFixup *fixups;
+} MgsCharaFixupSet;
+
+extern const MgsCharaFixupSet mgs_chara_fixups[];
+
 /* src/cd_pc.c */
 int  mgs_cd_open(const char *path);
 void mgs_cd_on_vblank(void);

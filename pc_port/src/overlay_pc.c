@@ -7,6 +7,7 @@
  * GM_GetCharaID search that overlay's compiled table.
  */
 #include <stddef.h>
+#include <string.h>
 #include "mgs_log.h"
 #include "mgs_pc.h"
 
@@ -37,6 +38,49 @@ static int strcode(const char *s)
     return (int)id;
 }
 
+/* A chara table entry: { class id, constructor } (game/chara.h CHARA). */
+typedef struct
+{
+    unsigned short id;
+    void          *func;
+} PcChara;
+
+/* Replace the raw PSX addresses left in a stage's chara table with the
+   overlay's native functions. Idempotent. */
+static void fix_chara_table(const char *name, PcChara *table)
+{
+    const MgsCharaFixupSet *set;
+    const MgsCharaFixup    *fix;
+
+    for (set = mgs_chara_fixups; set->name; set++)
+    {
+        if (!strcmp(set->name, name))
+        {
+            break;
+        }
+    }
+    for (; table->func != NULL; table++)
+    {
+        unsigned int addr = (unsigned int)table->func;
+        if (addr < 0x80000000u)
+        {
+            continue;
+        }
+        for (fix = set->name ? set->fixups : NULL; fix && fix->func; fix++)
+        {
+            if (fix->id == table->id && fix->psx_addr == addr)
+            {
+                table->func = fix->func;
+                break;
+            }
+        }
+        if ((unsigned int)table->func >= 0x80000000u)
+        {
+            MGS_WARN("stage '%s': chara %04x still at PSX address %08x", name, table->id, addr);
+        }
+    }
+}
+
 void mgs_pc_overlay_select(int id)
 {
     int i;
@@ -48,6 +92,7 @@ void mgs_pc_overlay_select(int id)
         if ((code & 0xFFFF) == (id & 0xFFFF))
         {
             s_current = mgs_overlays[i].charas;
+            fix_chara_table(mgs_overlays[i].name, (PcChara *)s_current);
             MGS_LOG("overlay '%s' selected", mgs_overlays[i].name);
             return;
         }
