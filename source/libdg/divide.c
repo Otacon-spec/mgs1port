@@ -174,6 +174,20 @@ STATIC void DG_SetRVectorCode( DG_RVECTOR *rvec )
 {
     char code = 0;
 
+#ifdef MGS_PC_PORT
+    {
+        extern int g_PcWidescreenMode;
+        int xlim = (g_PcWidescreenMode == 1) ? 240 : 160;
+        if ( rvec->sxy.vx < -xlim )
+        {
+            code = 1;
+        }
+        else if ( xlim < rvec->sxy.vx )
+        {
+            code = 2;
+        }
+    }
+#else
     if ( rvec->sxy.vx < -160 )
     {
         code = 1;
@@ -182,6 +196,7 @@ STATIC void DG_SetRVectorCode( DG_RVECTOR *rvec )
     {
         code = 2;
     }
+#endif
 
     if ( rvec->sxy.vy < -112 )
     {

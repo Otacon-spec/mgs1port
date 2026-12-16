@@ -122,6 +122,33 @@ STATIC void DG_BoundObjs(DG_OBJS *objs, int idx, unsigned int flag, int in_bound
                 }
                 // loc_80018858
                 // this seems ridiculous but was the only way it matched
+#ifdef MGS_PC_PORT
+                {
+                    extern int g_PcWidescreenMode;
+                    int xlim = (g_PcWidescreenMode == 1) ? 0xF0 : 0xA0;
+                    if ((a2 >= xlim + 1) || (a3 < -xlim) || (t0 >= 0x71) || (t1 < -0x70))
+                    {
+                        extra = 0;
+                    }
+                    else
+                    {
+                        ret = ((a3 >= xlim + 1) || (a2 < -xlim) || (t1 >= 0x71) || (t0 < -0x70)) ? 1 : 2;
+                        test = (long *)(SCRPAD_ADDR + 0x6C);
+                        i3 = 8;
+                        while (i3 > 0)
+                        {
+                            --i3;
+                            if (*test)
+                            {
+                                extra = ret;
+                                goto END;
+                            }
+                            test++;
+                        }
+                        extra = 0;
+                    }
+                }
+#else
                 if ((a2 >= 0xA1) || (a3 < -0xA0) || (t0 >= 0x71) || (t1 < -0x70))
                 {
                     extra = 0;
@@ -143,6 +170,7 @@ STATIC void DG_BoundObjs(DG_OBJS *objs, int idx, unsigned int flag, int in_bound
                     }
                     extra = 0;
                 }
+#endif
             END:
                 ret = extra;
                 bound_mode = ret;
@@ -283,6 +311,32 @@ void DG_BoundChanl(DG_CHANL *chanl, int idx)
                         }
                     }
 
+#ifdef MGS_PC_PORT
+                    {
+                        extern int g_PcWidescreenMode;
+                        int xlim = (g_PcWidescreenMode == 1) ? 0xF0 : 0xA0;
+                        if ((a2 >= xlim + 1) || (a3 < -xlim) || (t0 >= 0x71) || (t1 < -0x70))
+                        {
+                            bound_mode = 0;
+                        }
+                        else
+                        {
+                            bound_mode = ((a3 >= xlim + 1) || (a2 < -xlim) || (t1 >= 0x71) || (t0 < -0x70)) ? 1 : 2;
+                            test = (long *)(SCRPAD_ADDR + 0x6C);
+                            i3 = 8;
+                            while (i3 > 0)
+                            {
+                                --i3;
+                                if (*test)
+                                {
+                                    goto END;
+                                }
+                                test++;
+                            }
+                            bound_mode = 0;
+                        }
+                    }
+#else
                     if ((a2 >= 0xA1) || (a3 < -0xA0) || (t0 >= 0x71) || (t1 < -0x70))
                     {
                         bound_mode = 0;
@@ -303,6 +357,7 @@ void DG_BoundChanl(DG_CHANL *chanl, int idx)
                         }
                         bound_mode = 0;
                     }
+#endif
                 END:
                 }
             }

@@ -204,9 +204,8 @@ static inline void DG_BoundCheck( DVECTOR *vert )
     int clip;
     int val;
 #ifdef MGS_PC_PORT
-    extern int g_PcHorPlusEnabled;
     extern int g_PcWidescreenMode;
-    int xlim = (g_PcHorPlusEnabled && g_PcWidescreenMode == 1) ? 224 : 160;
+    int xlim = (g_PcWidescreenMode == 1) ? 240 : 160;
 #else
     const int xlim = 160;
 #endif
