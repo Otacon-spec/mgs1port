@@ -200,17 +200,19 @@ static const char *kFragSrc =
     "    vec4 tex = texture(u_tex, v_uv);\n"
     "    if (u_params.y > 0.5 && tex.a < 0.35) discard;\n"
     "    vec3 N = normalize(v_normW);\n"
-    "    vec3 lit = u_amb;\n"
+    "    vec3 lit = u_amb * 1.45 + vec3(0.22);\n"
     "    for (int i = 0; i < 3; i++) {\n"
     "        float ndl = max(dot(N, u_ldir[i]), 0.0);\n"
-    "        lit += u_lcol[i] * ndl;\n"
+    "        lit += u_lcol[i] * ndl * 1.45;\n"
     "    }\n"
-    "    vec3 rgb = tex.rgb * clamp(lit, vec3(0.28), vec3(1.85));\n"
+    "    float rim = pow(clamp(1.0 - abs(N.y) * 0.5, 0.0, 1.0), 2.0) * 0.14;\n"
+    "    vec3 rgb = tex.rgb * clamp(lit, vec3(0.55), vec3(2.1)) + vec3(rim) * tex.rgb;\n"
     "    if (u_params.z > 0.5) {\n"
     "        float luma = dot(rgb, vec3(0.299, 0.587, 0.114));\n"
     "        rgb = mix(vec3(0.85, 0.15, 0.05), vec3(1.0, 0.95, 0.35), clamp(luma * 1.4, 0.0, 1.0));\n"
     "    }\n"
-    "    o_col = vec4(rgb, tex.a * u_params.x);\n"
+    "    float outA = (u_params.w > 0.5) ? (tex.a * u_params.x) : u_params.x;\n"
+    "    o_col = vec4(rgb, outA);\n"
     "}\n";
 
 static GLuint compile_shader(GLenum type, const char *src)
@@ -485,11 +487,19 @@ static HdAsset *get_or_load_asset(uint16_t model_id)
         glBindTexture(GL_TEXTURE_2D, a->textures[t]);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, (GLsizei)th[0], (GLsizei)th[1], 0,
                      GL_RGBA, GL_UNSIGNED_BYTE, px);
-        glGenerateMipmap(GL_TEXTURE_2D);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+        /* Note: non-power-of-two textures (e.g. 500x350, 42x16) with CLAMP_TO_EDGE
+         * work cleanly in WebGL2 with GL_LINEAR; use GL_LINEAR to avoid NPOT mipmap
+         * issues or REPEAT wrap errors on WebGL2! */
+        GLint wrapS = (GLint)(th[2] & 0xFFFFu);
+        GLint wrapT = (GLint)((th[2] >> 16) & 0xFFFFu);
+        if (wrapS != GL_CLAMP_TO_EDGE && wrapS != GL_REPEAT && wrapS != GL_MIRRORED_REPEAT)
+            wrapS = GL_CLAMP_TO_EDGE;
+        if (wrapT != GL_CLAMP_TO_EDGE && wrapT != GL_REPEAT && wrapT != GL_MIRRORED_REPEAT)
+            wrapT = GL_CLAMP_TO_EDGE;
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrapS);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrapT);
         free(px);
     }
 
@@ -683,6 +693,20 @@ void mgs_hd_render_pass(void)
         for (uint32_t s = 0; s < a->n_submeshes; s++)
         {
             const MhdSubmesh *sm = &a->submeshes[s];
+            int is_sub_blend = (sm->flags & 4u) != 0;
+            int need_blend = is_sub_blend || (cmd->alpha < 0.99f);
+            if (need_blend)
+            {
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                glDepthMask(is_sub_blend ? GL_FALSE : GL_TRUE);
+            }
+            else
+            {
+                glDisable(GL_BLEND);
+                glDepthMask(GL_TRUE);
+            }
+
             GLuint tex = (sm->tex_index < a->n_textures && a->textures[sm->tex_index])
                          ? a->textures[sm->tex_index]
                          : s_white_tex;
@@ -697,12 +721,15 @@ void mgs_hd_render_pass(void)
                 glFrontFace(GL_CW);
             }
 
-            glUniform4f(s_u_params, cmd->alpha, (sm->flags & 1u) ? 1.0f : 0.0f,
-                        cmd->thermal ? 1.0f : 0.0f, 0.0f);
+            glUniform4f(s_u_params, cmd->alpha,
+                        (sm->flags & 1u) ? 1.0f : 0.0f,
+                        cmd->thermal ? 1.0f : 0.0f,
+                        is_sub_blend ? 1.0f : 0.0f);
 
             glDrawElements(GL_TRIANGLES, (GLsizei)sm->index_count, GL_UNSIGNED_INT,
                            (const void *)(uintptr_t)(sm->index_offset * sizeof(uint32_t)));
         }
+        glDepthMask(GL_TRUE);
     }
 
     /* Restore all GL state */

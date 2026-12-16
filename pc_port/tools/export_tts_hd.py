@@ -1,8 +1,24 @@
 #!/usr/bin/env python3
 """
-export_tts_hd.py - Offline converter from Twin Snakes glTF models to mgs1port
-sidecar .mhd (MHD1) binary packs, including 21->16 skeleton retargeting onto
-MGS1 snake.kmd (0x992d).
+export_tts_hd.py - Offline converter from Twin Snakes glTF models (exported by
+OpenmgsX ttscut with experimental-tts-gameplay-z-reflection) to mgs1port
+sidecar .mhd (MHD1) binary packs.
+
+Applies the OpenmgsX Twin Snakes actor contracts:
+  1. Final albedo (`texmap3` / `baseColorTexture`) uses `baseColorTexture.texCoord`
+     (`TEXCOORD_1` on all Twin Snakes actor models, per `tts-actor-material-maps.md`),
+     NOT `TEXCOORD_0` (which belongs to the `texmap0` primary/mask map).
+  2. `catalog32` gameplay glTFs already carry the Z-reflection `(x, y, -z)` from
+     `coordinates_gameplay.py`, where `-X` is Right (`joint_3..6` right arm,
+     `joint_6` right hand weapon grip, `joint_13..16` right leg) and `+X` is Left
+     (`joint_7..10` left arm, `joint_17..20` left leg), matching MGS1 `snake.kmd`
+     (`-X` right arm `bones 2..4`, `+X` left arm `bones 7..9`, `+Z` forward).
+     Un-reflecting Z `(x, y, -z)` and reversing triangle winding `(a, c, b)`
+     restores true un-mirrored right-handed MGS1 space.
+  3. Preserves per-texture `wrapS`/`wrapT` (`CLAMP_TO_EDGE` / `REPEAT` /
+     `MIRRORED_REPEAT`) and per-material `OPAQUE` / `MASK` / `BLEND` pass order
+     (opaque & alpha-mask submeshes first, alpha-blended hair/eyebrow/visor
+     submeshes sorted last).
 """
 import argparse
 import base64
@@ -25,10 +41,10 @@ MGS1_SNAKE_REST_WORLD = [
     (190.0, 265.0, -29.0),    #  7: L upper arm (+X)
     (190.0, 5.0, -79.0),      #  8: L forearm
     (190.0, -244.0, -32.0),   #  9: L hand
-    (-90.0, -255.0, -10.0),   # 10: R thigh
+    (-90.0, -255.0, -10.0),   # 10: R thigh (-X)
     (-90.0, -566.0, 27.0),    # 11: R shin
     (-90.0, -1074.0, -20.0),  # 12: R foot
-    (90.0, -253.0, -11.0),    # 13: L thigh
+    (90.0, -253.0, -11.0),    # 13: L thigh (+X)
     (90.0, -565.0, 28.0),     # 14: L shin
     (90.0, -1073.0, -19.0),   # 15: L foot
 ]
@@ -36,18 +52,18 @@ MGS1_SNAKE_REST_WORLD = [
 MGS1_GUARD_REST_WORLD = [
     (0.0, 0.0, 0.0),          #  0: pelvis
     (0.0, 0.0, 0.0),          #  1: torso
-    (-215.0, 335.0, -19.0),   #  2: R upper arm
+    (-215.0, 335.0, -19.0),   #  2: R upper arm (-X)
     (-215.0, 45.0, -26.0),    #  3: R forearm
     (-215.0, -194.0, 1.0),    #  4: R hand
     (0.0, 390.0, -35.0),      #  5: neck
     (0.0, 460.0, -21.0),      #  6: head
-    (215.0, 335.0, -19.0),    #  7: L upper arm
+    (215.0, 335.0, -19.0),    #  7: L upper arm (+X)
     (215.0, 45.0, -26.0),     #  8: L forearm
     (215.0, -194.0, 1.0),     #  9: L hand
-    (-90.0, -120.0, -39.0),   # 10: R thigh
+    (-90.0, -120.0, -39.0),   # 10: R thigh (-X)
     (-90.0, -509.0, -19.0),   # 11: R shin
     (-90.0, -1019.0, -69.0),  # 12: R foot
-    (90.0, -120.0, -39.0),    # 13: L thigh
+    (90.0, -120.0, -39.0),    # 13: L thigh (+X)
     (90.0, -510.0, -19.0),    # 14: L shin
     (90.0, -1020.0, -69.0),   # 15: L foot
 ]
@@ -57,30 +73,32 @@ SKELETON_PRESETS = {
     "guard": (MGS1_GUARD_REST_WORLD, 1000.0, -45.0),
 }
 
-# Retarget map from Twin Snakes Snake (00a5346d, 21 joints, rotated 180 deg Y)
-# to MGS1 snake.kmd (16 bones). Each entry is a list of (mgs1_bone, weight).
-TTS_TO_MGS1_SNAKE = {
-    0:  [(0, 1.0)],
-    1:  [(0, 0.5), (1, 0.5)],
-    2:  [(1, 1.0)],
-    3:  [(1, 0.65), (7, 0.35)],  # L clavicle
-    4:  [(7, 1.0)],              # L upper arm
-    5:  [(8, 1.0)],              # L forearm
-    6:  [(9, 1.0)],              # L hand
-    7:  [(1, 0.65), (2, 0.35)],  # R clavicle
-    8:  [(2, 1.0)],              # R upper arm
-    9:  [(3, 1.0)],              # R forearm
-    10: [(4, 1.0)],              # R hand
+# Verified Twin Snakes 21-joint -> MGS1 16-bone mapping (per
+# docs/spec/player/tts-held-handgun-presentation.md section 3.1:
+# 0->1->2 spine; 2->3->4->5->6 RIGHT arm; 2->7->8->9->10 LEFT arm;
+# 11->12 neck/head; 13..16 RIGHT leg (-X); 17..20 LEFT leg (+X)).
+TTS_TO_MGS1_BONES = {
+    0:  [(0, 1.0)],              # pelvis
+    1:  [(0, 0.5), (1, 0.5)],    # lower spine
+    2:  [(1, 1.0)],              # chest
+    3:  [(1, 0.65), (2, 0.35)],  # R clavicle (-X)
+    4:  [(2, 1.0)],              # R upper arm (-X)
+    5:  [(3, 1.0)],              # R forearm (-X)
+    6:  [(4, 1.0)],              # R hand (-X, weapon grip ordinal 6)
+    7:  [(1, 0.65), (7, 0.35)],  # L clavicle (+X)
+    8:  [(7, 1.0)],              # L upper arm (+X)
+    9:  [(8, 1.0)],              # L forearm (+X)
+    10: [(9, 1.0)],              # L hand (+X)
     11: [(5, 1.0)],              # neck
-    12: [(6, 1.0)],              # head
-    13: [(13, 1.0)],             # L thigh
-    14: [(14, 1.0)],             # L shin
-    15: [(15, 1.0)],             # L ankle
-    16: [(15, 1.0)],             # L toe
-    17: [(10, 1.0)],             # R thigh
-    18: [(11, 1.0)],             # R shin
-    19: [(12, 1.0)],             # R ankle
-    20: [(12, 1.0)],             # R toe
+    12: [(6, 1.0)],              # head (bandana anchor ordinal 12)
+    13: [(10, 1.0)],             # R thigh (-X)
+    14: [(11, 1.0)],             # R shin (-X)
+    15: [(12, 1.0)],             # R ankle (-X)
+    16: [(12, 1.0)],             # R toe (-X)
+    17: [(13, 1.0)],             # L thigh (+X)
+    18: [(14, 1.0)],             # L shin (+X)
+    19: [(15, 1.0)],             # L ankle (+X)
+    20: [(15, 1.0)],             # L toe (+X)
 }
 
 COMPONENT_FMT = {
@@ -161,28 +179,42 @@ def remap_skin(joints4, weights4, remap_table, n_bones):
     return tuple(js), tuple(ws)
 
 
-def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_shift=-120.0, rotate_y180=True):
+def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_shift=-120.0, unreflect_z=True):
     if rest_world is None:
         rest_world = MGS1_SNAKE_REST_WORLD
+
     base_dir = os.path.dirname(os.path.abspath(gltf_path))
     with open(gltf_path, "r", encoding="utf-8") as f:
         gltf = json.load(f)
     buffers = load_buffers(gltf, base_dir)
 
-    # Load all images as RGBA8
-    textures_rgba = []
-    for img_info in gltf.get("images", []):
-        uri = img_info["uri"]
-        img_path = os.path.normpath(os.path.join(base_dir, uri))
-        im = Image.open(img_path).convert("RGBA")
-        textures_rgba.append((im.width, im.height, im.tobytes()))
+    images = gltf.get("images", [])
+    samplers = gltf.get("samplers", [])
+    gltf_textures = gltf.get("textures", [])
 
-    # Map texture index -> image index
-    tex_to_img = [t.get("source", 0) for t in gltf.get("textures", [])]
+    # Build one GPU texture entry per glTF texture (preserving sampler wrapS/wrapT)
+    decoded_images = {}
+    textures_out = []
+    for t_idx, t_info in enumerate(gltf_textures):
+        src_idx = t_info.get("source", 0)
+        if src_idx not in decoded_images:
+            uri = images[src_idx]["uri"]
+            img_path = os.path.normpath(os.path.join(base_dir, uri))
+            im = Image.open(img_path).convert("RGBA")
+            decoded_images[src_idx] = (im.width, im.height, im.tobytes())
+        w, h, raw = decoded_images[src_idx]
+        samp_idx = t_info.get("sampler", 0)
+        wrap_s = 10497  # GL_REPEAT
+        wrap_t = 10497
+        if 0 <= samp_idx < len(samplers):
+            wrap_s = int(samplers[samp_idx].get("wrapS", 10497))
+            wrap_t = int(samplers[samp_idx].get("wrapT", 10497))
+        # Pack wrapS (low 16 bits) | wrapT (high 16 bits) into the 3rd u32 header word
+        wrap_packed = (wrap_s & 0xFFFF) | ((wrap_t & 0xFFFF) << 16)
+        textures_out.append((w, h, wrap_packed, raw))
 
     all_verts = []
-    all_inds = []
-    submeshes = []
+    raw_submeshes = []  # (is_blend, vertices_chunk, indices_chunk, tex_idx, flags)
 
     mats = gltf.get("materials", [])
     n_bones = len(rest_world)
@@ -190,6 +222,39 @@ def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_
     for mesh in gltf.get("meshes", []):
         for prim in mesh.get("primitives", []):
             attrs = prim["attributes"]
+            mat_idx = prim.get("material", 0)
+            tex_idx = 0
+            uv_set = 0
+            flags = 0  # bit0 = MASK, bit1 = doubleSided, bit2 = BLEND
+            is_blend = False
+
+            if 0 <= mat_idx < len(mats):
+                mat = mats[mat_idx]
+                pbr = mat.get("pbrMetallicRoughness", {})
+                # Prefer extras.actorMaterialMaps.finalColor if present, else baseColorTexture
+                actor_maps = mat.get("extras", {}).get("actorMaterialMaps", {})
+                final_col = actor_maps.get("finalColor") if isinstance(actor_maps, dict) else None
+                if isinstance(final_col, dict) and "texture" in final_col:
+                    tex_idx = int(final_col["texture"])
+                    uv_set = int(final_col.get("texCoord", 1))
+                elif "baseColorTexture" in pbr:
+                    bct = pbr["baseColorTexture"]
+                    tex_idx = int(bct["index"])
+                    uv_set = int(bct.get("texCoord", 0))
+
+                alpha_mode = mat.get("alphaMode", "OPAQUE")
+                if alpha_mode == "MASK":
+                    flags |= 1
+                elif alpha_mode == "BLEND":
+                    flags |= 4
+                    is_blend = True
+                if mat.get("doubleSided", False):
+                    flags |= 2
+
+            uv_attr_name = f"TEXCOORD_{uv_set}"
+            if uv_attr_name not in attrs:
+                uv_attr_name = "TEXCOORD_1" if "TEXCOORD_1" in attrs else "TEXCOORD_0"
+
             positions = read_accessor(gltf, buffers, attrs["POSITION"])
             normals = (
                 read_accessor(gltf, buffers, attrs["NORMAL"])
@@ -197,8 +262,8 @@ def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_
                 else [(0.0, 1.0, 0.0)] * len(positions)
             )
             uvs = (
-                read_accessor(gltf, buffers, attrs["TEXCOORD_0"])
-                if "TEXCOORD_0" in attrs
+                read_accessor(gltf, buffers, attrs[uv_attr_name])
+                if uv_attr_name in attrs
                 else [(0.0, 0.0)] * len(positions)
             )
             has_skin = "JOINTS_0" in attrs and "WEIGHTS_0" in attrs
@@ -206,34 +271,25 @@ def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_
             weights = read_accessor(gltf, buffers, attrs["WEIGHTS_0"]) if has_skin else [(1.0, 0.0, 0.0, 0.0)] * len(positions)
 
             if "indices" in prim:
-                indices = read_accessor(gltf, buffers, prim["indices"])
+                indices = list(read_accessor(gltf, buffers, prim["indices"]))
             else:
                 indices = list(range(len(positions)))
 
-            mat_idx = prim.get("material", 0)
-            tex_idx = 0
-            flags = 0
-            if 0 <= mat_idx < len(mats):
-                mat = mats[mat_idx]
-                pbr = mat.get("pbrMetallicRoughness", {})
-                if "baseColorTexture" in pbr:
-                    t_i = pbr["baseColorTexture"]["index"]
-                    if 0 <= t_i < len(tex_to_img):
-                        tex_idx = tex_to_img[t_i]
-                if mat.get("alphaMode") == "MASK":
-                    flags |= 1
-                if mat.get("doubleSided", False):
-                    flags |= 2
+            # Undo Z-reflection (x, y, -z): flips handedness back to right-handed,
+            # so reverse triangle winding (a, b, c) -> (a, c, b)!
+            if unreflect_z:
+                flipped = []
+                for t in range(0, len(indices) - 2, 3):
+                    flipped.extend((indices[t], indices[t + 2], indices[t + 1]))
+                indices = flipped
 
-            base_v = len(all_verts)
-            ind_off = len(all_inds)
-
+            v_chunk = []
             for p, n, uv, j4, w4 in zip(positions, normals, uvs, joints, weights):
                 px, py, pz = float(p[0]), float(p[1]), float(p[2])
                 nx, ny, nz = float(n[0]), float(n[1]), float(n[2])
-                if rotate_y180:
-                    px, pz = -px, -pz
-                    nx, nz = -nx, -nz
+                if unreflect_z:
+                    pz = -pz
+                    nz = -nz
                 px = px * scale
                 py = py * scale + y_shift
                 pz = pz * scale
@@ -242,29 +298,37 @@ def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_
                     nx /= nlen; ny /= nlen; nz /= nlen
                 else:
                     nx, ny, nz = 0.0, 1.0, 0.0
-                mj, mw = remap_skin(j4, w4, TTS_TO_MGS1_SNAKE, n_bones)
-                all_verts.append((px, py, pz, nx, ny, nz, float(uv[0]), float(uv[1]), mj, mw))
+                mj, mw = remap_skin(j4, w4, TTS_TO_MGS1_BONES, n_bones)
+                v_chunk.append((px, py, pz, nx, ny, nz, float(uv[0]), float(uv[1]), mj, mw))
 
-            for idx in indices:
-                all_inds.append(base_v + int(idx))
+            raw_submeshes.append((is_blend, v_chunk, indices, tex_idx, flags))
 
-            submeshes.append((ind_off, len(indices), tex_idx, flags))
+    # Emit opaque/mask submeshes first, alpha-blend submeshes second
+    raw_submeshes.sort(key=lambda item: 1 if item[0] else 0)
+
+    all_inds = []
+    submeshes = []
+    for _is_blend, v_chunk, indices, tex_idx, flags in raw_submeshes:
+        base_v = len(all_verts)
+        ind_off = len(all_inds)
+        all_verts.extend(v_chunk)
+        for idx in indices:
+            all_inds.append(base_v + int(idx))
+        submeshes.append((ind_off, len(indices), tex_idx, flags))
 
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     with open(out_path, "wb") as out:
-        # Header (32 bytes)
         out.write(struct.pack(
             "<4s7I",
             b"MHD1",
             1,
             model_id,
             n_bones,
-            len(textures_rgba),
+            len(textures_out),
             len(submeshes),
             len(all_verts),
             len(all_inds),
         ))
-        # Inverse bind matrices: pure translation T(-rest_world[b]), column-major
         for rx, ry, rz in rest_world:
             mat = [
                 1.0, 0.0, 0.0, 0.0,
@@ -273,7 +337,6 @@ def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_
                 -rx, -ry, -rz, 1.0,
             ]
             out.write(struct.pack("<16f", *mat))
-        # Vertices (52 bytes each: 8f + 4B + 4f)
         for px, py, pz, nx, ny, nz, u, v, mj, mw in all_verts:
             out.write(struct.pack(
                 "<8f4B4f",
@@ -281,19 +344,16 @@ def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_
                 mj[0], mj[1], mj[2], mj[3],
                 mw[0], mw[1], mw[2], mw[3],
             ))
-        # Indices (uint32)
         out.write(struct.pack(f"<{len(all_inds)}I", *all_inds))
-        # Submeshes (16 bytes each)
         for ioff, icnt, tidx, flg in submeshes:
             out.write(struct.pack("<4I", ioff, icnt, tidx, flg))
-        # Textures
-        for w, h, raw in textures_rgba:
-            out.write(struct.pack("<4I", w, h, 0, len(raw)))
+        for w, h, wrap_packed, raw in textures_out:
+            out.write(struct.pack("<4I", w, h, wrap_packed, len(raw)))
             out.write(raw)
 
     print(f"Wrote {out_path} ({os.path.getsize(out_path)} bytes): "
           f"bones={n_bones} verts={len(all_verts)} tris={len(all_inds)//3} "
-          f"submeshes={len(submeshes)} textures={len(textures_rgba)}")
+          f"submeshes={len(submeshes)} textures={len(textures_out)}")
 
 
 def main():
