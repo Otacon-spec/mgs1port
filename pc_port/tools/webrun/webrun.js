@@ -44,6 +44,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   fs.mkdirSync(outDir, { recursive: true });
   const log = fs.createWriteStream(path.join(outDir, 'console.log'));
   /* --profile DIR keeps the browser profile (and so the IndexedDB memory cards) between runs */
+  const keepProfile = !!opt('profile', '');
   const profile = opt('profile', '') || fs.mkdtempSync(path.join(os.tmpdir(), 'mgsweb-'));
   fs.mkdirSync(profile, { recursive: true });
   const proc = spawn(chrome, [
@@ -61,7 +62,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       target = list.find(t => t.type === 'page');
     } catch (e) { /* not up yet */ }
   }
-  if (!target) { console.error('chrome did not start'); proc.kill(); process.exit(1); }
+  if (!target) { console.error('chrome did not start'); proc.kill(); if (!keepProfile) fs.rmSync(profile, { recursive: true, force: true }); process.exit(1); }
 
   const ws = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise(r => ws.addEventListener('open', r));
@@ -133,5 +134,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ws.close();
   proc.kill();
   log.end();
-  setTimeout(() => process.exit(0), 300);
+  /* a throwaway profile caches the disc images: hundreds of MB per run */
+  setTimeout(() => {
+    if (!keepProfile) { try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) { /* still locked */ } }
+    process.exit(0);
+  }, 1500);
 })();
