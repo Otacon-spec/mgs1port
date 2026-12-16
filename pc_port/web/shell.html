@@ -21,7 +21,7 @@ var Module = {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.arrayBuffer();
     }).then(function (buf) {
-      FS.mkdir('/disc');
+      try { FS.mkdir('/disc'); } catch (e) {}
       FS.writeFile('/disc/mgs1.bin', new Uint8Array(buf));
       Module.print('disc image loaded: ' + buf.byteLength + ' bytes');
       Module.removeRunDependency('disc');
@@ -29,6 +29,25 @@ var Module = {
       Module.printErr('cannot load disc image: ' + e);
       Module.removeRunDependency('disc');
     });
+    /* The other disc of the set, for the disc change. Optional: without it
+     * the game simply keeps asking for it. ?disc2=URL, or mgs1 <-> mgs2. */
+    var other = new URLSearchParams(location.search).get('disc2') ||
+      (/mgs1\.bin$/.test(disc) ? disc.replace(/mgs1\.bin$/, 'mgs2.bin') :
+       /mgs2\.bin$/.test(disc) ? disc.replace(/mgs2\.bin$/, 'mgs1.bin') : '');
+    if (other && other !== 'none') {
+      Module.addRunDependency('disc2');
+      fetch(other).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.arrayBuffer();
+      }).then(function (buf) {
+        try { FS.mkdir('/disc'); } catch (e) {}
+        FS.writeFile('/disc/other.bin', new Uint8Array(buf));
+        Module.print('other disc image loaded: ' + buf.byteLength + ' bytes');
+        Module.removeRunDependency('disc2');
+      }).catch(function () {
+        Module.removeRunDependency('disc2');
+      });
+    }
   }],
 };
 </script>

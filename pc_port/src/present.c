@@ -59,20 +59,33 @@ static void mgs_pc_debug_movie(void)
     g_mgs_debug_movie = -1;
 }
 
+/* A second warp: -warp2 STAGE -warp2-frame N. */
+const char *g_mgs_warp2_stage;
+int         g_mgs_warp2_frame = 2600;
+
 static void mgs_pc_debug_warp(void)
 {
     int code;
 
+    const char *stage = NULL;
 
-    if (!g_mgs_warp_stage || g_mgs_presented != g_mgs_warp_frame)
+    if (g_mgs_warp_stage && g_mgs_presented == g_mgs_warp_frame)
+    {
+        stage = g_mgs_warp_stage;
+    }
+    else if (g_mgs_warp2_stage && g_mgs_presented == g_mgs_warp2_frame)
+    {
+        stage = g_mgs_warp2_stage; /* e.g. after "-warp change" put disc 2 in */
+    }
+    if (!stage)
     {
         return;
     }
-    code = GV_StrCode(g_mgs_warp_stage);
+    code = GV_StrCode(stage);
     mgs_pc_set_stage_flags(code);
-    GM_SetArea(code, (char *)g_mgs_warp_stage);
+    GM_SetArea(code, (char *)stage);
     GM_LoadRequest = 1;
-    printf("[MGS] debug warp to stage '%s'\n", g_mgs_warp_stage);
+    printf("[MGS] debug warp to stage '%s'\n", stage);
 }
 
 /* Debug: -pos logs the player's position twice a second (for scripted runs). */

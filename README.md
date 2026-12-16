@@ -43,6 +43,8 @@ Place your own *Metal Gear Solid: Integral (Japan) (Disc 1)* `.bin` image at:
 pc_port/build-wasm/disc/mgs1.bin
 ```
 
+Disc 2 is optional: put its image next to it as `pc_port/build-wasm/disc/mgs2.bin` and the disc change happens by itself when the game asks for it (press Start on that screen, as on the console).
+
 Serve `pc_port/build-wasm/` over local HTTP and open `http://127.0.0.1:8766/mgs.html`:
 ```bash
 python3 -m http.server 8766 --directory pc_port/build-wasm --bind 127.0.0.1
@@ -79,7 +81,7 @@ python3 -m http.server 8766 --directory pc_port/build-wasm --bind 127.0.0.1
 - [ ] Native desktop builds for macOS, Linux, and Windows (SDL2 + OpenGL)
 - [x] Persistent Memory Card storage in the browser (PsyCross card emulation on IndexedDB): save, reload, load tested
 - [ ] Memory Card storage as local files in the native builds
-- [ ] Disc 1 ↔ Disc 2 swap support
+- [x] Disc 1 ↔ Disc 2 swap (the web shell loads both images; the game's own disc change screen does the rest)
 - [ ] Gamepad / DualShock input & vibration
 
 ### Milestone 4 — Full Playthrough & Overlay Compatibility

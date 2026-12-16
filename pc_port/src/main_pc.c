@@ -21,6 +21,8 @@ extern void PsyX_CDFS_Init(const char *imageFileName, int track, int sectorSize)
 
 extern const char *g_mgs_warp_stage;
 extern int         g_mgs_warp_frame;
+extern const char *g_mgs_warp2_stage;
+extern int         g_mgs_warp2_frame;
 extern int         g_mgs_debug_movie;
 extern int         g_mgs_debug_pos;
 extern int         g_mgs_debug_god;
@@ -122,6 +124,14 @@ int main(int argc, char **argv)
         {
             g_mgs_debug_god = 1;
         }
+        else if (!strcmp(argv[i], "-warp2") && i + 1 < argc)
+        {
+            g_mgs_warp2_stage = argv[++i];
+        }
+        else if (!strcmp(argv[i], "-warp2-frame") && i + 1 < argc)
+        {
+            g_mgs_warp2_frame = atoi(argv[++i]);
+        }
         else if (!strcmp(argv[i], "-warp-frame") && i + 1 < argc)
         {
             g_mgs_warp_frame = atoi(argv[++i]);
@@ -135,6 +145,7 @@ int main(int argc, char **argv)
     PsyX_Initialise("Metal Gear Solid", 640, 480, 0);
     PsyX_CDFS_Init(s_disc, 0, 0);
     mgs_cd_open(s_disc);
+    mgs_cd_open_other("/disc/other.bin");
 
     if (s_spu_renderer && !PsyX_SPUAL_ConfigureRenderer(s_spu_renderer, 0, 0, 0))
     {

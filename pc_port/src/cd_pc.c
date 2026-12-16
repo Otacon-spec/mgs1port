@@ -32,6 +32,7 @@
 typedef void (*CdlCB)(unsigned char, unsigned char *);
 
 static FILE    *s_disc;
+static FILE    *s_other;      /* the other disc of the set, if its image is there */
 static int      s_mode;
 static int      s_pos;        /* LBA of the next sector (image relative) */
 static int      s_reading;
@@ -55,6 +56,48 @@ int mgs_cd_open(const char *path)
         return 0;
     }
     return 1;
+}
+
+/* The second disc image is optional. */
+void mgs_cd_open_other(const char *path)
+{
+    s_other = fopen(path, "rb");
+    if (s_other)
+    {
+        MGS_LOG("other disc image: %s", path);
+    }
+}
+
+/*
+ * Disc change. The screens that ask for the other disc poll the drive status
+ * (CdlNop, used nowhere else) waiting for the lid to open and close again.
+ * After a second of that, play it out with the other image: lid open for a
+ * moment, discs exchanged, lid closed. The game then checks the disc itself
+ * and, if it is still not the one it wants, starts polling again.
+ */
+static int s_nop_polls;
+
+static int disc_change_poll(void)
+{
+    FILE *t;
+
+    if (!s_other)
+    {
+        return 0;
+    }
+    s_nop_polls++;
+    if (s_nop_polls == 60)
+    {
+        t = s_disc;
+        s_disc = s_other;
+        s_other = t;
+        printf("[MGS] disc changed\n");
+    }
+    if (s_nop_polls > 120)
+    {
+        s_nop_polls = 121; /* closed until the game goes off to check the disc */
+    }
+    return s_nop_polls >= 60 && s_nop_polls <= 120; /* lid open */
 }
 
 int mgs_CdInit(void)
@@ -123,6 +166,17 @@ int mgs_CdControl(unsigned char com, unsigned char *param, unsigned char *result
     {
         memset(result, 0, 8);
         result[0] = 0x02; /* status: motor on */
+    }
+    if (com == CdlNop)
+    {
+        if (disc_change_poll() && result)
+        {
+            result[0] |= 0x10; /* CdlStatShellOpen */
+        }
+    }
+    else if (com == CdlReadN || com == CdlReadS)
+    {
+        s_nop_polls = 0;
     }
     return 1;
 }

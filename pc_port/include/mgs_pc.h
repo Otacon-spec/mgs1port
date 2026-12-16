@@ -58,6 +58,7 @@ void mgs_pc_apply_data_fixups(void);
 
 /* src/cd_pc.c */
 int  mgs_cd_open(const char *path);
+void mgs_cd_open_other(const char *path);
 void mgs_cd_on_vblank(void);
 
 /* src/psx_memory.c */
