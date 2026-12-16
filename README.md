@@ -73,7 +73,7 @@ python3 -m http.server 8766 --directory pc_port/build-wasm --bind 127.0.0.1
 - [ ] Listen through the audio and fix what is wrong (timing jitter of the emulated interrupt, reverb, volume), then delete the `-stream 0` bypass code
 - [x] Implement MDEC / STR video decoding for FMV playback
 - [x] FMV sound (XA audio sectors)
-- [ ] FMV picture fades
+- [x] FMV picture fades
 
 ### Milestone 3 — Native Desktop Targets & Saves
 - [ ] Native desktop builds for macOS, Linux, and Windows (SDL2 + OpenGL)

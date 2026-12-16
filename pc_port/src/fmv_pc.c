@@ -549,11 +549,20 @@ static void mdec_decode(const uint8_t *bs, unsigned size, int width, int height)
  */
 static uint16_t *s_shown; /* copy of the last complete frame */
 
+/* game/movie.c fades the picture in and out by subtracting this much. */
+static int s_fade;
+
 static void fmv_keep_frame(void)
 {
+    s_fade = 0; /* the game asks again for every frame it wants dimmed */
     s_shown_w = s_pix_w;
     s_shown_h = s_pix_h;
     memcpy(s_shown, s_pix, (size_t)s_pix_w * s_pix_h * sizeof(uint16_t));
+}
+
+void mgs_pc_fmv_set_fade(int fade)
+{
+    s_fade = fade;
 }
 
 void mgs_pc_fmv_draw(void)
@@ -563,7 +572,7 @@ void mgs_pc_fmv_draw(void)
     static DR_TPAGE tpage[2];
     static SPRT     sprt[2];
     RECT            rect;
-    int             i, x, w;
+    int             i, x, w, level;
 
     if (!s_str_on || s_shown_w <= 0)
     {
@@ -577,6 +586,7 @@ void mgs_pc_fmv_draw(void)
     rect.h = s_shown_h;
     LoadImage(&rect, (u_long *)s_shown);
 
+    level = 128 * (255 - s_fade) / 255;
     ClearOTagR(ot, 1);
     for (i = 0, x = 0; i < 2 && x < s_shown_w; i++, x += 256)
     {
@@ -587,7 +597,7 @@ void mgs_pc_fmv_draw(void)
         }
 
         setSprt(&sprt[i]); /* PsyCross drops raw-texture (code | 1) sprites */
-        setRGB0(&sprt[i], 128, 128, 128);
+        setRGB0(&sprt[i], level, level, level);
         setXY0(&sprt[i], x, 24);
         setUV0(&sprt[i], 0, 24);
         setWH(&sprt[i], w, s_shown_h);

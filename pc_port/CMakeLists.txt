@@ -52,6 +52,8 @@ if(EMSCRIPTEN)
     string(REPLACE "#define SZ_TABLE_BITS 18" "#define SZ_TABLE_BITS 14" _px_gpu "${_px_gpu}")
     string(REPLACE "#define MAX_DRAW_SPLITS\t 16384" "#define MAX_DRAW_SPLITS\t 2048" _px_gpu "${_px_gpu}")
     string(REPLACE "#define PSYX_FAR_QUAD_MAX (1 << 18)" "#define PSYX_FAR_QUAD_MAX (1 << 8)" _px_gpu "${_px_gpu}")
+    # DR_STP is not emulated; the codec sends one every frame and each was logged
+    string(REPLACE "eprintf(\"Mask setting: %08x\\n\", code);" "(void)0;" _px_gpu "${_px_gpu}")
     file(WRITE "${PSYCROSS_PATCHED}/src/gpu/PsyX_GPU.cpp" "${_px_gpu}")
     file(READ "${PSYCROSS_DIR}/src/gte/PsyX_GTE.cpp" _px_gte)
     string(REPLACE "#define TWIN_BITS 14" "#define TWIN_BITS 12" _px_gte "${_px_gte}")

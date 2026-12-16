@@ -177,6 +177,16 @@ static void Movie_800C47E8(void)
     movie_work.f2C = 1;
 }
 
+#ifdef MGS_PC_PORT
+/* The PC build draws the picture itself, once per scene (pc_port/src/fmv_pc.c),
+   so a tile subtracted from the frame buffer here would land under it. */
+extern void mgs_pc_fmv_set_fade(int fade);
+
+static void set_fade(int fade)
+{
+    mgs_pc_fmv_set_fade(CLAMP(fade, 0, 255));
+}
+#else
 static void set_fade(int fade)
 {
     TILE      tile;
@@ -199,6 +209,7 @@ static void set_fade(int fade)
 
     DrawSync(0);
 }
+#endif
 
 static void Act2(Work *work)
 {
