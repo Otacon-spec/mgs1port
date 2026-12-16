@@ -22,14 +22,37 @@ An open-source PC / WebAssembly port of **Metal Gear Solid: Integral** (PS1), bu
 
 ---
 
-## Building (WebAssembly / Emscripten)
+## Building & Running (macOS, Linux & Windows)
 
-### Prerequisites
-- [Emscripten](https://emscripten.org/) (`emcmake`, `em++`)
-- CMake >= 3.16 and Ninja
-- Python 3 (for overlay codegen tools, if regenerating `pc_port/gen/`)
+> **Note:** The port currently runs in any modern WebGL2 browser (Chrome, Edge, Firefox, Safari) via **WebAssembly / Emscripten** on **macOS, Linux, and Windows**. Native desktop executables are planned for Milestone 3.
 
-### Build & Run
+### 1. Install Prerequisites
+
+#### macOS (Homebrew)
+```bash
+brew install git cmake ninja python3 emscripten
+```
+
+#### Linux (Ubuntu / Debian)
+```bash
+sudo apt update && sudo apt install -y git cmake ninja-build python3
+git clone https://github.com/emscripten-core/emsdk.git ~/emsdk
+cd ~/emsdk && ./emsdk install latest && ./emsdk activate latest
+source ~/emsdk/emsdk_env.sh
+```
+
+#### Windows (PowerShell + emsdk, or WSL2)
+- **Option A — Native PowerShell:** Install [Git](https://git-scm.com/), [CMake](https://cmake.org/download/), [Ninja](https://ninja-build.org/) (`winget install Git.Git Kitware.CMake Ninja-build.Ninja Python.Python.3.12`), then install [emsdk](https://emscripten.org/docs/getting_started/downloads.html):
+  ```powershell
+  git clone https://github.com/emscripten-core/emsdk.git C:\emsdk
+  cd C:\emsdk
+  .\emsdk install latest
+  .\emsdk activate latest
+  .\emsdk_env.ps1
+  ```
+- **Option B — WSL2 (Ubuntu):** Follow the **Linux** steps above inside WSL2; `http://127.0.0.1:8765/mgs.html` opens directly in your Windows browser.
+
+### 2. Clone & Build
 ```bash
 git clone --recursive https://github.com/Otacon-spec/mgs1port.git
 cd mgs1port
@@ -38,17 +61,28 @@ emcmake cmake -S pc_port -B pc_port/build-wasm -G Ninja
 ninja -C pc_port/build-wasm mgs
 ```
 
-Place your own *Metal Gear Solid: Integral (Japan) (Disc 1)* `.bin` image at:
-```
+### 3. Add Your Disc Image
+Place your own legally obtained *Metal Gear Solid: Integral (Japan) (Disc 1)* (`SLPM-86247`) `.bin` image at:
+```text
 pc_port/build-wasm/disc/mgs1.bin
 ```
+Disc 2 is optional: put its image next to it as `pc_port/build-wasm/disc/mgs2.bin` and the disc change happens automatically when the game asks for it (press Start on that screen, as on the console).
 
-Disc 2 is optional: put its image next to it as `pc_port/build-wasm/disc/mgs2.bin` and the disc change happens by itself when the game asks for it (press Start on that screen, as on the console).
+### 4. Run the Game
 
-Then start it (serves `pc_port/build-wasm/` on a local port and opens the browser):
+#### macOS & Linux (and WSL2)
+Starts a local HTTP server for `pc_port/build-wasm/` and opens your browser:
 ```bash
-pc_port/run.sh
+./pc_port/run.sh
 ```
+
+#### Windows (PowerShell)
+```powershell
+python -m http.server 8765 --directory pc_port/build-wasm
+```
+Then open **`http://127.0.0.1:8765/mgs.html`** in Chrome, Edge, or Firefox.
+
+> **Resolution tip:** Default resolution is `1280×960` (4× PS1). You can override it via URL query args, e.g. `http://127.0.0.1:8765/mgs.html?args=-res+640x480`.
 
 ### Default Controls
 
