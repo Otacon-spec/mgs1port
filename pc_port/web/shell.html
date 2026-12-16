@@ -1,10 +1,45 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Metal Gear Solid - PC port (wasm)</title>
-<style>body{margin:0;background:#000;color:#8f8;font:12px monospace}canvas{display:block;margin:0 auto;height:82vh;width:auto;max-width:100vw}#log{white-space:pre;max-height:18vh;overflow:auto}</style>
+<style>body{margin:0;background:#000;color:#8f8;font:12px monospace}canvas{display:block;margin:0 auto;height:82vh;width:auto;max-width:100vw}#log{white-space:pre;max-height:18vh;overflow:auto}#audio-banner{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:rgba(0,40,0,0.92);color:#9f9;border:1px solid #4c4;padding:6px 14px;font:13px monospace;cursor:pointer;z-index:10;display:none}</style>
 </head><body>
+<div id="audio-banner">Click anywhere or press a key to enable audio</div>
 <canvas id="canvas" width="1280" height="960" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
 <div id="log"></div>
 <script>
+/* Track every AudioContext created by Emscripten/OpenAL/SDL2 so we can resume
+ * it on the first user gesture (browsers block autoplay until click/keydown). */
+(function () {
+  var ctxs = [];
+  var banner = document.getElementById('audio-banner');
+  function updateBanner() {
+    var anySuspended = ctxs.some(function (c) { return c && c.state === 'suspended'; });
+    banner.style.display = anySuspended ? 'block' : 'none';
+  }
+  function unlockAudio() {
+    ctxs.forEach(function (c) {
+      if (c && c.state === 'suspended' && c.resume) {
+        c.resume().then(updateBanner).catch(function () {});
+      }
+    });
+    updateBanner();
+  }
+  ['AudioContext', 'webkitAudioContext'].forEach(function (name) {
+    var Orig = window[name];
+    if (!Orig) return;
+    window[name] = function () {
+      var ctx = new (Function.prototype.bind.apply(Orig, [null].concat(Array.prototype.slice.call(arguments))))();
+      ctxs.push(ctx);
+      ctx.addEventListener && ctx.addEventListener('statechange', updateBanner);
+      setTimeout(updateBanner, 100);
+      return ctx;
+    };
+    window[name].prototype = Orig.prototype;
+  });
+  ['pointerdown', 'mousedown', 'keydown', 'touchstart'].forEach(function (ev) {
+    window.addEventListener(ev, unlockAudio, { capture: true, passive: true });
+  });
+  banner.addEventListener('click', unlockAudio);
+})();
 var logEl = document.getElementById('log');
 var Module = {
   canvas: document.getElementById('canvas'),
