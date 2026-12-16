@@ -59,6 +59,11 @@ if(EMSCRIPTEN)
     string(REPLACE "#define PSYX_FAR_QUAD_MAX (1 << 18)" "#define PSYX_FAR_QUAD_MAX (1 << 8)" _px_gpu "${_px_gpu}")
     # DR_STP is not emulated; the codec sends one every frame and each was logged
     string(REPLACE "eprintf(\"Mask setting: %08x\\n\", code);" "(void)0;" _px_gpu "${_px_gpu}")
+    # MGS uses a horizontal double buffer (0..319 and 320..639), whereas Silent Hill
+    # uses a vertical one. Prevent PsyCross from mistaking buffer 1's radar DR_AREA
+    # (x=555, w=69, h=52) for an offscreen VRAM scratchpad (dfe=0).
+    string(REPLACE "if (activeDrawEnv.clip.x >= 320 &&" "if (activeDrawEnv.clip.x >= 640 &&" _px_gpu "${_px_gpu}")
+    string(REPLACE "else if (activeDrawEnv.clip.x >= 320 &&" "else if (activeDrawEnv.clip.x >= 640 &&" _px_gpu "${_px_gpu}")
     file(WRITE "${PSYCROSS_PATCHED}/src/gpu/PsyX_GPU.cpp" "${_px_gpu}")
     file(READ "${PSYCROSS_DIR}/src/gte/PsyX_GTE.cpp" _px_gte)
     string(REPLACE "#define TWIN_BITS 14" "#define TWIN_BITS 12" _px_gte "${_px_gte}")
