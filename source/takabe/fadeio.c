@@ -130,10 +130,17 @@ static int GetResources(Work *work, int mode, int shade)
     setTile(&prims->tile[0]);
     setSemiTrans(&prims->tile[0], 1);
 
+#ifdef MGS_PC_PORT
+    prims->tile[0].w = FRAME_WIDTH + 320;
+    prims->tile[0].h = FRAME_HEIGHT;
+    prims->tile[0].x0 = -160;
+    prims->tile[0].y0 = 0;
+#else
     prims->tile[0].w = FRAME_WIDTH;
     prims->tile[0].h = FRAME_HEIGHT;
     prims->tile[0].x0 = 0;
     prims->tile[0].y0 = 0;
+#endif
     prims->tile[1] = prims->tile[0];
     if (!(mode & MODE_FADEIN))
     {
