@@ -89,11 +89,20 @@ void mgs_pc_on_vblank(void)
             if (pressed(1))  lo &= ~0x20; /* B -> Circle */
             if (pressed(0))  lo &= ~0x40; /* A -> Cross */
             if (pressed(2))  lo &= ~0x80; /* X -> Square */
-            /* Also mirror left stick onto D-Pad for menus & digital movement */
-            var lx = a.length > 0 ? a[0] : 0;
-            var ly = a.length > 1 ? a[1] : 0;
-            var rx = a.length > 2 ? a[2] : 0;
-            var ry = a.length > 3 ? a[3] : 0;
+            /* Left/Right analog sticks with deadzone + sh1pc-style sensitivity
+             * curve (default 1.33, configurable via window.__mgsStickSens). */
+            var sens = (typeof window !== 'undefined' && window.__mgsStickSens) ? window.__mgsStickSens : 1.33;
+            var dz = 0.14;
+            var shape = function(v) {
+                if (Math.abs(v) < dz) return 0;
+                var s = (Math.abs(v) - dz) / (1 - dz);
+                s = Math.min(1, s * sens);
+                return v < 0 ? -s : s;
+            };
+            var lx = shape(a.length > 0 ? a[0] : 0);
+            var ly = shape(a.length > 1 ? a[1] : 0);
+            var rx = shape(a.length > 2 ? a[2] : 0);
+            var ry = shape(a.length > 3 ? a[3] : 0);
             if (ly < -0.45) hi &= ~0x10;
             if (lx >  0.45) hi &= ~0x20;
             if (ly >  0.45) hi &= ~0x40;

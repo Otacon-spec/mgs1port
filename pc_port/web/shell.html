@@ -15,9 +15,29 @@ canvas{display:block;max-width:100vw;max-height:82vh;width:auto;height:auto;outl
 #disc-drop.over{background:#0e330e;border-color:#9f9}
 .btn{display:inline-block;margin:6px 4px;padding:7px 14px;border:1px solid #4c4;background:#0b280b;color:#cfc;font:12px monospace;cursor:pointer}
 .btn:hover{background:#144014}
+#toolbar{position:fixed;top:8px;right:10px;z-index:25;display:flex;gap:6px}
+#toolbar button{background:rgba(4,20,4,0.85);color:#9f9;border:1px solid #383;padding:4px 9px;font:11px monospace;cursor:pointer}
+#toolbar button:hover{background:#103810;border-color:#8f8}
+#opt-panel{position:fixed;top:38px;right:10px;z-index:25;background:rgba(3,16,3,0.95);border:1px solid #4c4;padding:12px 14px;width:250px;display:none;font:12px monospace;color:#cfc}
+#opt-panel label{display:flex;justify-content:space-between;align-items:center;margin:7px 0;gap:8px}
+#opt-panel select{background:#082008;color:#9f9;border:1px solid #383;font:11px monospace;padding:2px 4px}
+#opt-panel .note{font-size:10px;color:#7a7;margin-top:8px;line-height:1.35}
 </style>
 </head><body>
 <div id="audio-banner">Click anywhere or press a key to enable audio</div>
+<div id="toolbar">
+  <button id="btn-fs" title="Fullscreen (F)">Fullscreen</button>
+  <button id="btn-opt">Options</button>
+</div>
+<div id="opt-panel">
+  <div style="font-weight:bold;margin-bottom:6px;color:#9f9">mgs1port Quick Options</div>
+  <label>Aspect <select id="opt-wide"><option value="1">16:9 Hor+</option><option value="0">4:3 Classic</option></select></label>
+  <label>PGXP <select id="opt-pgxp"><option value="1">On (stable 3D)</option><option value="0">Off (PS1 raw)</option></select></label>
+  <label>Resolution <select id="opt-res"><option value="auto">Auto HD (1280)</option><option value="1920x1080">1920x1080</option><option value="1280x720">1280x720</option><option value="1280x960">1280x960 (4:3)</option><option value="640x480">640x480</option></select></label>
+  <label>Stick Sens <select id="opt-sens"><option value="1.0">1.00 (linear)</option><option value="1.33">1.33 (default)</option><option value="1.6">1.60 (snappy)</option></select></label>
+  <div style="margin-top:10px;text-align:right"><button id="opt-apply" class="btn" style="margin:0;padding:4px 10px">Apply &amp; Reload</button></div>
+  <div class="note">Stick sensitivity applies live. Video options reload the page (saves in IndexedDB are kept).</div>
+</div>
 <div id="disc-picker"><div id="disc-card">
   <h2>Metal Gear Solid: Integral — Select Disc Image</h2>
   <p>No disc image was found on the local server. Select your own legally obtained <b>SLPM-86247 (Disc 1 .bin)</b> — everything stays 100% local in your browser.</p>
@@ -65,12 +85,49 @@ canvas{display:block;max-width:100vw;max-height:82vh;width:auto;height:auto;outl
 
 var logEl = document.getElementById('log');
 var urlParams = new URLSearchParams(location.search);
+var savedOpts = {};
+try { savedOpts = JSON.parse(localStorage.getItem('mgs1port_opts') || '{}'); } catch (e) {}
+window.__mgsStickSens = parseFloat(savedOpts.sens || '1.33') || 1.33;
+
 var mgsArgs = (urlParams.get('args') || '').split(' ').filter(Boolean);
+if (mgsArgs.indexOf('-wide') < 0 && savedOpts.wide !== undefined) { mgsArgs.push('-wide', String(savedOpts.wide)); }
+if (mgsArgs.indexOf('-pgxp') < 0 && savedOpts.pgxp !== undefined) { mgsArgs.push('-pgxp', String(savedOpts.pgxp)); }
+if (mgsArgs.indexOf('-res')  < 0 && savedOpts.res && savedOpts.res !== 'auto') { mgsArgs.push('-res', String(savedOpts.res)); }
+
 var canvasEl = document.getElementById('canvas');
 if (mgsArgs.indexOf('-wide') >= 0 && mgsArgs[mgsArgs.indexOf('-wide') + 1] === '0') {
   canvasEl.width = 1280;
   canvasEl.height = 960;
 }
+
+(function () {
+  var panel = document.getElementById('opt-panel');
+  var selWide = document.getElementById('opt-wide');
+  var selPgxp = document.getElementById('opt-pgxp');
+  var selRes  = document.getElementById('opt-res');
+  var selSens = document.getElementById('opt-sens');
+  selWide.value = savedOpts.wide !== undefined ? String(savedOpts.wide) : '1';
+  selPgxp.value = savedOpts.pgxp !== undefined ? String(savedOpts.pgxp) : '1';
+  selRes.value  = savedOpts.res  || 'auto';
+  selSens.value = String(savedOpts.sens || '1.33');
+  selSens.onchange = function () {
+    window.__mgsStickSens = parseFloat(selSens.value) || 1.33;
+    savedOpts.sens = selSens.value;
+    try { localStorage.setItem('mgs1port_opts', JSON.stringify(savedOpts)); } catch (e) {}
+  };
+  document.getElementById('btn-opt').onclick = function () {
+    panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+  };
+  document.getElementById('opt-apply').onclick = function () {
+    var next = { wide: selWide.value, pgxp: selPgxp.value, res: selRes.value, sens: selSens.value };
+    try { localStorage.setItem('mgs1port_opts', JSON.stringify(next)); } catch (e) {}
+    location.reload();
+  };
+  document.getElementById('btn-fs').onclick = function () {
+    if (!document.fullscreenElement) { (canvasEl.requestFullscreen || document.documentElement.requestFullscreen).call(canvasEl); }
+    else { document.exitFullscreen && document.exitFullscreen(); }
+  };
+})();
 
 function showDiscPicker(onReady) {
   var picker = document.getElementById('disc-picker');
