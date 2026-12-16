@@ -50,12 +50,16 @@
 extern GLuint GR_ScreenFBO(void);
 extern float  g_PsxWorldOrtho[4];
 extern int    g_PsxWorldOrthoValid;
+extern int    g_PsxUsePgxp;
+extern int    g_cfg_pgxpZBuffer;
+extern float  PGXP_GetSzMax(void);
 extern SVECTOR DG_Ambient;
 extern int    GM_GameStatus;
 #include "game/game.h"
 extern DG_CHANL DG_Chanls[3];
 
 static int s_debug_cam_mode = 0;
+static int s_world_depth_active = 0;
 
 #define HD_MAX_BONES   24
 #define HD_MAX_DRAWS   64
@@ -178,14 +182,14 @@ static const char *kVertSrc =
     "    float H = u_projA.x;\n"
     "    float oL = u_projA.y, oR = u_projA.z, oT = u_projA.w, oB = u_projB.x;\n"
     "    float ox = u_projB.y, oy = u_projB.z;\n"
+    "    float szMax = max(u_projB.w, 1024.0);\n"
     "    float vz = max(viewP.z, 16.0);\n"
     "    float wSpan = max(oR - oL, 1.0);\n"
     "    float hSpan = max(oB - oT, 1.0);\n"
     "    float cx = (2.0 * H * viewP.x + (2.0 * (ox - oL) - wSpan) * vz) / wSpan;\n"
     "    float cy = (-2.0 * H * viewP.y + (hSpan - 2.0 * (oy - oT)) * vz) / hSpan;\n"
-    "    float nearZ = 32.0;\n"
-    "    float farZ  = 65536.0;\n"
-    "    float cz = ((farZ + nearZ) * vz - 2.0 * farZ * nearZ) / (farZ - nearZ);\n"
+    "    float dvz = min(vz, szMax);\n"
+    "    float cz = (2.0 * dvz / szMax - 1.0) * vz;\n"
     "    gl_Position = vec4(cx, cy, cz, vz);\n"
     "}\n";
 
@@ -619,14 +623,51 @@ void mgs_hd_collect_channel(DG_CHANL *chanl)
         cmd->n_bones = objs->n_models;
         if (cmd->n_bones > HD_MAX_BONES) cmd->n_bones = HD_MAX_BONES;
 
+        /* Real-time Forward-Kinematics bone retargeting:
+         * Preserve Twin Snakes's exact anatomical proportions and bone lengths while
+         * driving every joint with MGS1's exact camera-space rotation R_screen[b].
+         * inv_bind[b][12..14] holds -J_tts[b] (the shifted Twin Snakes bind-pose joint). */
+        float fk_mat[HD_MAX_BONES][16];
         for (int b = 0; b < cmd->n_bones; b++)
         {
             float m_scr[16];
             psx_matrix_to_mat4(m_scr, &objs->objs[b].screen);
-            if (b < (int)asset->n_bones)
+            if (b < (int)asset->n_bones && objs->rots && objs->objs[b].model)
+            {
+                float jx = -asset->inv_bind[b][12];
+                float jy = -asset->inv_bind[b][13];
+                float jz = -asset->inv_bind[b][14];
+                int par = objs->objs[b].model->parent;
+                if (b == 0 || par < 0 || par >= b)
+                {
+                    m_scr[12] += m_scr[0] * jx + m_scr[4] * jy + m_scr[8]  * jz;
+                    m_scr[13] += m_scr[1] * jx + m_scr[5] * jy + m_scr[9]  * jz;
+                    m_scr[14] += m_scr[2] * jx + m_scr[6] * jy + m_scr[10] * jz;
+                }
+                else
+                {
+                    float px = -asset->inv_bind[par][12];
+                    float py = -asset->inv_bind[par][13];
+                    float pz = -asset->inv_bind[par][14];
+                    float dx = jx - px;
+                    float dy = jy - py;
+                    float dz = jz - pz;
+                    const float *pm = fk_mat[par];
+                    m_scr[12] = pm[12] + pm[0] * dx + pm[4] * dy + pm[8]  * dz;
+                    m_scr[13] = pm[13] + pm[1] * dx + pm[5] * dy + pm[9]  * dz;
+                    m_scr[14] = pm[14] + pm[2] * dx + pm[6] * dy + pm[10] * dz;
+                }
+                memcpy(fk_mat[b], m_scr, sizeof(m_scr));
                 mat4_mul(cmd->bone_screen[b], m_scr, asset->inv_bind[b]);
+            }
             else
-                memcpy(cmd->bone_screen[b], m_scr, sizeof(m_scr));
+            {
+                memcpy(fk_mat[b], m_scr, sizeof(m_scr));
+                if (b < (int)asset->n_bones)
+                    mat4_mul(cmd->bone_screen[b], m_scr, asset->inv_bind[b]);
+                else
+                    memcpy(cmd->bone_screen[b], m_scr, sizeof(m_scr));
+            }
             psx_matrix_to_mat3(cmd->bone_world[b], &objs->objs[b].world);
         }
         /* Fill any remaining bones with bone 0 so shader never reads zeros */
@@ -687,6 +728,36 @@ int mgs_hd_has_draws(void)
     return (s_hd_enabled && s_draw_count > 0) ? 1 : 0;
 }
 
+void mgs_hd_begin_world_pass(void)
+{
+    s_world_depth_active = 0;
+    if (!s_hd_enabled || s_draw_count <= 0 || !g_PsxUsePgxp)
+        return;
+
+    GLint prevFbo = 0;
+    GLboolean prevDepthMask = GL_TRUE;
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &prevFbo);
+    glGetBooleanv(GL_DEPTH_WRITEMASK, &prevDepthMask);
+
+    glBindFramebuffer(GL_FRAMEBUFFER, GR_ScreenFBO());
+    glDepthMask(GL_TRUE);
+    glClear(GL_DEPTH_BUFFER_BIT);
+
+    glDepthMask(prevDepthMask);
+    glBindFramebuffer(GL_FRAMEBUFFER, (GLuint)prevFbo);
+
+    g_cfg_pgxpZBuffer = 1;
+    s_world_depth_active = 1;
+}
+
+void mgs_hd_end_world_pass(void)
+{
+    if (s_world_depth_active)
+    {
+        g_cfg_pgxpZBuffer = 0;
+    }
+}
+
 void mgs_hd_render_pass(void)
 {
     if (!s_hd_enabled || s_draw_count <= 0) return;
@@ -722,7 +793,10 @@ void mgs_hd_render_pass(void)
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LEQUAL);
     glDepthMask(GL_TRUE);
-    glClear(GL_DEPTH_BUFFER_BIT);
+    if (!s_world_depth_active)
+    {
+        glClear(GL_DEPTH_BUFFER_BIT);
+    }
 
     glUseProgram(s_prog);
     glUniform1i(s_u_tex, 0);
@@ -731,9 +805,10 @@ void mgs_hd_render_pass(void)
     float oR = g_PsxWorldOrthoValid ? g_PsxWorldOrtho[1] : 320.0f;
     float oT = g_PsxWorldOrthoValid ? g_PsxWorldOrtho[2] : 0.0f;
     float oB = g_PsxWorldOrthoValid ? g_PsxWorldOrtho[3] : 224.0f;
+    float szMax = s_world_depth_active ? PGXP_GetSzMax() : 65536.0f;
 
     glUniform4f(s_u_proj_p, s_clip_dist, oL, oR, oT);
-    glUniform4f(s_u_proj_b, oB, 160.0f, 112.0f, 0.0f);
+    glUniform4f(s_u_proj_b, oB, 160.0f, 112.0f, szMax);
 
     for (int d = 0; d < s_draw_count; d++)
     {
@@ -816,4 +891,5 @@ void mgs_hd_render_pass(void)
                         (GLenum)prevBlendSrcA, (GLenum)prevBlendDstA);
 
     s_draw_count = 0;
+    s_world_depth_active = 0;
 }

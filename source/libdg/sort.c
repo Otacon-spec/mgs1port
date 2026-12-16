@@ -1,4 +1,9 @@
 #include "libdg.h"
+#if defined(MGS_PC_PORT) && defined(MGS_PC_HD_MODELS)
+#include "hd_models.h"
+extern void PsyX_SetNextPrimSz(unsigned short s0, unsigned short s1, unsigned short s2, unsigned short s3, int arg3);
+extern void PsyX_CaptureGteDepths(void *prim);
+#endif
 
 typedef struct _SCRATCHPAD_UNK {
     u_int **buf;
@@ -56,6 +61,10 @@ void DG_SortChanl( DG_CHANL *chanl, int idx )
     buf = get_buf();
     ot = pad->ot;
 
+#if defined(MGS_PC_PORT) && defined(MGS_PC_HD_MODELS)
+    int hd_world_depth = mgs_hd_has_draws();
+#endif
+
     for (i = 256; i > 0; i--)
     {
 #ifdef MGS_PC_PORT
@@ -68,6 +77,15 @@ void DG_SortChanl( DG_CHANL *chanl, int idx )
         {
             index = *list;
             ot_ptr = &ot[index >> 24];
+#if defined(MGS_PC_PORT) && defined(MGS_PC_HD_MODELS)
+            if (hd_world_depth)
+            {
+                unsigned short sz = (unsigned short)((index >> 24) << 8);
+                if (sz < 256) sz = 256;
+                PsyX_SetNextPrimSz(sz, sz, sz, sz, 0);
+                PsyX_CaptureGteDepths(list);
+            }
+#endif
 #ifdef MGS_PC_PORT
             *list = ((*ot_ptr) & 0xffffff) | 0x0c000000;
             *ot_ptr = ((unsigned int)list) & 0xffffff;

@@ -170,8 +170,10 @@ void DG_DrawOTag( int which )
         u_long *split = &DG_Chanls[1].env2[which].tag;
         u_long  saved = *split;
         *split = (saved & 0xff000000u) | 0x00ffffffu;
+        mgs_hd_begin_world_pass();
         DrawOTag(&DG_Chanls[0].env1[which].tag);
         DrawSync(0);
+        mgs_hd_end_world_pass();
         mgs_hd_render_pass();
         *split = saved;
         if ((saved & 0x00ffffffu) != 0x00ffffffu)

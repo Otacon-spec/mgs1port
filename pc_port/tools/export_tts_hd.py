@@ -69,8 +69,8 @@ MGS1_GUARD_REST_WORLD = [
 ]
 
 SKELETON_PRESETS = {
-    "snake": (MGS1_SNAKE_REST_WORLD, 960.0, -120.0),
-    "guard": (MGS1_GUARD_REST_WORLD, 1000.0, -45.0),
+    "snake": (MGS1_SNAKE_REST_WORLD, 960.0, -70.0),
+    "guard": (MGS1_GUARD_REST_WORLD, 980.0, -30.0),
 }
 
 # After rotating catalog32 (-Z forward) by 180 deg around Y (-x, y, -z) to match
@@ -214,166 +214,7 @@ def read_tts_joint_world(gltf, scale, rotate_y180=True):
     return out
 
 
-def _vec_sub(a, b):
-    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
-
-
-def _vec_add(a, b):
-    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
-
-
-def _vec_dot(a, b):
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-
-
-def _vec_cross(a, b):
-    return (
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    )
-
-
-def _vec_len(a):
-    return math.sqrt(_vec_dot(a, a))
-
-
-def _rot_between(u_hat, v_hat):
-    """Minimal 3x3 rotation matrix (row-major) mapping unit vector u_hat to v_hat."""
-    c = max(-1.0, min(1.0, _vec_dot(u_hat, v_hat)))
-    if c > 0.999999:
-        return ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
-    k = _vec_cross(u_hat, v_hat)
-    s = _vec_len(k)
-    if s < 1e-6:
-        return ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
-    kx, ky, kz = k[0] / s, k[1] / s, k[2] / s
-    t = 1.0 - c
-    return (
-        (c + kx * kx * t,      kx * ky * t - kz * s, kx * kz * t + ky * s),
-        (ky * kx * t + kz * s, c + ky * ky * t,      ky * kz * t - kx * s),
-        (kz * kx * t - ky * s, kz * ky * t + kx * s, c + kz * kz * t),
-    )
-
-
-def _mat3_mul_vec(m, v):
-    return (
-        m[0][0] * v[0] + m[0][1] * v[1] + m[0][2] * v[2],
-        m[1][0] * v[0] + m[1][1] * v[1] + m[1][2] * v[2],
-        m[2][0] * v[0] + m[2][1] * v[1] + m[2][2] * v[2],
-    )
-
-
-def build_bone_align_maps(tts_joints, mgs_rest):
-    """
-    Build per-MGS1-bone affine bind-pose alignment maps A_b(p) -> p' so that
-    every Twin Snakes anatomical joint lands at MGS1's exact bone pivot
-    (0.0 mm pivot error during cutscene/gameplay rotations, 0.0 mm seam error
-    at elbows, wrists, shoulders, hips, knees, ankles, neck, and head).
-    """
-    # Representative TTS joint index for each MGS1 bone 0..15 (after Ry(180))
-    mgs_to_tts = {
-        0: 0, 1: 2,
-        2: 8, 3: 9, 4: 10,
-        5: 11, 6: 12,
-        7: 4, 8: 5, 9: 6,
-        10: 17, 11: 18, 12: 19,
-        13: 13, 14: 14, 15: 15,
-    }
-    if len(tts_joints) < 20:
-        return None
-
-    # Auto-locate MGS1's (0,0,0) waist origin along the Twin Snakes hip-to-shoulder vertical span
-    mgs_hip_y = 0.5 * (mgs_rest[10][1] + mgs_rest[13][1])
-    mgs_shld_y = 0.5 * (mgs_rest[2][1] + mgs_rest[7][1])
-    t_orig = (0.0 - mgs_hip_y) / max(1.0, (mgs_shld_y - mgs_hip_y))
-    tts_hip_y = 0.5 * (tts_joints[17][1] + tts_joints[13][1])
-    tts_shld_y = 0.5 * (tts_joints[8][1] + tts_joints[4][1])
-    tts_orig = (0.0, tts_hip_y + t_orig * (tts_shld_y - tts_hip_y), 0.0)
-
-    def make_segment_map(b, c):
-        p_tts = tts_joints[mgs_to_tts[b]]
-        c_tts = tts_joints[mgs_to_tts[c]]
-        p_mgs = mgs_rest[b]
-        c_mgs = mgs_rest[c]
-        u = _vec_sub(c_tts, p_tts)
-        v = _vec_sub(c_mgs, p_mgs)
-        lu = _vec_len(u)
-        lv = _vec_len(v)
-        if lu < 1e-3 or lv < 1e-3:
-            def fn_t(p, _pt=p_tts, _pm=p_mgs):
-                return _vec_add(_pm, _vec_sub(p, _pt))
-            return fn_t, ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
-        u_hat = (u[0] / lu, u[1] / lu, u[2] / lu)
-        v_hat = (v[0] / lv, v[1] / lv, v[2] / lv)
-        rot = _rot_between(u_hat, v_hat)
-        s_along = lv / lu
-        def fn_seg(p, _pt=p_tts, _pm=p_mgs, _uh=u_hat, _sa=s_along, _r=rot):
-            d = _vec_sub(p, _pt)
-            proj = _vec_dot(d, _uh)
-            ds = (
-                d[0] + (_sa - 1.0) * proj * _uh[0],
-                d[1] + (_sa - 1.0) * proj * _uh[1],
-                d[2] + (_sa - 1.0) * proj * _uh[2],
-            )
-            return _vec_add(_pm, _mat3_mul_vec(_r, ds))
-        return fn_seg, rot
-
-    maps = [None] * len(mgs_rest)
-    nrots = [((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))] * len(mgs_rest)
-
-    # Bone 1 (torso): maps tts_orig -> (0,0,0) and shoulders -> MGS1 shoulders exactly
-    tts_shld_x = max(1.0, abs(tts_joints[4][0]))
-    mgs_shld_x = abs(mgs_rest[7][0])
-    tts_shld_dy = max(1.0, tts_shld_y - tts_orig[1])
-    sx_t = mgs_shld_x / tts_shld_x
-    sy_t = mgs_shld_y / tts_shld_dy
-    sz_shear_t = (mgs_rest[7][2] - tts_joints[4][2]) / tts_shld_dy
-    def fn_torso(p):
-        dx = p[0] - tts_orig[0]
-        dy = p[1] - tts_orig[1]
-        dz = p[2] - tts_orig[2]
-        return (dx * sx_t, dy * sy_t, dz + dy * sz_shear_t)
-    maps[1] = fn_torso
-
-    # Bone 0 (pelvis): maps tts_orig -> (0,0,0) and hips -> MGS1 hips exactly
-    tts_hip_x = max(1.0, abs(tts_joints[13][0]))
-    mgs_hip_x = abs(mgs_rest[13][0])
-    tts_hip_dy = tts_hip_y - tts_orig[1]  # negative
-    sx_p = mgs_hip_x / tts_hip_x
-    sy_p = (mgs_hip_y / tts_hip_dy) if abs(tts_hip_dy) > 1.0 else 1.0
-    mgs_hip_z = 0.5 * (mgs_rest[10][2] + mgs_rest[13][2])
-    tts_hip_z = 0.5 * (tts_joints[17][2] + tts_joints[13][2])
-    sz_shear_p = ((mgs_hip_z - tts_hip_z) / tts_hip_dy) if abs(tts_hip_dy) > 1.0 else 0.0
-    def fn_pelvis(p):
-        dx = p[0] - tts_orig[0]
-        dy = p[1] - tts_orig[1]
-        dz = p[2] - tts_orig[2]
-        return (dx * sx_p, dy * sy_p, dz + dy * sz_shear_p)
-    maps[0] = fn_pelvis
-
-    # Segment bones (limbs + neck)
-    for b, c in [
-        (2, 3), (3, 4),
-        (5, 6),
-        (7, 8), (8, 9),
-        (10, 11), (11, 12),
-        (13, 14), (14, 15),
-    ]:
-        maps[b], nrots[b] = make_segment_map(b, c)
-
-    # Leaf bones (head, hands, feet): pure rigid translation so faces, hands & boots stay 100% undistorted
-    for b in (4, 6, 9, 12, 15):
-        p_tts = tts_joints[mgs_to_tts[b]]
-        p_mgs = mgs_rest[b]
-        def fn_leaf(p, _pt=p_tts, _pm=p_mgs):
-            return _vec_add(_pm, _vec_sub(p, _pt))
-        maps[b] = fn_leaf
-
-    return maps, nrots
-
-
-def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_shift=-120.0, rotate_y180=True):
+def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_shift=-70.0, rotate_y180=True):
     if rest_world is None:
         rest_world = MGS1_SNAKE_REST_WORLD
 
@@ -382,8 +223,24 @@ def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_
         gltf = json.load(f)
     buffers = load_buffers(gltf, base_dir)
     tts_joints = read_tts_joint_world(gltf, scale, rotate_y180=rotate_y180)
-    align_data = build_bone_align_maps(tts_joints, rest_world)
-    bone_maps, bone_nrots = align_data if align_data else (None, None)
+    # Build exact shifted Twin Snakes bind-pose joint positions for MGS1 bones 0..15.
+    # hd_models.c uses these for real-time Forward-Kinematics retargeting (0.0 mm pivot
+    # and seam error with 100% unmodified Twin Snakes character proportions!).
+    mgs_to_tts = {
+        0: 0, 1: 2,
+        2: 8, 3: 9, 4: 10,
+        5: 11, 6: 12,
+        7: 4, 8: 5, 9: 6,
+        10: 17, 11: 18, 12: 19,
+        13: 13, 14: 14, 15: 15,
+    }
+    if len(tts_joints) >= 20:
+        inv_bind_joints = [
+            (tts_joints[mgs_to_tts[b]][0], tts_joints[mgs_to_tts[b]][1] + y_shift, tts_joints[mgs_to_tts[b]][2])
+            for b in range(len(rest_world))
+        ]
+    else:
+        inv_bind_joints = list(rest_world)
 
     images = gltf.get("images", [])
     samplers = gltf.get("samplers", [])
@@ -481,30 +338,15 @@ def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_
                 if rotate_y180:
                     px, pz = -px, -pz
                     nx, nz = -nx, -nz
-                mj, mw = remap_skin(j4, w4, TTS_TO_MGS1_BONES, n_bones)
-                if bone_maps is not None:
-                    p_sc = (px * scale, py * scale, pz * scale)
-                    n_in = (nx, ny, nz)
-                    ox = oy = oz = 0.0
-                    onx = ony = onz = 0.0
-                    for bk, wk in zip(mj, mw):
-                        if wk <= 0.0:
-                            continue
-                        tp = bone_maps[bk](p_sc)
-                        tn = _mat3_mul_vec(bone_nrots[bk], n_in)
-                        ox += tp[0] * wk; oy += tp[1] * wk; oz += tp[2] * wk
-                        onx += tn[0] * wk; ony += tn[1] * wk; onz += tn[2] * wk
-                    px, py, pz = ox, oy, oz
-                    nx, ny, nz = onx, ony, onz
-                else:
-                    px = px * scale
-                    py = py * scale + y_shift
-                    pz = pz * scale
+                px = px * scale
+                py = py * scale + y_shift
+                pz = pz * scale
                 nlen = math.sqrt(nx * nx + ny * ny + nz * nz)
                 if nlen > 1e-6:
                     nx /= nlen; ny /= nlen; nz /= nlen
                 else:
                     nx, ny, nz = 0.0, 1.0, 0.0
+                mj, mw = remap_skin(j4, w4, TTS_TO_MGS1_BONES, n_bones)
                 v_chunk.append((px, py, pz, nx, ny, nz, float(uv[0]), float(uv[1]), mj, mw))
 
             raw_submeshes.append((is_blend, v_chunk, indices, tex_idx, flags))
@@ -535,7 +377,7 @@ def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_
             len(all_verts),
             len(all_inds),
         ))
-        for rx, ry, rz in rest_world:
+        for rx, ry, rz in inv_bind_joints:
             mat = [
                 1.0, 0.0, 0.0, 0.0,
                 0.0, 1.0, 0.0, 0.0,

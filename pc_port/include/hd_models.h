@@ -34,6 +34,11 @@ void mgs_hd_collect_channel(struct DG_CHANL *chanl);
  * for the current frame. */
 int  mgs_hd_has_draws(void);
 
+/* Enable/disable PGXP depth-buffer writing for Channel 1 PSX 3D scenery so
+ * walls, railings, and foreground props properly occlude HD characters. */
+void mgs_hd_begin_world_pass(void);
+void mgs_hd_end_world_pass(void);
+
 /* Render all queued HD models into PsyCross's active scene framebuffer with
  * depth testing, then restore all OpenGL/WebGL2 state cleanly. */
 void mgs_hd_render_pass(void);
