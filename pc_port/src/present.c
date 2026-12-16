@@ -4,6 +4,7 @@
 #include <libgte.h>
 #include <libgpu.h>
 #include "mgs_pc.h"
+#include "libdg/libdg.h"
 
 extern int  DrawSync(int mode);
 extern void PsyX_EndScene(void);
@@ -11,6 +12,9 @@ extern void mgs_pc_fmv_draw(void);
 extern int  g_GPUDisabledState;
 extern DISPENV activeDispEnv;
 extern DRAWENV activeDrawEnv;
+extern int  g_PcHorPlusEnabled;
+extern int  g_PcWidescreenMode;
+extern DG_CHANL DG_Chanls[3];
 
 int g_mgs_presented;
 
@@ -118,6 +122,9 @@ void mgs_pc_present(void)
 #endif
     mgs_pc_fmv_draw(); /* a playing movie goes over the scene (subtitles sit below it) */
     PsyX_EndScene();
+    /* Enable 16:9 Hor+ widescreen only when the 3D object channel has active
+     * geometry; 2D menus, title screen, Codec, and FMVs stay cleanly 4:3 pillarboxed. */
+    g_PcHorPlusEnabled = (g_PcWidescreenMode == 1 && DG_Chanls[1].objs_index > 0) ? 1 : 0;
 }
 
 #ifdef MGS_PC_DEBUG

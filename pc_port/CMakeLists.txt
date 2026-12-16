@@ -26,7 +26,11 @@ endif()
 # PsyCross (built before game defines so they don't leak into it)
 # =============================================================================
 add_definitions(-DUSE_PGXP=0)
-add_definitions(-DPSYX_SKIP_FRAMEBUFFER_STORE)
+# Enable PsyCross framebuffer feedback store on desktop OpenGL; on WebGL2
+# GR_StoreFrameBuffer triggers GL_INVALID_FRAMEBUFFER_OPERATION (0x0506).
+if(EMSCRIPTEN)
+    add_definitions(-DPSYX_SKIP_FRAMEBUFFER_STORE)
+endif()
 # PSX-exact primitive layout (see include/psx/libgpu.h)
 add_definitions(-DUSE_EXTENDED_PRIM_POINTERS=0)
 set(PSYCROSS_DIR "${CMAKE_SOURCE_DIR}/PsyCross")

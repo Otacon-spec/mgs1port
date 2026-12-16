@@ -13,12 +13,20 @@ case "$1" in ''|--) ;; *) port=$1; shift ;; esac
 args=$(printf '%s' "$*" | sed 's/ /%20/g')
 
 [ -f "$dir/mgs.html" ] || { echo "not built yet: $dir/mgs.html is missing (see README)" >&2; exit 1; }
-[ -e "$dir/disc/mgs1.bin" ] || { echo "no disc image: put yours at $dir/disc/mgs1.bin" >&2; exit 1; }
+[ -e "$dir/disc/mgs1.bin" ] || echo "note: $dir/disc/mgs1.bin not found — the browser will prompt you to pick your disc image."
 
 url="http://127.0.0.1:$port/mgs.html"
 [ -n "$args" ] && url="$url?args=$args"
 
-python3 -m http.server "$port" --directory "$dir" --bind 127.0.0.1 >/dev/null 2>&1 &
+python3 -c '
+import functools, http.server, sys
+class H(http.server.SimpleHTTPRequestHandler):
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store, must-revalidate")
+        super().end_headers()
+    def log_message(self, *a): pass
+http.server.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), functools.partial(H, directory=sys.argv[2])).serve_forever()
+' "$port" "$dir" &
 server=$!
 trap 'kill $server 2>/dev/null' EXIT INT TERM
 sleep 1

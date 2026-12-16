@@ -195,12 +195,21 @@ static int GetResources( Work *work, int time, int type )
     setSemiTrans(poly, 1);
 
     color = *(int*)&poly->r0;
+#ifdef MGS_PC_PORT
+    poly->x1 = FRAME_WIDTH + 160;
+    poly->x3 = FRAME_WIDTH + 160;
+    poly->x0 = -160;
+    poly->y0 = 0;
+    poly->y1 = 0;
+    poly->x2 = -160;
+#else
     poly->x1 = FRAME_WIDTH;
     poly->x3 = FRAME_WIDTH;
     poly->x0 = 0;
     poly->y0 = 0;
     poly->y1 = 0;
     poly->x2 = 0;
+#endif
     poly->y2 = h1;
     poly->y3 = h1;
 
@@ -223,8 +232,13 @@ static int GetResources( Work *work, int time, int type )
 
     tile = (TILE*)prims->tile;
     setTile(tile);
+#ifdef MGS_PC_PORT
+    tile->w = FRAME_WIDTH + 320;
+    tile->x0 = -160;
+#else
     tile->w = FRAME_WIDTH;
     tile->x0 = 0;
+#endif
     tile->y0 = 0;
     tile->h = h1;
     setRGB0(tile, 0, 0, 0);

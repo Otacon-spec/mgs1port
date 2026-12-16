@@ -1,9 +1,31 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Metal Gear Solid - PC port (wasm)</title>
-<style>body{margin:0;background:#000;color:#8f8;font:12px monospace}canvas{display:block;margin:0 auto;height:82vh;width:auto;max-width:100vw}#log{white-space:pre;max-height:18vh;overflow:auto}#audio-banner{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:rgba(0,40,0,0.92);color:#9f9;border:1px solid #4c4;padding:6px 14px;font:13px monospace;cursor:pointer;z-index:10;display:none}</style>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:#8f8;font:12px monospace;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+#stage{width:100%;flex:1;display:flex;align-items:center;justify-content:center;position:relative}
+canvas{display:block;max-width:100vw;max-height:82vh;width:auto;height:auto;outline:none}
+#log{width:100%;white-space:pre;height:18vh;overflow:auto;padding:4px 8px;border-top:1px solid #162a16;background:#020802}
+#audio-banner{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:rgba(0,40,0,0.92);color:#9f9;border:1px solid #4c4;padding:6px 14px;font:13px monospace;cursor:pointer;z-index:20;display:none}
+#disc-picker{position:fixed;inset:0;background:rgba(0,12,0,0.94);display:none;align-items:center;justify-content:center;z-index:30}
+#disc-card{border:1px solid #4c4;background:#041204;padding:24px 28px;max-width:520px;text-align:center;line-height:1.5}
+#disc-card h2{margin:0 0 10px;color:#cfc;font-size:16px}
+#disc-card p{margin:8px 0;color:#9d9}
+#disc-drop{border:2px dashed #4c4;padding:18px;margin:14px 0;cursor:pointer;background:#071c07}
+#disc-drop.over{background:#0e330e;border-color:#9f9}
+.btn{display:inline-block;margin:6px 4px;padding:7px 14px;border:1px solid #4c4;background:#0b280b;color:#cfc;font:12px monospace;cursor:pointer}
+.btn:hover{background:#144014}
+</style>
 </head><body>
 <div id="audio-banner">Click anywhere or press a key to enable audio</div>
-<canvas id="canvas" width="1280" height="960" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+<div id="disc-picker"><div id="disc-card">
+  <h2>Metal Gear Solid: Integral — Select Disc Image</h2>
+  <p>No disc image was found on the local server. Select your own legally obtained <b>SLPM-86247 (Disc 1 .bin)</b> — everything stays 100% local in your browser.</p>
+  <div id="disc-drop">Drop <b>mgs1.bin</b> here or click to browse<input id="disc1-in" type="file" accept=".bin,.img,.iso" style="display:none"></div>
+  <label class="btn">Optional: Disc 2 (.bin)<input id="disc2-in" type="file" accept=".bin,.img,.iso" style="display:none"></label>
+  <div id="disc-status" style="margin-top:8px;color:#8f8"></div>
+</div></div>
+<div id="stage"><canvas id="canvas" width="1280" height="720" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas></div>
 <div id="log"></div>
 <script>
 /* Track every AudioContext created by Emscripten/OpenAL/SDL2 so we can resume
@@ -40,16 +62,61 @@
   });
   banner.addEventListener('click', unlockAudio);
 })();
+
 var logEl = document.getElementById('log');
+var urlParams = new URLSearchParams(location.search);
+var mgsArgs = (urlParams.get('args') || '').split(' ').filter(Boolean);
+var canvasEl = document.getElementById('canvas');
+if (mgsArgs.indexOf('-wide') >= 0 && mgsArgs[mgsArgs.indexOf('-wide') + 1] === '0') {
+  canvasEl.width = 1280;
+  canvasEl.height = 960;
+}
+
+function showDiscPicker(onReady) {
+  var picker = document.getElementById('disc-picker');
+  var drop = document.getElementById('disc-drop');
+  var in1 = document.getElementById('disc1-in');
+  var in2 = document.getElementById('disc2-in');
+  var st = document.getElementById('disc-status');
+  picker.style.display = 'flex';
+  function loadDisc1(file) {
+    if (!file) return;
+    st.textContent = 'Reading ' + file.name + ' (' + (file.size / 1048576).toFixed(1) + ' MB)...';
+    file.arrayBuffer().then(function (buf) {
+      try { FS.mkdir('/disc'); } catch (e) {}
+      FS.writeFile('/disc/mgs1.bin', new Uint8Array(buf));
+      Module.print('disc image loaded from picker: ' + buf.byteLength + ' bytes');
+      picker.style.display = 'none';
+      onReady();
+    });
+  }
+  in2.onchange = function () {
+    var f = in2.files && in2.files[0];
+    if (!f) return;
+    st.textContent = 'Reading Disc 2: ' + f.name + '...';
+    f.arrayBuffer().then(function (buf) {
+      try { FS.mkdir('/disc'); } catch (e) {}
+      FS.writeFile('/disc/other.bin', new Uint8Array(buf));
+      Module.print('other disc image loaded from picker: ' + buf.byteLength + ' bytes');
+      st.textContent = 'Disc 2 ready. Now select Disc 1 (.bin).';
+    });
+  };
+  in1.onchange = function () { loadDisc1(in1.files && in1.files[0]); };
+  drop.onclick = function () { in1.click(); };
+  drop.ondragover = function (e) { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = function () { drop.classList.remove('over'); };
+  drop.ondrop = function (e) { e.preventDefault(); drop.classList.remove('over'); loadDisc1(e.dataTransfer.files && e.dataTransfer.files[0]); };
+}
+
 var Module = {
-  canvas: document.getElementById('canvas'),
-  print: function (t) { console.log(t); logEl.textContent += t + "\n"; },
-  printErr: function (t) { console.warn(t); logEl.textContent += t + "\n"; },
-  arguments: (new URLSearchParams(location.search).get('args') || '').split(' ').filter(Boolean),
+  canvas: canvasEl,
+  print: function (t) { console.log(t); logEl.textContent += t + "\n"; logEl.scrollTop = logEl.scrollHeight; },
+  printErr: function (t) { console.warn(t); logEl.textContent += t + "\n"; logEl.scrollTop = logEl.scrollHeight; },
+  arguments: mgsArgs,
   preRun: [function () {
-    /* The game reads the original disc image (BIN, MODE2/2352) from the
-     * virtual FS. Fetch it once before main(). */
-    var disc = new URLSearchParams(location.search).get('disc') || 'disc/mgs1.bin';
+    /* Try fetching disc/mgs1.bin from the local server first; if absent (404),
+     * fall back to the browser drag-and-drop / file picker. */
+    var disc = urlParams.get('disc') || 'disc/mgs1.bin';
     Module.addRunDependency('disc');
     Module.print('loading disc image ' + disc + ' ...');
     fetch(disc).then(function (r) {
@@ -60,13 +127,11 @@ var Module = {
       FS.writeFile('/disc/mgs1.bin', new Uint8Array(buf));
       Module.print('disc image loaded: ' + buf.byteLength + ' bytes');
       Module.removeRunDependency('disc');
-    }).catch(function (e) {
-      Module.printErr('cannot load disc image: ' + e);
-      Module.removeRunDependency('disc');
+    }).catch(function () {
+      Module.print('local disc not found — waiting for browser file picker');
+      showDiscPicker(function () { Module.removeRunDependency('disc'); });
     });
-    /* The other disc of the set, for the disc change. Optional: without it
-     * the game simply keeps asking for it. ?disc2=URL, or mgs1 <-> mgs2. */
-    var other = new URLSearchParams(location.search).get('disc2') ||
+    var other = urlParams.get('disc2') ||
       (/mgs1\.bin$/.test(disc) ? disc.replace(/mgs1\.bin$/, 'mgs2.bin') :
        /mgs2\.bin$/.test(disc) ? disc.replace(/mgs2\.bin$/, 'mgs1.bin') : '');
     if (other && other !== 'none') {

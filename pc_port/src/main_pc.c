@@ -21,6 +21,9 @@ extern void PsyX_CDFS_Init(const char *imageFileName, int track, int sectorSize)
 extern float g_PsyX_FogStrength;
 extern int   g_PsxUsePgxp;
 extern int   g_cfg_pgxpZBuffer;
+extern int   g_PcWidescreenMode;
+extern int   g_PcMenuPillarbox;
+extern int   g_PcHorPlusEnabled;
 
 extern const char *g_mgs_warp_stage;
 extern int         g_mgs_warp_frame;
@@ -97,9 +100,10 @@ int main(int argc, char **argv)
     int i;
 
     setvbuf(stdout, NULL, _IONBF, 0);
-    int win_w = 1280, win_h = 960;
+    int win_w = 0, win_h = 0;
     int tex_filter = 0;
     int use_pgxp = 1;
+    int use_wide = 1;
     for (i = 1; i < argc; i++)
     {
         if (!strcmp(argv[i], "-disc") && i + 1 < argc)
@@ -117,6 +121,10 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "-pgxp") && i + 1 < argc)
         {
             use_pgxp = atoi(argv[++i]);
+        }
+        else if (!strcmp(argv[i], "-wide") && i + 1 < argc)
+        {
+            use_wide = atoi(argv[++i]);
         }
         else if (!strcmp(argv[i], "-warp") && i + 1 < argc)
         {
@@ -156,8 +164,14 @@ int main(int argc, char **argv)
         }
     }
 
-    MGS_LOG("Metal Gear Solid - PC port (decomp + PsyCross), disc '%s' (%dx%d filter=%d pgxp=%d)",
-            s_disc, win_w, win_h, tex_filter, use_pgxp);
+    if (win_w <= 0 || win_h <= 0)
+    {
+        win_w = 1280;
+        win_h = use_wide ? 720 : 960;
+    }
+
+    MGS_LOG("Metal Gear Solid - PC port (decomp + PsyCross), disc '%s' (%dx%d wide=%d filter=%d pgxp=%d)",
+            s_disc, win_w, win_h, use_wide, tex_filter, use_pgxp);
     PsxMemory_Init();
     mgs_pc_apply_data_fixups();
 
@@ -168,6 +182,9 @@ int main(int argc, char **argv)
     /* Keep PSX OT painter's order so 2D cinema bars, HUD, and transparent water
      * are never overwritten by 3D geometry in the hardware Z-buffer. */
     g_cfg_pgxpZBuffer = 0;
+    g_PcWidescreenMode = use_wide ? 1 : 0;
+    g_PcMenuPillarbox = 1;
+    g_PcHorPlusEnabled = 0;
     /* Disable PsyCross's Silent Hill per-vertex fog hack: PsyCross reads
      * POLY_GT4 p1/p2/p3 as fog density, while MGS writes the GPU code byte
      * (0x3C) into p1/p2/p3 via LCOPY2 and leaves pad2=0, darkening corners
