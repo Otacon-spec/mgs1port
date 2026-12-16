@@ -75,9 +75,17 @@ static void mgs_pc_debug_warp(void)
     printf("[MGS] debug warp to stage '%s'\n", g_mgs_warp_stage);
 }
 
+/* Debug: -pos logs the player's position twice a second (for scripted runs). */
+int g_mgs_debug_pos;
+extern SVECTOR GM_PlayerPosition;
+
 void mgs_pc_present(void)
 {
     g_mgs_presented++;
+    if (g_mgs_debug_pos && g_mgs_presented % 15 == 0)
+    {
+        printf("[MGS] pos %d %d %d\n", GM_PlayerPosition.vx, GM_PlayerPosition.vy, GM_PlayerPosition.vz);
+    }
     mgs_pc_debug_warp();
     mgs_pc_debug_movie();
     DrawSync(0);
