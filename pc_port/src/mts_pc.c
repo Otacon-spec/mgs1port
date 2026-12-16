@@ -17,6 +17,7 @@
 
 #include "mgs_log.h"
 #include "mgs_pc.h"
+#include <PsyX/PsyX_audio.h>
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
@@ -242,11 +243,14 @@ int mts_pc_vblank_count(void)
  * does not emulate it, so it is raised here from the same pump as the vblank.
  * ------------------------------------------------------------------------ */
 
-#define PC_SPU_IRQ_MS (448.0 * 1000.0 / 44100.0)
+#define PC_SPU_IRQ_SAMPLES 448u
+#define PC_SPU_IRQ_MS      (448.0 * 1000.0 / 44100.0)
 
 static void (*s_spu_irq_cb)(void);
-static int    s_spu_irq_on;
-static double s_next_spu_irq_ms;
+static int      s_spu_irq_on;
+static double   s_next_spu_irq_ms;
+static uint64_t s_spu_irq_samples;
+static int      s_spu_sample_locked;
 
 int mgs_SpuSetIRQ(int on_off)
 {
@@ -266,15 +270,45 @@ void *mgs_SpuSetIRQCallback(void (*func)(void))
     return old;
 }
 
-/* Raise every SPU interrupt that is due at `now`; each one runs the task it
- * woke before the next is raised, as the real interrupt would. */
+/* Raise every SPU interrupt that is due. Once the software SPU is rendering
+ * audio, lock IRQs 1:1 to canonical 44.1 kHz samples rendered (every 448
+ * samples) so MGS's streaming ring-buffer cursor (dword_800BF270) never drifts
+ * out of phase with the SPU voice playhead. Fall back to wall-clock while
+ * audio is suspended (before the first browser click) or unavailable. */
 static void pc_spu_irq_deliver(double now)
 {
+    PsyXAudioStatus st;
+
     if (!s_spu_irq_on || !s_spu_irq_cb)
     {
         s_next_spu_irq_ms = 0.0;
+        s_spu_sample_locked = 0;
         return;
     }
+
+    PsyX_AudioGetStatus(&st);
+    if (st.canonical_frames_rendered > 0)
+    {
+        uint64_t rendered = st.canonical_frames_rendered;
+        if (!s_spu_sample_locked ||
+            rendered < s_spu_irq_samples ||
+            rendered - s_spu_irq_samples > (uint64_t)PC_SPU_IRQ_SAMPLES * 12u)
+        {
+            s_spu_irq_samples = rendered;
+            s_spu_sample_locked = 1;
+        }
+        while (s_spu_irq_on && s_spu_irq_cb &&
+               s_spu_irq_samples + PC_SPU_IRQ_SAMPLES <= rendered)
+        {
+            s_spu_irq_samples += PC_SPU_IRQ_SAMPLES;
+            s_spu_irq_cb();
+            mts_pc_after_interrupt();
+        }
+        s_next_spu_irq_ms = now + PC_SPU_IRQ_MS;
+        return;
+    }
+
+    s_spu_sample_locked = 0;
     if (s_next_spu_irq_ms == 0.0 || now - s_next_spu_irq_ms > 100.0)
     {
         s_next_spu_irq_ms = now; /* first tick, or too far behind to catch up */

@@ -47,12 +47,18 @@ STATIC unsigned int DG_WriteObjVerticesIndirect( unsigned int vidx, POLY_GT4 *pa
 
     for ( ; i > 0; i-- )
     {
+#ifdef MGS_PC_PORT
+        const void *pgxp_src;
+#endif
         a2 = vidx & 0x7f;
 
         if ((vidx & 0x80) == 0)
         {
             a2 = (a2 * 4) + scrpd_idx2;
             temp = ((unsigned int*)a2)[0x80];
+#ifdef MGS_PC_PORT
+            pgxp_src = (const void *)(uintptr_t)a2;
+#endif
             a2 = *( int* )a2;
             num = num + temp;
             stride++;
@@ -68,10 +74,16 @@ STATIC unsigned int DG_WriteObjVerticesIndirect( unsigned int vidx, POLY_GT4 *pa
                 * (pack_ptr - 1 ) = (t3 + a2) - 4;
             }
 
+#ifdef MGS_PC_PORT
+            pgxp_src = (const void *)(uintptr_t)(t3 + a2);
+#endif
             a2 = *(int *)(t3 + a2);
         }
 
         *pack_ptr = a2;
+#ifdef MGS_PC_PORT
+        Shadow_Copy(pack_ptr, pgxp_src);
+#endif
         pack_ptr += 3;
         vidx = ( vidx << ( t6 - a3 ) ) | ( vidx >> a3 );
         a3 = a3 + 8;
@@ -158,6 +170,12 @@ STATIC POLY_GT4 *DG_WriteObjVertices( unsigned int *vindices, POLY_GT4 *packs, i
 
         gte_stopz((int *)0x1f8001f8);
         gte_stsxy3_gt3(&packs->tag);
+#ifdef MGS_PC_PORT
+        Shadow_Copy(&packs->x0, n0);
+        Shadow_Copy(&packs->x1, n1);
+        Shadow_Copy(&packs->x2, n2);
+        Shadow_Copy(&packs->x3, n3);
+#endif
 
         area = *(int *)(scrpad_addr + 0x1f8);
 

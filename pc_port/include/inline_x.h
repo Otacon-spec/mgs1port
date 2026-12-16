@@ -6,4 +6,5 @@
 #include <inline_c.h>
 #include "gte_mgs_manual.h"
 #include "gte_mgs_gen.h"
+#include "gte_mgs_pgxp.h"
 #endif
