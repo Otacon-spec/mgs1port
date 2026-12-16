@@ -1,10 +1,16 @@
 /* present.c - frame presentation for the PC port. */
 #include <stdio.h>
+#include <string.h>
 #include <sys/types.h>
 #include <libgte.h>
 #include <libgpu.h>
 #include "mgs_pc.h"
 #include "libdg/libdg.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#else
+#define EMSCRIPTEN_KEEPALIVE
+#endif
 
 extern int  DrawSync(int mode);
 extern void PsyX_EndScene(void);
@@ -67,13 +73,30 @@ static void mgs_pc_debug_movie(void)
 const char *g_mgs_warp2_stage;
 int         g_mgs_warp2_frame = 2600;
 
+/* Live Dev Menu warp request (triggered from shell.html Dev panel). */
+static char s_dev_warp_buf[32];
+static volatile int s_dev_warp_pending;
+
+EMSCRIPTEN_KEEPALIVE void mgs_pc_dev_warp(const char *stage)
+{
+    if (!stage || !stage[0]) return;
+    strncpy(s_dev_warp_buf, stage, sizeof(s_dev_warp_buf) - 1);
+    s_dev_warp_buf[sizeof(s_dev_warp_buf) - 1] = '\0';
+    s_dev_warp_pending = 1;
+}
+
 static void mgs_pc_debug_warp(void)
 {
     int code;
 
     const char *stage = NULL;
 
-    if (g_mgs_warp_stage && g_mgs_presented == g_mgs_warp_frame)
+    if (s_dev_warp_pending)
+    {
+        s_dev_warp_pending = 0;
+        stage = s_dev_warp_buf;
+    }
+    else if (g_mgs_warp_stage && g_mgs_presented == g_mgs_warp_frame)
     {
         stage = g_mgs_warp_stage;
     }
@@ -100,6 +123,12 @@ extern SVECTOR GM_PlayerPosition;
    scripted run gets past the guards. */
 int g_mgs_debug_god;
 extern short linkvarbuf[];
+
+EMSCRIPTEN_KEEPALIVE void mgs_pc_dev_set_god(int on)
+{
+    g_mgs_debug_god = on ? 1 : 0;
+    printf("[MGS] Dev God Mode + Stealth: %s\n", g_mgs_debug_god ? "ON" : "OFF");
+}
 
 void mgs_pc_present(void)
 {
