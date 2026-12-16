@@ -721,6 +721,9 @@ static int GM_LoadInitBin(void *buf, int id)
     }
 
     memcpy(StageCharacterEntries, buf, gOverlayBinSize_800B5290);
+#ifdef MGS_PC_PORT
+    mgs_pc_overlay_select(id); /* switch to the overlay's PC-compiled code */
+#endif
     return 1;
 }
 

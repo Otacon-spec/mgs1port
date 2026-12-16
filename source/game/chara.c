@@ -27,6 +27,9 @@ void GM_ResetChara(void)
 #ifndef DEV_EXE
     CHARA *chara;
 
+#ifdef MGS_PC_PORT
+    mgs_pc_overlay_reset(); /* no stage overlay selected */
+#endif
     chara = (CHARA *)StageCharacterEntries;
     // overwrite the first entry with the end-of-table marker
     *((int *)&chara->func) = 0;
@@ -53,6 +56,10 @@ void *GM_GetCharaID(int chara_id)
             // chara_id wasn't found in the main binary's built-ins,
             // so now we'll search the stage overlay's chara table.
             chara = (CHARA *)StageCharacterEntries;
+#ifdef MGS_PC_PORT
+            /* the overlay's native code: its PC-compiled chara table */
+            chara = (CHARA *)mgs_pc_overlay_charas();
+#endif
         }
 
         for (; chara->func != NULL; chara++)

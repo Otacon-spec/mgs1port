@@ -1,0 +1,38 @@
+/* mgs_pc.h - PC port runtime interfaces shared by pc_port/src and the prelude. */
+#ifndef MGS_PC_H
+#define MGS_PC_H
+
+/* BIOS thread / interrupt replacements (src/mts_pc.c) */
+int  mgs_OpenTh(int (*func)(), unsigned int sp, unsigned int gp);
+int  mgs_CloseTh(int tid);
+int  mgs_ChangeTh(int tid);
+int  mgs_EnterCriticalSection();
+void mgs_ExitCriticalSection();
+void mgs_SwEnterCriticalSection();
+void mgs_SwExitCriticalSection();
+int  mgs_VSync(int mode);
+int  mgs_VSyncCallback(void (*f)(void));
+int  mgs_ResetCallback(void);
+
+void mts_pc_pump_vsync(void);
+void mts_pc_idle(void);
+void mts_pc_after_interrupt(void);
+int  mts_pc_current_thread(void);
+int  mts_pc_vblank_count(void);
+
+/* src/present.c: finish the frame just submitted with DrawOTag and show it */
+void mgs_pc_present(void);
+
+/* src/overlay_pc.c: stage overlays linked into the executable */
+void  mgs_pc_overlay_select(int strcode_id);
+void  mgs_pc_overlay_reset(void);
+void *mgs_pc_overlay_charas(void);
+
+/* src/cd_pc.c */
+int  mgs_cd_open(const char *path);
+void mgs_cd_on_vblank(void);
+
+/* src/psx_memory.c */
+void PsxMemory_Init(void);
+
+#endif

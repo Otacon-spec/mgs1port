@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Metal Gear Solid - PC port (wasm)</title>
+<style>body{margin:0;background:#000;color:#8f8;font:12px monospace}canvas{display:block;margin:0 auto;image-rendering:pixelated}#log{white-space:pre;max-height:30vh;overflow:auto}</style>
+</head><body>
+<canvas id="canvas" width="640" height="480" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+<div id="log"></div>
+<script>
+var logEl = document.getElementById('log');
+var Module = {
+  canvas: document.getElementById('canvas'),
+  print: function (t) { console.log(t); logEl.textContent += t + "\n"; },
+  printErr: function (t) { console.warn(t); logEl.textContent += t + "\n"; },
+  arguments: (new URLSearchParams(location.search).get('args') || '').split(' ').filter(Boolean),
+  preRun: [function () {
+    /* The game reads the original disc image (BIN, MODE2/2352) from the
+     * virtual FS. Fetch it once before main(). */
+    var disc = new URLSearchParams(location.search).get('disc') || 'disc/mgs1.bin';
+    Module.addRunDependency('disc');
+    Module.print('loading disc image ' + disc + ' ...');
+    fetch(disc).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.arrayBuffer();
+    }).then(function (buf) {
+      FS.mkdir('/disc');
+      FS.writeFile('/disc/mgs1.bin', new Uint8Array(buf));
+      Module.print('disc image loaded: ' + buf.byteLength + ' bytes');
+      Module.removeRunDependency('disc');
+    }).catch(function (e) {
+      Module.printErr('cannot load disc image: ' + e);
+      Module.removeRunDependency('disc');
+    });
+  }],
+};
+</script>
+{{{ SCRIPT }}}
+</body></html>

@@ -32,6 +32,12 @@ typedef long (*openevent_cb_t)();
 /* scratch pad address 0x1f800000 - 0x1f800400 */
 #define SPAD_STACK_ADDR 0x1f8003fc
 
+#ifdef MGS_PC_PORT
+/* The PC build runs on the host stack; the scratchpad stack swap is a no-op. */
+#define SetSpadStack(addr) do { (void)(addr); } while (0)
+#define ResetSpadStack()   do { } while (0)
+#define GetStackAddr(addr) do { (void)(addr); } while (0)
+#else
 #define SetSpadStack(addr) { \
     __asm__ volatile ("move $8,%0"     ::"r"(addr):"$8","memory"); \
     __asm__ volatile ("sw $29,0($8)"   ::         :"$8","memory"); \
@@ -48,6 +54,7 @@ typedef long (*openevent_cb_t)();
     __asm__ volatile ("move $8,%0"     ::"r"(addr):"$8","memory"); \
     __asm__ volatile ("sw $29,0($8)"   ::         :"$8","memory"); \
 }
+#endif
 
 // clang-format on
 /*---------------------------------------------------------------------------*/

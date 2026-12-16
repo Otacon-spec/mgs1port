@@ -4,6 +4,10 @@
 #include "include/linkvar.h"
 #include "enemy/asiato.h"
 
+#ifdef MGS_PC_PORT
+void s14e_800CA2E4( Work *work, int blood, int arg );
+#endif
+
 extern void *NewLSight( SVECTOR *from, SVECTOR *to, int color );
 extern COMMANDER ZAKO14Command;
 extern void   *AN_Unknown_800CA1EC( MATRIX *world, int mark );

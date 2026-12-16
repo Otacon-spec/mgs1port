@@ -65,6 +65,12 @@ int StrFadeOutStop(unsigned int fade_speed)
 
 int StartStream(void)
 {
+#ifdef MGS_PC_PORT
+    /* PsyCross does not fire SPU hardware IRQs (UserSpuIRQProc), so opening a
+     * sound stream here would hold fs_stream_ref_count > 0 forever and block
+     * cutscene skip / stage transitions. Skip audio stream until SPU IRQ emu. */
+    return -1;
+#endif
     if (!str_fadein_fg)
     {
         str_fadein_time = 0;

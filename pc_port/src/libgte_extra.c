@@ -1,0 +1,72 @@
+/*
+ * libgte_extra.c - PSY-Q libgte functions MGS uses that PsyCross lacks.
+ * Built on PsyCross' GTE emulation where the original used the GTE, so the
+ * fixed-point results follow the hardware.
+ */
+#include <stdint.h>
+#include <math.h>
+#include <psx/types.h>
+#include <psx/libgte.h>
+#include <psx/inline_c.h>
+#include "libgte_extra.h"
+
+/* v1 = v0 * v0 per component (GTE sqr, sf=0) */
+VECTOR *Square0(VECTOR *v0, VECTOR *v1)
+{
+    gte_ldlvl(v0);
+    gte_sqr0();
+    gte_stlvnl(v1);
+    return v1;
+}
+
+/* r = (v0 x v1) >> 12 */
+void OuterProduct12(VECTOR *v0, VECTOR *v1, VECTOR *v2)
+{
+    int64_t x = (int64_t)v0->vy * v1->vz - (int64_t)v0->vz * v1->vy;
+    int64_t y = (int64_t)v0->vz * v1->vx - (int64_t)v0->vx * v1->vz;
+    int64_t z = (int64_t)v0->vx * v1->vy - (int64_t)v0->vy * v1->vx;
+    v2->vx = (int)(x >> 12);
+    v2->vy = (int)(y >> 12);
+    v2->vz = (int)(z >> 12);
+}
+
+/* Normalise to length 4096 (1.0 in 4.12); returns the squared length. */
+long VectorNormal(VECTOR *v0, VECTOR *v1)
+{
+    int64_t sq = (int64_t)v0->vx * v0->vx + (int64_t)v0->vy * v0->vy + (int64_t)v0->vz * v0->vz;
+    if (sq == 0)
+    {
+        v1->vx = v1->vy = v1->vz = 0;
+        return 0;
+    }
+    double inv = 4096.0 / sqrt((double)sq);
+    v1->vx = (int)(v0->vx * inv);
+    v1->vy = (int)(v0->vy * inv);
+    v1->vz = (int)(v0->vz * inv);
+    return (long)sq;
+}
+
+long VectorNormalSS(SVECTOR *v0, SVECTOR *v1)
+{
+    int64_t sq = (int64_t)v0->vx * v0->vx + (int64_t)v0->vy * v0->vy + (int64_t)v0->vz * v0->vz;
+    if (sq == 0)
+    {
+        v1->vx = v1->vy = v1->vz = 0;
+        return 0;
+    }
+    double inv = 4096.0 / sqrt((double)sq);
+    v1->vx = (short)(v0->vx * inv);
+    v1->vy = (short)(v0->vy * inv);
+    v1->vz = (short)(v0->vz * inv);
+    return (long)sq;
+}
+
+MATRIX *RotMatrixYXZ_gte(SVECTOR *r, MATRIX *m)
+{
+    return RotMatrixYXZ(r, m);
+}
+
+void ReadRotMatrix(MATRIX *m)
+{
+    gte_ReadRotMatrix(m);
+}

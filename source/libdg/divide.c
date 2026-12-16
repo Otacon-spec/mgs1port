@@ -520,8 +520,13 @@ static inline void add_prim_mid( u_long *ot, POLY_GT4 *pack, int z_idx, int rais
     temp = &ot[ ( unsigned char ) z_idx ];
 
     //should be addPrim but has extra value
+#ifdef MGS_PC_PORT
+    pack->tag = ( ( z_idx & 0xFF00 ) << 16 ) | ( ( int )*temp & 0xFFFFFF );
+    *temp = ( int )pack & 0xFFFFFF;
+#else
     pack->tag = ( ( z_idx & 0xFF00 ) << 16 ) | ( int )*temp;
     *temp = ( int )pack;
+#endif
 }
 
 STATIC void DG_AddSubdividedPrim( DG_OBJ *obj, int idx )
@@ -540,7 +545,11 @@ STATIC void DG_AddSubdividedPrim( DG_OBJ *obj, int idx )
     while ( obj )
     {
         n_packs = obj->n_packs;
+#ifdef MGS_PC_PORT
+        pack = (POLY_GT4*)PSX_PTR24(getaddr( &org_pack ));
+#else
         pack = (POLY_GT4*)getaddr( &org_pack );
+#endif
 
         //TODO: below three lines don't seem right but provide fake match
         ot = (u_long *)SCRPAD_ADDR;

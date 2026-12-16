@@ -58,15 +58,24 @@ void DG_SortChanl( DG_CHANL *chanl, int idx )
 
     for (i = 256; i > 0; i--)
     {
+#ifdef MGS_PC_PORT
+        list = (unsigned int *)PSX_PTR24(*buf++);
+#else
         list = *buf++;
+#endif
 
         while (list != 0)
         {
             index = *list;
             ot_ptr = &ot[index >> 24];
+#ifdef MGS_PC_PORT
+            *list = ((*ot_ptr) & 0xffffff) | 0x0c000000;
+            *ot_ptr = ((unsigned int)list) & 0xffffff;
+#else
             *list = (*ot_ptr) | 0x0c000000;
             *ot_ptr = (unsigned int)list;
-            list = (unsigned int *)(index & 0xffffff);
+#endif
+            list = (unsigned int *)PSX_PTR24(index & 0xffffff);
         }
     }
 

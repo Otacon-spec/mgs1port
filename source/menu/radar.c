@@ -175,6 +175,7 @@ void drawBorder_800390FC(MenuWork *menuMan, u_long *ot)
 
 // clang-format off
 // gte_stbv but with sh instead of sb
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_stbh( r0 ) __asm__ volatile (                       \
         "mfc2   $12, $9;"                                       \
         "mfc2   $13, $10;"                                      \
@@ -183,12 +184,15 @@ void drawBorder_800390FC(MenuWork *menuMan, u_long *ot)
         :                                                       \
         : "r"( r0 )                                             \
         : "$12", "$13", "memory" )
+#endif
 
 // gte_ldv0 but without the second load
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_ldv0h( r0 ) __asm__ volatile (                      \
         "lwc2   $0, 0( %0 )"                                    \
         :                                                       \
         : "r"( r0 ) )
+#endif
 // clang-format on
 
 extern CONTROL         *GM_WhereList[96];

@@ -96,75 +96,100 @@ typedef struct _SCRATCHPAD_UNK
 
 // TODO: fix this
 // clang-format off
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_ldrgb_s0( r0 ) __asm__ volatile (                   \
         "lwc2   $6,  4( %0 )"                                   \
         :                                                       \
         : "r"( r0 ) )
+#endif
 
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_ldrgb_s1( r0 ) __asm__ volatile (                   \
         "lwc2   $6, 12( %0 )"                                   \
         :                                                       \
         : "r"( r0 ) )
+#endif
 
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_ldrgb_s2( r0 ) __asm__ volatile (                   \
         "lwc2   $6, 20( %0 )"                                   \
         :                                                       \
         : "r"( r0 ) )
+#endif
 
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_ldrgb_s3( r0 ) __asm__ volatile (                   \
         "lwc2   $6, 28( %0 )"                                   \
         :                                                       \
         : "r"( r0 ) )
+#endif
 
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_ldrgb_f0( r0 ) __asm__ volatile (                   \
         "lwc2   $22,  4( %0 )"                                  \
         :                                                       \
         : "r"( r0 )                                             \
         : "memory" )
+#endif
 
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_ldrgb_f1( r0 ) __asm__ volatile (                   \
         "lwc2   $20, 12( %0 )"                                  \
         :                                                       \
         : "r"( r0 )                                             \
         : "memory" )
+#endif
 
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_ldrgb_f2( r0 ) __asm__ volatile (                   \
         "lwc2   $21, 20( %0 )"                                  \
         :                                                       \
         : "r"( r0 )                                             \
         : "memory" )
+#endif
 
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_ldrgb_f3( r0 ) __asm__ volatile (                   \
         "lwc2   $22, 28( %0 )"                                  \
         :                                                       \
         : "r"( r0 )                                             \
         : "memory" )
+#endif
 
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_ldrgb_f1_t( r0 ) __asm__ volatile (                 \
         "lwc2   $20, 16( %0 )"                                  \
         :                                                       \
         : "r"( r0 )                                             \
         : "memory" )
+#endif
 
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_ldrgb_f2_t( r0 ) __asm__ volatile (                 \
         "lwc2   $21, 28( %0 )"                                  \
         :                                                       \
         : "r"( r0 )                                             \
         : "memory" )
+#endif
 
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_ldrgb_f3_t( r0 ) __asm__ volatile (                 \
         "lwc2   $22, 40( %0 )"                                  \
         :                                                       \
         : "r"( r0 )                                             \
         : "memory" )
+#endif
 
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_strgb_s2_t( r0 ) __asm__ volatile (                 \
         "swc2   $20, 16( %0 );"                                 \
         "swc2   $21, 28( %0 )"                                  \
         :                                                       \
         : "r"( r0 )                                             \
         : "memory" )
+#endif
 
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_strgb_s3_t( r0 ) __asm__ volatile (                 \
         "swc2   $20, 16( %0 );"                                 \
         "swc2   $21, 28( %0 );"                                 \
@@ -172,26 +197,34 @@ typedef struct _SCRATCHPAD_UNK
         :                                                       \
         : "r"( r0 )                                             \
         : "memory" )
+#endif
 
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_strgb_s0( r0 ) __asm__ volatile (                   \
         "swc2   $22,  4( %0 )"                                  \
         :                                                       \
         : "r"( r0 )                                             \
         : "memory" )
+#endif
 
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_strgb_s1( r0 ) __asm__ volatile (                   \
         "swc2   $22, 12( %0 )"                                  \
         :                                                       \
         : "r"( r0 )                                             \
         : "memory" )
+#endif
 
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_strgb_s2( r0 ) __asm__ volatile (                   \
         "swc2   $20, 12( %0 );"                                 \
         "swc2   $21, 20( %0 )"                                  \
         :                                                       \
         : "r"( r0 )                                             \
         : "memory" )
+#endif
 
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_strgb_s3( r0 ) __asm__ volatile (                   \
         "swc2   $20, 12( %0 );"                                 \
         "swc2   $21, 20( %0 );"                                 \
@@ -199,12 +232,15 @@ typedef struct _SCRATCHPAD_UNK
         :                                                       \
         : "r"( r0 )                                             \
         : "memory" )
+#endif
 
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_strgb_s4( r0 ) __asm__ volatile (                   \
         "swc2   $22, 40( %0 )"                                  \
         :                                                       \
         : "r"( r0 )                                             \
         : "memory" )
+#endif
 // clang-format on
 
 void s14e_800D8848(SCRATCHPAD_UNK *scratch, P_TAG *buffer, int p)
@@ -230,7 +266,7 @@ void s14e_800D8878(SCRATCHPAD_UNK *scratch, P_TAG *buffer, int p)
     scratch->unk18 = buffer;
     gte_nop();
     gte_dpcs();
-    color = LLOAD(&buffer->r0);
+    color = LLOAD(PTAG_R0(buffer));
     gte_strgb_s1(buffer);
     gte_ldrgb(color);
     gte_dpcs();
@@ -247,7 +283,7 @@ void s14e_800D88C0(SCRATCHPAD_UNK *scratch, P_TAG *buffer, int p)
     scratch->unk18 = buffer;
     gte_nop();
     gte_dpct();
-    color = LLOAD(&buffer->r0);
+    color = LLOAD(PTAG_R0(buffer));
     gte_strgb_s2(buffer);
     gte_ldrgb(color);
     gte_dpcs();
@@ -265,7 +301,7 @@ void s14e_800D8910(SCRATCHPAD_UNK *scratch, P_TAG *buffer, int p)
     scratch->unk18 = buffer;
     gte_nop();
     gte_dpct();
-    color = LLOAD(&buffer->r0);
+    color = LLOAD(PTAG_R0(buffer));
     gte_strgb_s3(buffer);
     gte_ldrgb(color);
     gte_dpcs();
@@ -282,7 +318,7 @@ void s14e_800D8968(SCRATCHPAD_UNK *scratch, P_TAG *buffer, int p)
     scratch->unk18 = buffer;
     gte_nop();
     gte_dpct();
-    color = LLOAD(&buffer->r0);
+    color = LLOAD(PTAG_R0(buffer));
     gte_strgb_s2_t(buffer);
     gte_ldrgb(color);
     gte_dpcs();
@@ -300,7 +336,7 @@ void s14e_800D89B8(SCRATCHPAD_UNK *scratch, P_TAG *buffer, int p)
     scratch->unk18 = buffer;
     gte_nop();
     gte_dpct();
-    color = LLOAD(&buffer->r0);
+    color = LLOAD(PTAG_R0(buffer));
     gte_strgb_s3_t(buffer);
     gte_ldrgb(color);
     gte_dpcs();
@@ -330,15 +366,24 @@ void s14e_800D8A10(u_long *ot)
     buf = scratch->buf;
     for (i = 256; i > 0; i--)
     {
+#ifdef MGS_PC_PORT
+        tag = (unsigned int *)PSX_PTR24(*buf++);
+#else
         tag = *buf++;
+#endif
 
         while (tag != NULL)
         {
             val = *tag;
             next = &ot[val >> 24];
+#ifdef MGS_PC_PORT
+            *tag = (*next & 0xFFFFFF) | 0x0C000000;
+            *next = (unsigned int)tag & 0xFFFFFF;
+#else
             *tag = *next | 0x0C000000;
             *next = (unsigned int)tag;
-            tag = (unsigned int *)(val & 0xFFFFFF);
+#endif
+            tag = (unsigned int *)PSX_PTR24(val & 0xFFFFFF);
         }
     }
 }
@@ -991,10 +1036,12 @@ void s14e_800D981C(DG_CHANL *chanl, int idx)
 }
 
 // clang-format off
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_ldVZ2_2( r0 ) __asm__ volatile (                    \
         "lwc2   $5, 20( %0 )"                                   \
         :                                                       \
         : "r"( r0 ) )
+#endif
 // clang-format on
 
 // DG_Trans_Chanl_helper_simple_8001DF48
@@ -1408,28 +1455,36 @@ void FogTransChanl_800DA0CC(DG_CHANL *chanl, int idx)
 }
 
 // clang-format off
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_ldRGB( r0 ) __asm__ volatile (                      \
         "swc2   $22, 4( %0 )"                                   \
         :                                                       \
         : "r"( r0 )                                             \
         : "memory" )
+#endif
 
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_ldRGB2( r0 ) __asm__ volatile (                     \
         "swc2   $22, 16( %0 )"                                  \
         :                                                       \
         : "r"( r0 )                                             \
         : "memory" )
+#endif
 
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_ldRGB3( r0 ) __asm__ volatile (                     \
         "swc2   $22, 28( %0 )"                                  \
         :                                                       \
         : "r"( r0 )                                             \
         : "memory" )
+#endif
 
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_ldRGBC( r0 ) __asm__ volatile (                     \
         "mtc2   %0, $6;"                                        \
         :                                                       \
         : "r"( r0 ) )
+#endif
 // clang-format on
 
 void s14e_800DA2A4(DG_OBJ *pDGObj, int idx)
@@ -1508,6 +1563,7 @@ void s14e_800DA2A4(DG_OBJ *pDGObj, int idx)
 }
 
 // clang-format off
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_strgb3_2( vec ) __asm__ volatile (                  \
         "swc2   $20, 0( %0 );"                                  \
         "swc2   $21, 4( %0 );"                                  \
@@ -1515,6 +1571,7 @@ void s14e_800DA2A4(DG_OBJ *pDGObj, int idx)
         :                                                       \
         : "r"( vec )                                            \
         : "memory" )
+#endif
 // clang-format on
 
 void s14e_800DA3B4(DG_MDL *mdl)

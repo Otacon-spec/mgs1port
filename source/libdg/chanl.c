@@ -161,6 +161,9 @@ void DG_DrawOTag( int which )
 
     /* channels 1 and 2 are linked into channel 0 */
     DrawOTag(&DG_Chanls[0].env1[which].tag);
+#ifdef MGS_PC_PORT
+    mgs_pc_present(); /* the PSX GPU scans out on its own; the PC flips here */
+#endif
 }
 
 void DG_ClearChanlSystem( int which )

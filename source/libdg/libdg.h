@@ -321,7 +321,11 @@ enum {
 };
 // clang-format on
 
+#ifndef MGS_PC_PORT
 enum DG_CHANL
+#else
+enum DG_CHANL_ID /* C forbids sharing a tag with struct DG_CHANL */
+#endif
 {
     DG_SCREEN_CHANL,
     DG_BOUND_CHANL,

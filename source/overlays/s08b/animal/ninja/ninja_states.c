@@ -1913,7 +1913,11 @@ void s08b_bunsin2_800D1EC8(Work *work)
     switch (work->field_19CC)
     {
     case 0:
+#ifdef MGS_PC_PORT
+        if (s08b_bunsin2_800CF950() != 0)
+#else
         if (s08b_bunsin2_800CF950(work) != 0)
+#endif
         {
             s08b_bunsin2_800CE024(work);
             work->field_19CC = 5;
@@ -2845,7 +2849,11 @@ void s08b_bunsin2_800D31EC(Work *work)
         }
         break;
     case 24:
+#ifdef MGS_PC_PORT
+        if (s08b_bunsin2_800D0A54(work))
+#else
         if (s08b_bunsin2_800D0A54())
+#endif
         {
             if (s08b_bunsin2_800CEA34(work, GM_PlayerAddress) < 0)
             {
@@ -2861,7 +2869,11 @@ void s08b_bunsin2_800D31EC(Work *work)
         }
         break;
     case 25:
+        #ifdef MGS_PC_PORT
+                ret = s08b_bunsin2_800D08C8(work);
+        #else
         ret = s08b_bunsin2_800D08C8();
+        #endif
         if (ret == 1)
         {
             work->field_19CC = 0x18;

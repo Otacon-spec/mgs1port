@@ -22,7 +22,9 @@ typedef struct _Work
 
 #define EXEC_LEVEL GV_ACTOR_DAEMON
 
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_pop_color(r0) __asm__ volatile ("mfc2   %0, $9;" : "=r"(r0))
+#endif
 
 void SubEfct_800CC798(DG_MDL *model)
 {

@@ -243,11 +243,30 @@ void menu_Text_PrimUnknown_80038BB4(void)
     addPrim(menu_prim.ot, pPrim);
 }
 
+#ifdef MGS_PC_PORT
+/* Declared variadic in menuman.h; read the (up to four) arguments portably. */
+int MENU_Printf(const char *fmt, ...)
+{
+    int          string_length;
+    unsigned int free_space;
+    char         string_buffer[64];
+    const char  *str;
+    int          param_3, param_4, param_5;
+    va_list      ap;
+
+    va_start(ap, fmt);
+    str = va_arg(ap, const char *);
+    param_3 = va_arg(ap, int);
+    param_4 = va_arg(ap, int);
+    param_5 = va_arg(ap, int);
+    va_end(ap);
+#else
 int MENU_Printf(const char *fmt, const char *str, int param_3, int param_4, int param_5)
 {
     int          string_length;
     unsigned int free_space;
     char         string_buffer[64];
+#endif
 
     if (menu_prim.next)
     {

@@ -115,7 +115,13 @@ void DG_SwapFrame(void)
     else if (DG_CurrentBuffer < 0 || activeBuffer != DG_CurrentBuffer)
     {
         DISPENV *p = &g_dispenv;
+#ifdef MGS_PC_PORT
+        /* PsyCross renders into a single GL backbuffer relative to activeDispEnv.disp,
+         * so disp.x must match the buffer DG_DrawOTag(1 - activeBuffer) draws into. */
+        p->disp.x = gClipHeights_800AB960[1 - activeBuffer];
+#else
         p->disp.x = gClipHeights_800AB960[activeBuffer];
+#endif
 
         PutDispEnv(&g_dispenv);
         if (!DG_HikituriFlagOld)

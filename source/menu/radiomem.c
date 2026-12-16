@@ -379,7 +379,7 @@ void menu_radio_codec_helper_helper4_8004DE20(MenuWork *work)
     font_set_color(stru_800ABB98->field_c_kcb, 2, 0x1d05, 0);
 }
 
-void menu_radio_codec_helper__helper3_sub_8004DF44(void)
+void menu_radio_codec_helper__helper3_sub_8004DF44(PC_KR_ARG(void *unused))
 {
     GV_FreeMemory(GV_PACKET_MEMORY0, stru_800ABB98);
 }

@@ -1,0 +1,190 @@
+cmake_minimum_required(VERSION 3.16)
+project(MetalGearSolidPC C CXX)
+
+# PC port of the MGS Integral decompilation, modelled on sh1pc
+# (https://github.com/SlickAmogus/sh1pc, commit 96df88929 onwards).
+# The PSX build in build/ is untouched; everything here is additive and the
+# game sources only see MGS_PC_PORT inside #ifdef blocks.
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_CXX_STANDARD 17)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type" FORCE)
+endif()
+
+# The decomp is MIPS-faithful C: type punning and signed wraparound.
+add_compile_options(-fno-strict-aliasing -fwrapv -fno-delete-null-pointer-checks)
+
+option(MGS_ASAN "AddressSanitizer" OFF)
+if(MGS_ASAN)
+    add_compile_options(-fsanitize=address -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address)
+endif()
+
+# =============================================================================
+# PsyCross (built before game defines so they don't leak into it)
+# =============================================================================
+add_definitions(-DUSE_PGXP=0)
+add_definitions(-DPSYX_SKIP_FRAMEBUFFER_STORE)
+# PSX-exact primitive layout (see include/psx/libgpu.h)
+add_definitions(-DUSE_EXTENDED_PRIM_POINTERS=0)
+set(PSYCROSS_DIR "${CMAKE_SOURCE_DIR}/PsyCross")
+
+if(EMSCRIPTEN)
+    # wasm32 is the first target: ILP32 keeps every PSX struct layout, and the
+    # 4 GB linear memory lets the PSX RAM live at its real KSEG0 address
+    # (see src/psx_memory.c). PsyCross' own CMake expects desktop SDL2/OpenAL,
+    # so build its sources here against the Emscripten ports.
+    # Trim PsyCross's static PGXP/GPU tables into build-dir copies so the wasm32
+    # BSS (and the game's ordering tables) stay below 16 MB for 24-bit OT links,
+    # without dirtying the pc_port/PsyCross submodule (see pc_port/patches/psycross-wasm32-bss.patch).
+    set(PSYCROSS_PATCHED "${CMAKE_BINARY_DIR}/psycross_patched")
+    file(MAKE_DIRECTORY "${PSYCROSS_PATCHED}/include/PsyX" "${PSYCROSS_PATCHED}/src/gpu" "${PSYCROSS_PATCHED}/src/gte")
+    file(READ "${PSYCROSS_DIR}/include/PsyX/PsyX_render.h" _px_hdr)
+    string(REPLACE "#define MAX_VERTEX_BUFFER_SIZE\t(1 << 18)" "#define MAX_VERTEX_BUFFER_SIZE\t(1 << 15)" _px_hdr "${_px_hdr}")
+    file(WRITE "${PSYCROSS_PATCHED}/include/PsyX/PsyX_render.h" "${_px_hdr}")
+    file(READ "${PSYCROSS_DIR}/src/gpu/PsyX_GPU.cpp" _px_gpu)
+    string(REPLACE "#define SHADOW_BITS 21" "#define SHADOW_BITS 13" _px_gpu "${_px_gpu}")
+    string(REPLACE "#define AFFINE_BITS 15" "#define AFFINE_BITS 13" _px_gpu "${_px_gpu}")
+    string(REPLACE "#define PPLIT_BITS 15" "#define PPLIT_BITS 12" _px_gpu "${_px_gpu}")
+    string(REPLACE "#define WELD_BITS 17" "#define WELD_BITS 13" _px_gpu "${_px_gpu}")
+    string(REPLACE "#define SZ_TABLE_BITS 18" "#define SZ_TABLE_BITS 14" _px_gpu "${_px_gpu}")
+    string(REPLACE "#define MAX_DRAW_SPLITS\t 16384" "#define MAX_DRAW_SPLITS\t 2048" _px_gpu "${_px_gpu}")
+    string(REPLACE "#define PSYX_FAR_QUAD_MAX (1 << 18)" "#define PSYX_FAR_QUAD_MAX (1 << 12)" _px_gpu "${_px_gpu}")
+    file(WRITE "${PSYCROSS_PATCHED}/src/gpu/PsyX_GPU.cpp" "${_px_gpu}")
+    file(READ "${PSYCROSS_DIR}/src/gte/PsyX_GTE.cpp" _px_gte)
+    string(REPLACE "#define TWIN_BITS 14" "#define TWIN_BITS 12" _px_gte "${_px_gte}")
+    file(WRITE "${PSYCROSS_PATCHED}/src/gte/PsyX_GTE.cpp" "${_px_gte}")
+
+    file(GLOB_RECURSE PSYCROSS_SRCS "${PSYCROSS_DIR}/src/*.c" "${PSYCROSS_DIR}/src/*.cpp")
+    list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "/tests/")
+    list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "PsyX_SPUAL\\.cpp$")
+    list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "/src/render/glad\\.c$")
+    list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "/src/gpu/PsyX_GPU\\.cpp$")
+    list(FILTER PSYCROSS_SRCS EXCLUDE REGEX "/src/gte/PsyX_GTE\\.cpp$")
+    list(APPEND PSYCROSS_SRCS "${PSYCROSS_PATCHED}/src/gpu/PsyX_GPU.cpp" "${PSYCROSS_PATCHED}/src/gte/PsyX_GTE.cpp")
+    add_library(psycross_static STATIC ${PSYCROSS_SRCS})
+    target_include_directories(psycross_static BEFORE PUBLIC "${CMAKE_SOURCE_DIR}/include/psycross_first" "${PSYCROSS_PATCHED}/include")
+    target_include_directories(psycross_static PUBLIC "${PSYCROSS_DIR}/include" "${PSYCROSS_DIR}/include/PsyX")
+    target_include_directories(psycross_static PRIVATE "${PSYCROSS_DIR}/include/psx" "${PSYCROSS_DIR}/src" "${PSYCROSS_DIR}/src/gpu" "${PSYCROSS_DIR}/src/gte")
+    set(MGS_EM_FLAGS "-sUSE_SDL=2")
+    target_compile_options(psycross_static PRIVATE ${MGS_EM_FLAGS} -w)
+    set_source_files_properties(${PSYCROSS_SRCS} PROPERTIES COMPILE_DEFINITIONS "static_assert=_Static_assert")
+    # Emscripten's OpenAL lacks the multichannel AL_EXT_MCFORMATS enums and
+    # <string.h> does not pull in strcasecmp.
+    target_compile_definitions(psycross_static PRIVATE
+        AL_FORMAT_QUAD16=0x1205 AL_FORMAT_51CHN16=0x120B AL_FORMAT_71CHN16=0x1211
+        # PsyCross only offers GLES2 shaders on Emscripten; its GLES3 path
+        # (selected by the __RPI__ branch) maps onto WebGL2.
+        __RPI__=1)
+    target_compile_options(psycross_static PRIVATE -include ${CMAKE_SOURCE_DIR}/include/em_psycross_compat.h)
+else()
+    add_subdirectory(${PSYCROSS_DIR} ${CMAKE_BINARY_DIR}/psycross)
+    find_package(SDL2 REQUIRED)
+endif()
+
+# =============================================================================
+# Game sources (main executable, no stage overlays yet)
+# =============================================================================
+set(DECOMP_DIR "${CMAKE_SOURCE_DIR}/../source")
+
+# Exactly the objects of the retail main executable (SLPM_862.47), derived
+# from build/linker_command_file.txt by tools/gen_main_sources.py.
+set(MGS_ROOT "${CMAKE_SOURCE_DIR}/..")
+include("${CMAKE_SOURCE_DIR}/cmake/main_sources.cmake")
+set(GAME_SOURCES ${MGS_MAIN_SOURCES})
+# Sources listed in pc_port/excluded_sources.txt (one regex per line) are
+# replaced by PC implementations.
+if(EXISTS "${CMAKE_SOURCE_DIR}/excluded_sources.txt")
+    file(STRINGS "${CMAKE_SOURCE_DIR}/excluded_sources.txt" _excl REGEX "^[^#]")
+    foreach(_re ${_excl})
+        list(FILTER GAME_SOURCES EXCLUDE REGEX "${_re}")
+    endforeach()
+endif()
+
+file(GLOB_RECURSE PC_PORT_SOURCES CONFIGURE_DEPENDS
+    "${CMAKE_SOURCE_DIR}/src/*.c"
+    "${CMAKE_SOURCE_DIR}/src/*.cpp"
+)
+
+# Compile settings shared by every target built from decomp sources.
+function(mgs_game_settings tgt)
+    target_compile_definitions(${tgt} PRIVATE MGS_PC_PORT INTEGRAL "static_assert=_Static_assert")
+    target_include_directories(${tgt} PRIVATE
+        "${CMAKE_SOURCE_DIR}/include"          # PC overrides, searched first
+        "${DECOMP_DIR}"
+        "${DECOMP_DIR}/include"
+        "${DECOMP_DIR}/mts"
+        "${PSYCROSS_DIR}/include/psx"
+        "${PSYCROSS_DIR}/include")
+    target_compile_options(${tgt} PRIVATE
+        -w -Wno-implicit-function-declaration -Wno-int-conversion
+        -Wno-incompatible-pointer-types -Wno-return-mismatch
+        -funsigned-char -fcommon -ferror-limit=0)
+    if(EMSCRIPTEN)
+        target_compile_options(${tgt} PRIVATE -sUSE_SDL=2)
+    endif()
+endfunction()
+
+add_executable(mgs ${PC_PORT_SOURCES} ${GAME_SOURCES})
+mgs_game_settings(mgs)
+
+# Every game TU sees the PC prelude first (types, asm shims, logging).
+set_source_files_properties(${GAME_SOURCES} PROPERTIES
+    COMPILE_OPTIONS "-include;${CMAKE_SOURCE_DIR}/include/pc_prelude.h")
+
+# -----------------------------------------------------------------------------
+# Stage overlays (sh1pc builds one DLL per map; on wasm they are linked in).
+# Overlays reuse symbol names (every stage defines _StageCharacterEntries, and
+# shared sources are linked into many overlays), so each overlay is compiled
+# with a generated header renaming its global definitions to <ov>__<name>.
+#   1. ovl_probe: every overlay source once, never linked -> symbol tables
+#   2. tools/gen_overlay_renames.py writes gen/ovl_<ov>.h + overlay_registry.c
+#   3. one object library per overlay, linked into mgs
+# -----------------------------------------------------------------------------
+include("${CMAKE_SOURCE_DIR}/cmake/overlay_sources.cmake")
+add_library(ovl_probe OBJECT EXCLUDE_FROM_ALL ${MGS_OVL_UNIQUE_SOURCES})
+mgs_game_settings(ovl_probe)
+target_compile_options(ovl_probe PRIVATE -include "${CMAKE_SOURCE_DIR}/include/pc_prelude.h")
+
+set(MGS_GEN_DIR "${CMAKE_SOURCE_DIR}/gen")
+if(EXISTS "${MGS_GEN_DIR}/overlay_registry.c")
+    target_sources(mgs PRIVATE "${MGS_GEN_DIR}/overlay_registry.c")
+    foreach(ov ${MGS_OVERLAYS})
+        if(EXISTS "${MGS_GEN_DIR}/ovl_${ov}.h")
+            add_library(ovl_${ov} OBJECT ${MGS_OVL_${ov}_SOURCES})
+            mgs_game_settings(ovl_${ov})
+            target_compile_options(ovl_${ov} PRIVATE
+                "SHELL:-include ${CMAKE_SOURCE_DIR}/include/pc_prelude.h"
+                "SHELL:-include ${MGS_GEN_DIR}/ovl_${ov}.h")
+            target_sources(mgs PRIVATE $<TARGET_OBJECTS:ovl_${ov}>)
+        endif()
+    endforeach()
+endif()
+
+if(EMSCRIPTEN)
+    target_link_libraries(mgs PRIVATE psycross_static)
+    set(MGS_WASM_LINK
+        -sUSE_SDL=2 -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sFULL_ES3=1 -sEMULATE_FUNCTION_POINTER_CASTS=1 -lopenal
+        -sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=1048576
+        -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=268435456 -sMAXIMUM_MEMORY=4294967296
+        -sSTACK_SIZE=4194304 -sGLOBAL_BASE=2097152 -Wl,--error-limit=0 -sERROR_ON_UNDEFINED_SYMBOLS=0 -sWARN_ON_UNDEFINED_SYMBOLS=1 -sEXIT_RUNTIME=0 -sFORCE_FILESYSTEM=1
+        -sEXPORTED_RUNTIME_METHODS=FS,callMain -sMODULARIZE=0
+        "--shell-file=${CMAKE_SOURCE_DIR}/web/shell.html")
+    target_link_options(mgs PRIVATE ${MGS_WASM_LINK})
+    set_target_properties(mgs PROPERTIES SUFFIX ".html")
+else()
+    target_link_libraries(mgs PRIVATE psycross_static SDL2::SDL2)
+endif()
+if(EMSCRIPTEN)
+elseif(APPLE)
+    find_package(OpenGL REQUIRED)
+    target_link_libraries(mgs PRIVATE OpenGL::GL)
+elseif(UNIX)
+    find_package(OpenGL REQUIRED)
+    target_link_libraries(mgs PRIVATE OpenGL::GL m)
+elseif(WIN32)
+    target_link_libraries(mgs PRIVATE opengl32 winmm)
+endif()
+

@@ -58,7 +58,11 @@ static void Act(Work *work)
         work->time++;
         if (work->time >= 9 && !work->sight)
         {
+#ifdef MGS_PC_PORT
+            work->sight = NewGasmaskSight(NULL, NULL, 0); /* params unused */
+#else
             work->sight = NewGasmaskSight();
+#endif
         }
     }
     else

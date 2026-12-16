@@ -243,6 +243,14 @@ static void Act(JimakuCtrlWork *work)
         GV_DestroyActor(&work->actor);
     }
 
+#ifdef MGS_PC_PORT
+    str_counter = FS_StreamGetTick();
+    if (str_counter < 0)
+    {
+        return;
+    }
+    str_counter = (str_counter * 105) / 64;
+#else
     str_counter = get_str_counter();
     if ((str_counter < 0) || (str_status == 0))
     {
@@ -254,6 +262,7 @@ static void Act(JimakuCtrlWork *work)
         GV_DestroyActor(&work->actor);
         return;
     }
+#endif
 
     str_counter >>= 2;
 
@@ -275,6 +284,12 @@ static void Act(JimakuCtrlWork *work)
 
         if (!pStrData)
         {
+#ifdef MGS_PC_PORT
+            if (!FS_StreamSync())
+            {
+                GV_DestroyActor(&work->actor);
+            }
+#endif
             return;
         }
 

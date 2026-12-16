@@ -17,6 +17,10 @@ extern void *NewKogaku2();
 #include "game/navi.h"
 #include "takabe/cineutil.h"
 
+#ifdef MGS_PC_PORT
+void *NewPsychoChair( void );
+#endif
+
 /*---------------------------------------------------------------------------*/
 
 #define BODY_DATA   GV_StrCode( "psycho" )

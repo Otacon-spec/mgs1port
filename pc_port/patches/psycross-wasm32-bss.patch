@@ -1,0 +1,93 @@
+diff --git a/include/PsyX/PsyX_render.h b/include/PsyX/PsyX_render.h
+index 0481c01..87de89d 100644
+--- a/include/PsyX/PsyX_render.h
++++ b/include/PsyX/PsyX_render.h
+@@ -149,7 +149,7 @@
+  * one frame than a streamed scene, so the ceiling is raised and the split indices
+  * widened to unsigned int (GPUDrawSplit). Output-neutral for normal play — the
+  * buffer is only ever filled to g_vertexIndex, and a streamed frame stays tiny. */
+-#define MAX_VERTEX_BUFFER_SIZE	(1 << 18)
++#define MAX_VERTEX_BUFFER_SIZE	(1 << 15)
+ 
+ #pragma pack(push,1)
+ typedef struct
+diff --git a/src/gpu/PsyX_GPU.cpp b/src/gpu/PsyX_GPU.cpp
+index 4337e40..e14fbf0 100644
+--- a/src/gpu/PsyX_GPU.cpp
++++ b/src/gpu/PsyX_GPU.cpp
+@@ -102,7 +102,7 @@ typedef ShadowEntry VsEntry;
+ static_assert(sizeof(ShadowEntry) == 64, "one shadow entry per cache line");
+ /* Must hold every projected vertex word AND every copied prim-field word for one
+  * frame (~230k verts -> up to ~1M words). 2^21 open-addressed, 16-probe. */
+-#define SHADOW_BITS 21
++#define SHADOW_BITS 13
+ #define SHADOW_SIZE (1u << SHADOW_BITS)
+ #define SHADOW_MASK (SHADOW_SIZE - 1u)
+ static ShadowEntry s_shadow[SHADOW_SIZE];
+@@ -640,7 +640,7 @@ extern "C" void PGXP_FrameReset(void) { /* shadow is gen-stamped; no reset neede
+  * above it is honoured with PGXP off as well, which is why it lives in this
+  * table: the SZ table is wiped before the parse on that path. */
+ struct AffineEntry { uintptr_t key; unsigned gen; unsigned char affine; unsigned char noFl; unsigned char nofilter; };
+-#define AFFINE_BITS 15
++#define AFFINE_BITS 13
+ #define AFFINE_SIZE (1u << AFFINE_BITS)
+ #define AFFINE_MASK (AFFINE_SIZE - 1u)
+ static AffineEntry s_affine[AFFINE_SIZE];
+@@ -701,7 +701,7 @@ static const AffineEntry* AffineFind(const void* prim) {
+  * the parse finds them when it emits that prim's vertices. */
+ extern "C" { int g_PsyX_PpLitActive = 0; float g_PsyX_HeroLight[4] = { 0.0f, 0.0f, 0.0f, 0.0f }; }
+ struct PpLitEntry { uintptr_t key; unsigned gen; int kind; float n[12]; };
+-#define PPLIT_BITS 15
++#define PPLIT_BITS 12
+ #define PPLIT_SIZE (1u << PPLIT_BITS)
+ #define PPLIT_MASK (PPLIT_SIZE - 1u)
+ static PpLitEntry s_ppLit[PPLIT_SIZE];
+@@ -801,7 +801,7 @@ static void PGXP_BeginPrim(const void* prim) {
+ float g_pgxpWeldPx     = 0.0f;   /* console WELD:  0 = off (default) */
+ float g_pgxpWeldWRatio = 1.04f;  /* console WELDW: max depth (W) ratio to weld */
+ struct WeldEntry { unsigned gen; float x, y, w; };
+-#define WELD_BITS 17
++#define WELD_BITS 13
+ #define WELD_SIZE (1u << WELD_BITS)
+ #define WELD_MASK (WELD_SIZE - 1u)
+ static WeldEntry s_weld[WELD_SIZE];
+@@ -1196,7 +1196,7 @@ int g_DrawPrimMode = 0;
+  * WORLD -- and depthMode is part of the split merge key, so every miss forces
+  * a NEW split. That is what exhausted MAX_DRAW_SPLITS. 15 bits = 32768 entries
+  * (~1 MB) puts the load factor back under 20%. */
+-#define SZ_TABLE_BITS 18
++#define SZ_TABLE_BITS 14
+ #define SZ_TABLE_SIZE (1 << SZ_TABLE_BITS)
+ #define SZ_TABLE_MASK (SZ_TABLE_SIZE - 1)
+ 
+@@ -2239,7 +2239,7 @@ struct GPUDrawSplit
+  * it on 89% of its log lines). Every split past the cap is DROPPED geometry, so
+  * the frame renders partially -- the black/flickering frames and the "expect
+  * rendering errors" spam. ~180 bytes each, so 16384 costs ~3 MB. */
+-#define MAX_DRAW_SPLITS	 16384
++#define MAX_DRAW_SPLITS	 2048
+ 
+ GrVertex g_vertexBuffer[MAX_VERTEX_BUFFER_SIZE];
+ GPUDrawSplit g_splits[MAX_DRAW_SPLITS];
+@@ -5787,7 +5787,7 @@ static int ProcessDrawEnv(P_TAG* polyTag)
+ 	return processedLongs;
+ }
+ 
+-#define PSYX_FAR_QUAD_MAX (1 << 18)
++#define PSYX_FAR_QUAD_MAX (1 << 12)
+ static PsyX_FarQuad s_farQuads[PSYX_FAR_QUAD_MAX];
+ static int          s_farQuadCount = 0;
+ 
+diff --git a/src/gte/PsyX_GTE.cpp b/src/gte/PsyX_GTE.cpp
+index 9b486dd..6afc7b2 100644
+--- a/src/gte/PsyX_GTE.cpp
++++ b/src/gte/PsyX_GTE.cpp
+@@ -362,7 +362,7 @@ extern "C" unsigned PGXP_CurGen(void); /* PsyX_GPU.cpp: s_pgxpGen, bumped once/f
+ 
+ namespace {
+ 
+-#define TWIN_BITS 14
++#define TWIN_BITS 12
+ #define TWIN_SIZE (1u << TWIN_BITS)
+ #define TWIN_MASK (TWIN_SIZE - 1u)
+ static inline unsigned TwinHash(uintptr_t k) { return (unsigned)((k >> 2) * 2654435761u) & TWIN_MASK; }

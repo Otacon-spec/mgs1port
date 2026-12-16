@@ -201,7 +201,7 @@ static int GetResources(Work *work)
 
 /*---------------------------------------------------------------------------*/
 
-void *NewRifleSight(void)
+void *NewRifleSight(PC_KR_ARG(int unused))
 {
     Work *work = GV_NewActor(EXEC_LEVEL, sizeof(Work));
 

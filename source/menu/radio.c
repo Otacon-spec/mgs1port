@@ -63,7 +63,11 @@ RadioUnknown dword_8009E63C =
     0x3D472E
 };
 
+#ifdef MGS_PC_PORT
+char dword_8009E660[] = {10, 10, 15, 12, 0};
+#else
 char dword_8009E660[] = {10, 10, 15, 12};
+#endif
 
 Radio_8009E664 dword_8009E664[] = {
 //    x0   y0   w   h    r0    g0    b0  code

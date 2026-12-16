@@ -7,6 +7,11 @@
 #include "okajima/blood.h"
 #include "linkvar.h"
 
+#ifdef MGS_PC_PORT
+void s07b_800C5B14();
+void sna_act_helper2_helper2_80033054( int id, SVECTOR *vec );
+#endif
+
 extern int s07b_dword_800C33F0;
 void GM_VoxInit( void );
 void GM_VoxQueueDelay( int code, int delay );

@@ -142,7 +142,59 @@ typedef int             BOOL;
 #define STATIC          /* fake keyword for documentation */
 #endif
 
+/*
+ * Cast-as-lvalue (a GCC 2.x extension used by the original code), e.g.
+ * `(char *)p += n`. Spelled through these macros so the PSX build preprocesses
+ * to the original expression while the PC build stays standard C.
+ */
+/*
+ * A 24-bit packet/OT link back to a pointer. On PSX the masked value is a
+ * KSEG0-mirrored RAM address already; the PC port maps PSX RAM at 0x80000000
+ * and keeps host data above 2 MB (see pc_port/include/psx/libgpu.h).
+ */
+#ifdef MGS_PC_PORT
+static inline void *mgs_psx_ptr24_inline(unsigned int a)
+{
+    return (void *)(unsigned long)(((a - 1u) < 0x1FFFFFu) ? (0x80000000u | a) : a);
+}
+#define PSX_PTR24(a) mgs_psx_ptr24_inline((unsigned int)(a))
+#else
+#define PSX_PTR24(a) ((void *)(a))
+#endif
+
+#ifdef MGS_PC_PORT
+#define LVCAST_ADD(type, lv, x) ((lv) = (void *)((type)(lv) + (x)))
+#define LVCAST_OR(type, lv, x)  ((lv) = (void *)((type)(lv) | (x)))
+#define LVCAST_SET(type, lv, x) ((lv) = (void *)(type)(x))
+#else
+#define LVCAST_ADD(type, lv, x) ((type)(lv) += (x))
+#define LVCAST_OR(type, lv, x)  ((type)(lv) |= (x))
+#define LVCAST_SET(type, lv, x) ((type)(lv) = (x))
+#endif
+
+/*
+ * Parameter list of a function that callers invoke with extra arguments
+ * through an unprototyped declaration. Harmless on MIPS; on wasm the call and
+ * definition signatures must agree, so the PC build declares the argument.
+ */
+#ifdef MGS_PC_PORT
+#define PC_KR_ARG(decl) decl
+#else
+#define PC_KR_ARG(decl) void
+#endif
+
+/* P_TAG's colour bytes: PsyQ names them r0/g0/b0, PsyCross pad0..pad2. */
+#ifdef MGS_PC_PORT
+#define PTAG_R0(p)      (&(p)->pad0)
+#else
+#define PTAG_R0(p)      (&(p)->r0)
+#endif
+
+#ifdef MGS_PC_PORT
+#define SECTION(x)      /* PSX section placement is meaningless on PC */
+#else
 #define SECTION(x)      __attribute__((section(x)))
+#endif
 
 /*---------------------------------------------------------------------------*/
 

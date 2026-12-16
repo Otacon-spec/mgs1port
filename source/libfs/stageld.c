@@ -50,6 +50,12 @@ static int SetupNextFile( DATACNF_TAG *tag, CDBIOS_TASK *task )
             task->buffer = StageCharacterEntries;
         #ifdef DEV_EXE
             task->buffer = NULL; // no overlay in the dev variant
+        #else
+        #ifdef MGS_PC_PORT
+            /* Stage overlays are read straight into PSX RAM on PSX, so no
+             * GV loader runs: select the PC-compiled overlay here. */
+            mgs_pc_overlay_select(tag->id);
+        #endif
         #endif
             break;
 

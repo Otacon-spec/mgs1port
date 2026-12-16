@@ -2165,7 +2165,11 @@ void brf_800CEA58(Work *work, int a1, int a2, int a3)
         brf_800CE840(work);
         break;
     case 3:
+#ifdef MGS_PC_PORT
+        brf_800CE798(work, 0, 0, 0);
+#else
         brf_800CE798(work);
+#endif
         break;
     }
 }
@@ -2179,10 +2183,18 @@ Work *work;
     switch (work->field_ADA8)
     {
     case 4:
+#ifdef MGS_PC_PORT
+        brf_800CE8E8(work, 0, 0);
+#else
         brf_800CE8E8(work);
+#endif
         break;
     case 5:
+#ifdef MGS_PC_PORT
+        brf_800CE9A0(work, 0, 0);
+#else
         brf_800CE9A0(work);
+#endif
         break;
     }
 }
@@ -2190,7 +2202,11 @@ void brf_800CE430();
 
 void brf_800CEB4C(Work *work, int a1, int a2)
 {
+#ifdef MGS_PC_PORT
+    brf_800CE430(work);
+#else
     brf_800CE430(work, a2);
+#endif
 
     switch (work->field_ADAC)
     {

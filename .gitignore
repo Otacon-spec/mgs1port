@@ -1,61 +1,35 @@
-# Vim/Emacs/etc.
-*~
-\#*\#
-.\#*
-*.bak
-*.swp
-*.swo
-
-# PSY-Q Output
-*.obj
-*.lib
-*.cpe
-*.exe
-*.map
-*.sym
-
-# Output dirs
+# Build outputs
+build*/
+pc_port/build*/
 obj/
-obj_vr/
-obj_dev/
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+*.cpe
+*.wasm
+*.js.mem
 
-# Build
-build/dump.asm
-build/m2c
-build/contrib
-build/man
-build/manifest
-build/target.asm
-build/share
-build/bin
-build/*.zip
-build/statcov.txt
-build/obj_tool/Release
-build/include_asm_tmp
-build/env/
-.cache/
-.sentry-native
-*.matching.bin
-.ninja*
-build.ninja
-*.log
+# Retail game data & disc images (NEVER commit)
+disc/
+*.bin
+*.iso
+*.cue
+*.img
+*.chd
+*.dat
+*.tim
+*.vab
+*.str
+*.xa
 
-# Python
+# OS / editor noise
+.DS_Store
+.vscode/
+.idea/
+*.swp
 __pycache__/
-*.py[cod]
-*$py.class
-
-# Visual Studio
-.vs/
-
-# Visual Studio Code
-**/.vscode/*
-*.code-workspace
-
-# SCE Product Codes
-PAPX_???.??
-SLED_???.??
-SLES_???.??
-SLPM_???.??
-SLPS_???.??
-SLUS_???.??
+*.pyc

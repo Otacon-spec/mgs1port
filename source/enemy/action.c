@@ -1839,13 +1839,13 @@ void ENE_PutItem( WatcherWork *work )
                 }
                 if ( a1 == 0 )
                 {
-                    s00a_off_800C33F4[1][15] = 0x20;
+                    ((char *)s00a_off_800C33F4[1])[15] = 0x20;
                 }
                 else
                 {
-                    s00a_off_800C33F4[1][15] = a1 + 0x30;
+                    ((char *)s00a_off_800C33F4[1])[15] = a1 + 0x30;
                 }
-                s00a_off_800C33F4[1][16] = a2 + 0x30;
+                ((char *)s00a_off_800C33F4[1])[16] = a2 + 0x30;
                 item.message  = s00a_off_800C33F4[1];
                 item.num = work->local_data2;
             }

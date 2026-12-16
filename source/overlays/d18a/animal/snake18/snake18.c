@@ -1255,7 +1255,9 @@ done:
     slots[9] = valA;
     slots[10] = valB;
 }
+#ifndef MGS_PC_PORT
 extern int printf(/* const char *format, ... */);
+#endif
 extern const char d18a_aClimbarea_800DA5A8[];
 extern const char d18a_aClimbarea_800DA5B8[];
 extern const char d18a_aClimbarea_800DA5C8[];
@@ -2946,7 +2948,9 @@ void d18a_snake18_800CE8E0(Snake18Work *work, int arg1)
 extern void d18a_snake18_800CEDB0(Snake18Work *work);
 extern void d18a_snake18_800CEF0C(Snake18Work *work, int arg1);
 extern const char d18a_aKore_800DA6A0[];
+#ifndef MGS_PC_PORT
 extern int printf(/* const char *format, ... */);
+#endif
 
 void d18a_snake18_800CE998(Snake18Work *work, int arg1)
 {

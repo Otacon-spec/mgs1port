@@ -96,6 +96,11 @@ void radio_voice_80047330(menu_chara_struct *unk, unsigned char *pScript)
         unk->field_14_bInExecBlock = 1;
         menu_gcl_exec_block_800478B4(unk, pScript);
         unk->field_14_bInExecBlock = 0;
+#ifdef MGS_PC_PORT
+        /* Audio streams are skipped until SPU IRQ emu; stop the silent VOX
+         * stream once the subtitle block finishes so GM_StreamStatus() -> -1. */
+        GM_StreamPlayStop();
+#endif
         while (GM_StreamStatus() != -1) // wait vox finish ?
         {
             mts_wait_vbl(2);
@@ -647,7 +652,7 @@ int menu_radio_codec_helper_helper9_80047FF4()
     return 0;
 }
 
-void menu_radio_codec_state_2_helper_80048024(void)
+void menu_radio_codec_state_2_helper_80048024(PC_KR_ARG(void *unused))
 {
     menu_radio_codec_start_task_80047C3C();
 }

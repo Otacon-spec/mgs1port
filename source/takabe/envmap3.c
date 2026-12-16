@@ -27,11 +27,13 @@ MATRIX envmap3_scale = {{{63, 0, 0}, {0, 63, 0}, {0, 0, 63}}, {0, 0, 0}};
 #define EXEC_LEVEL GV_ACTOR_DAEMON
 
 // clang-format off
+#ifndef MGS_PC_PORT /* asm GTE macro: see pc_port/include/gte_mgs_local.h */
 #define gte_read_normal(x, y, z) __asm__ volatile (             \
         "mfc2   %0, $9;"                                        \
         "mfc2   %1, $10;"                                       \
         "mfc2   %2, $11"                                        \
         : "=r"(x), "=r"(y), "=r"(z))
+#endif
 // clang-format on
 
 void Envmap3_800C9F14(DG_MDL *mdl)

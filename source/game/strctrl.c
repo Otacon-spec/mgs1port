@@ -60,6 +60,21 @@ static void Act( StreamCtrlWork *work )
         break;
 
     case 3:
+#ifdef MGS_PC_PORT
+        /* Audio streams are skipped until SPU IRQ emu; drain type 1/2 audio
+         * chunks so the stream ring buffer advances and FS_StreamIsEnd() fires. */
+        {
+            void *p;
+            while ( ( p = FS_StreamGetData( 2 ) ) != NULL )
+            {
+                FS_StreamClear( p );
+            }
+            while ( ( p = FS_StreamGetData( 1 ) ) != NULL )
+            {
+                FS_StreamClear( p );
+            }
+        }
+#endif
 loop_case3:
         if ( work->field_34_pStreamData ||
             ( work->field_34_pStreamData = ( int* )FS_StreamGetData( 0x10 ) ) )
@@ -106,7 +121,11 @@ loop_case3:
                 goto loop_case3;
             }
         }
+#ifdef MGS_PC_PORT
+        if ( work->field_22_sub_state == 2 && ( !FS_StreamIsEnd() || !FS_StreamSync() ) )
+#else
         if ( work->field_22_sub_state == 2 && !FS_StreamIsEnd() )
+#endif
         {
             work->field_22_sub_state = 0;
         }

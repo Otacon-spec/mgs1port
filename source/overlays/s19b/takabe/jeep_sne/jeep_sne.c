@@ -654,8 +654,10 @@ extern MATRIX *RotMatrixZYX(SVECTOR *r, MATRIX *m);
 extern MATRIX *CompMatrix(MATRIX *m0, MATRIX *m1, MATRIX *m2);
 extern void    ReadRotMatrix(MATRIX *m);
 extern VECTOR *Square0(VECTOR *v0, VECTOR *v1);
+#ifndef MGS_PC_PORT
 extern long    SquareRoot0(long a);
 extern long    ratan2(long y, long x);
+#endif
 extern void    GM_GetHomingTarget2(MATRIX *world, int ang, int *yaw, int *pitch,
                                    int map, int max_dist, int max_ang);
 

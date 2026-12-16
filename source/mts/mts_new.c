@@ -10,9 +10,11 @@
 #include "mts_new.h"
 #include "libsio/isio.h"
 
+#ifndef MGS_PC_PORT
 int printf(/* const char *format, ... */);
 int fprintf(/* int stream, const char *format, ... */);
 int cprintf(/* const char *format, ... */);
+#endif
 
 /*---------------------------------------------------------------------------*/
 // extern BSS
@@ -176,7 +178,15 @@ static inline void mts_TransferExecutionWithinInterrupt( int task )
         change = 1;
     }
 
+#ifdef MGS_PC_PORT
+    /* PC: no exception frame to patch; the cooperative vsync pump
+     * (pc_port/src/mts_pc.c) switches to the new active task after the
+     * interrupt handler returns. */
+    (void)t; (void)h;
+    if ( 0 )
+#else
     if ( change )
+#endif
     {
         // See PsyQ Run-Time Library Overview 4.4, chapter 2
         // "System Table Information, Example 1"
@@ -390,9 +400,11 @@ static inline void mts_CreateTask( int tasknr, void *stackend, void *entrypoint 
     // Open a thread for the task and store its ID in the task control block
     task->tid = OpenTh( (long (*)(void))&mts_task_start, (int)stackend, GetGp() );
 
+#ifndef MGS_PC_PORT
     // OpenTh is buggy - does not initialize the SR register, so we have to do it ourselves
     task->tcb = mts_GetTcbEntry(task->tid);
     task->tcb->reg[ R_SR ] = SR_IBIT3; // SR = system status register, interrupt bit (2)
+#endif
 
     task->state = MTS_TASK_READY;
     mts_ready_tasks_800C0DB4 |= 1 << tasknr;
@@ -1027,8 +1039,10 @@ void mts_SystemTaskEntrypoint( void )
                 task->u.callback = (int ( * )( void ))start;
                 task->intr = NULL;
                 task->tid = OpenTh( (long (*)(void))mts_task_start, (int)stack_pointer, GetGp() );
+#ifndef MGS_PC_PORT
                 task->tcb = mts_GetTcbEntry(task->tid);
                 task->tcb->reg[ R_SR ] = SR_IBIT3; // SR = system status register, interrupt bit 3
+#endif
 
                 task->state = MTS_TASK_READY;
                 mts_ready_tasks_800C0DB4 |= 1 << tasknr;
@@ -1294,7 +1308,11 @@ void mts_print_process_status( void )
             cprintf(
                 "Task %02d SP %04d USE %04d/%04d",
                 i,
+#ifdef MGS_PC_PORT
+                0,
+#else
                 (int)mts_tasks_800C0C30[ i ].stack_top - mts_tasks_800C0C30[ i ].tcb->reg[ R_SP ],
+#endif
                 used,
                 mts_tasks_800C0C30[ i ].stack_size );
         }
@@ -1363,6 +1381,14 @@ void mts_SioTaskEntrypoint( void )
     int ch;
     int num;
 
+#ifdef MGS_PC_PORT
+    /* PC: the idle task is where the CPU used to wait for interrupts; run the
+     * cooperative vsync pump instead of polling the serial port. */
+    while ( 1 )
+    {
+        mts_pc_idle();
+    }
+#endif
     while ( 1 )
     {
         while ( !mts_sio_unlocked )
@@ -1422,6 +1448,7 @@ void set_output_stream( int stream )
     mts_output_stream = stream;
 }
 
+#ifndef MGS_PC_PORT /* PC: printf family lives in pc_port/src/mgs_log.c */
 // int fprintf(int stream, const char *format, ...);
 int fprintf()
 {
@@ -1441,6 +1468,7 @@ int cprintf()
 {
     /* dummy function */
 }
+#endif /* MGS_PC_PORT */
 
 /*---------------------------------------------------------------------------*/
 

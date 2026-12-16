@@ -89,27 +89,27 @@ int DG_LoadInitKmd(void *buf, int id)
     {
         if (mdl->vertices)
         {
-            (char *)mdl->vertices += (unsigned int)def;
+            LVCAST_ADD(char *, mdl->vertices, (unsigned int)def);
         }
         if (mdl->vindices)
         {
-            (char *)mdl->vindices += (unsigned int)def;
+            LVCAST_ADD(char *, mdl->vindices, (unsigned int)def);
         }
         if (mdl->normals)
         {
-            (char *)mdl->normals += (unsigned int)def;
+            LVCAST_ADD(char *, mdl->normals, (unsigned int)def);
         }
         if (mdl->nindices)
         {
-            (char *)mdl->nindices += (unsigned int)def;
+            LVCAST_ADD(char *, mdl->nindices, (unsigned int)def);
         }
         if (mdl->texcoords)
         {
-            (char *)mdl->texcoords += (unsigned int)def;
+            LVCAST_ADD(char *, mdl->texcoords, (unsigned int)def);
         }
         if (mdl->materials)
         {
-            (char *)mdl->materials += (unsigned int)def;
+            LVCAST_ADD(char *, mdl->materials, (unsigned int)def);
         }
         if (mdl->parent >= 0)
         {
@@ -384,26 +384,26 @@ int DG_LoadInitKmdar(void *buf, int id)
 
         while (--n_models >= 0)
         {
-            (char *)mdl->vertices += offset;
+            LVCAST_ADD(char *, mdl->vertices, offset);
             if (mdl->vindices)
             {
-                (char *)mdl->vindices += offset;
+                LVCAST_ADD(char *, mdl->vindices, offset);
             }
             if (mdl->normals)
             {
-                (char *)mdl->normals += offset;
+                LVCAST_ADD(char *, mdl->normals, offset);
             }
             if (mdl->nindices)
             {
-                (char *)mdl->nindices += offset;
+                LVCAST_ADD(char *, mdl->nindices, offset);
             }
             if (mdl->texcoords)
             {
-                (char *)mdl->texcoords += offset;
+                LVCAST_ADD(char *, mdl->texcoords, offset);
             }
             if (mdl->materials)
             {
-                (char *)mdl->materials += offset;
+                LVCAST_ADD(char *, mdl->materials, offset);
             }
             if (mdl->parent >= 0)
             {
