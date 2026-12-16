@@ -79,12 +79,13 @@ if(EMSCRIPTEN)
     file(WRITE "${PSYCROSS_PATCHED}/src/audio/PsyX_audio.cpp" "${_px_aud}")
 
     # Map GR_SetupClipMode scissor rects through the active ortho & viewport
-    # (g_PsxWorldOrtho / s_vpCache) so MGS's radar clip rect aligns pixel-exact
-    # with the radar border in 16:9 Hor+ widescreen and 4:3 pillarbox.
+    # (g_PsxWorldOrtho / s_vpCache), normalizing horizontal double-buffer X
+    # (rect->x >= 320 ? rect->x - 320 : rect->x) because MGS draws to buffer 0
+    # while displaying buffer 1 (so rect->x - disp.x would be negative or +555).
     file(READ "${PSYCROSS_DIR}/src/render/PsyX_render.cpp" _px_ren)
     string(REPLACE
         "GR_Scissor((GLint)crx, (GLint)(flipOffset - cry), (GLint)crw, (GLint)crh);"
-        "{ extern float g_PsxWorldOrtho[4]; extern int g_PsxWorldOrthoValid; if (g_PsxWorldOrthoValid && g_PsxWorldOrtho[1] > g_PsxWorldOrtho[0] && g_PsxWorldOrtho[3] > g_PsxWorldOrtho[2] && s_vpCache[2] > 0 && s_vpCache[3] > 0) { const float _sx = (float)s_vpCache[2] / (g_PsxWorldOrtho[1] - g_PsxWorldOrtho[0]); const float _sy = (float)s_vpCache[3] / (g_PsxWorldOrtho[3] - g_PsxWorldOrtho[2]); const float _px = (float)(rect->x - activeDispEnv.disp.x); const float _py = (float)(rect->y - activeDispEnv.disp.y); const float _gx = (float)s_vpCache[0] + (_px - g_PsxWorldOrtho[0]) * _sx; const float _gw = (float)rect->w * _sx; const float _gy = (float)s_vpCache[1] + (float)s_vpCache[3] - (_py + (float)rect->h - g_PsxWorldOrtho[2]) * _sy; const float _gh = (float)rect->h * _sy; GR_Scissor((GLint)(_gx + 0.5f), (GLint)(_gy + 0.5f), (GLint)(_gw + 0.5f), (GLint)(_gh + 0.5f)); } else { GR_Scissor((GLint)crx, (GLint)(flipOffset - cry), (GLint)crw, (GLint)crh); } }"
+        "{ extern float g_PsxWorldOrtho[4]; extern int g_PsxWorldOrthoValid; if (g_PsxWorldOrthoValid && g_PsxWorldOrtho[1] > g_PsxWorldOrtho[0] && g_PsxWorldOrtho[3] > g_PsxWorldOrtho[2] && s_vpCache[2] > 0 && s_vpCache[3] > 0) { const float _sx = (float)s_vpCache[2] / (g_PsxWorldOrtho[1] - g_PsxWorldOrtho[0]); const float _sy = (float)s_vpCache[3] / (g_PsxWorldOrtho[3] - g_PsxWorldOrtho[2]); const float _px = (float)((rect->x >= 320 && rect->x < 640) ? (rect->x - 320) : rect->x); const float _py = (float)(rect->y - activeDispEnv.disp.y); const float _gx = (float)s_vpCache[0] + (_px - g_PsxWorldOrtho[0]) * _sx; const float _gw = (float)rect->w * _sx; const float _gy = (float)s_vpCache[1] + (float)s_vpCache[3] - (_py + (float)rect->h - g_PsxWorldOrtho[2]) * _sy; const float _gh = (float)rect->h * _sy; GR_Scissor((GLint)(_gx + 0.5f), (GLint)(_gy + 0.5f), (GLint)(_gw + 0.5f), (GLint)(_gh + 0.5f)); } else { GR_Scissor((GLint)crx, (GLint)(flipOffset - cry), (GLint)crw, (GLint)crh); } }"
         _px_ren "${_px_ren}")
     file(WRITE "${PSYCROSS_PATCHED}/src/render/PsyX_render.cpp" "${_px_ren}")
 

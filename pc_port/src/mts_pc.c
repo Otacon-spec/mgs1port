@@ -250,6 +250,8 @@ static void (*s_spu_irq_cb)(void);
 static int      s_spu_irq_on;
 static double   s_next_spu_irq_ms;
 static uint64_t s_spu_irq_samples;
+static uint64_t s_spu_last_rendered;
+static double   s_spu_last_advance_ms;
 static int      s_spu_sample_locked;
 
 int mgs_SpuSetIRQ(int on_off)
@@ -270,11 +272,12 @@ void *mgs_SpuSetIRQCallback(void (*func)(void))
     return old;
 }
 
-/* Raise every SPU interrupt that is due. Once the software SPU is rendering
- * audio, lock IRQs 1:1 to canonical 44.1 kHz samples rendered (every 448
- * samples) so MGS's streaming ring-buffer cursor (dword_800BF270) never drifts
- * out of phase with the SPU voice playhead. Fall back to wall-clock while
- * audio is suspended (before the first browser click) or unavailable. */
+/* Raise every SPU interrupt that is due. When the software SPU is actively
+ * advancing, lock IRQs 1:1 to canonical 44.1 kHz samples rendered (every 448
+ * samples) so MGS's streaming ring-buffer cursor (dword_800BF270) stays in
+ * phase with the SPU playhead. If audio stalls (e.g. browser suspends
+ * AudioContext on fullscreen/tab switch), fall back to wall-clock after 150 ms
+ * so in-engine voice/Codec/cutscene waits can never freeze the game. */
 static void pc_spu_irq_deliver(double now)
 {
     PsyXAudioStatus st;
@@ -287,7 +290,13 @@ static void pc_spu_irq_deliver(double now)
     }
 
     PsyX_AudioGetStatus(&st);
-    if (st.canonical_frames_rendered > 0)
+    if (st.canonical_frames_rendered != s_spu_last_rendered)
+    {
+        s_spu_last_rendered = st.canonical_frames_rendered;
+        s_spu_last_advance_ms = now;
+    }
+
+    if (st.canonical_frames_rendered > 0 && (now - s_spu_last_advance_ms) < 150.0)
     {
         uint64_t rendered = st.canonical_frames_rendered;
         if (!s_spu_sample_locked ||
