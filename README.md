@@ -187,6 +187,10 @@ For agents contributing code to this repository, see [`AGENTS.md`](AGENTS.md) an
 
 ## Optional Mod — Twin Snakes HD Character Models (`-hd 1`)
 
+![PS1 vs Twin Snakes HD Side-by-Side Comparison](docs/hd_models_comparison.png)
+
+![Twin Snakes HD Models in Cutscene with PGXP Depth Occlusion](docs/hd_models_cutscene.png)
+
 This branch includes an **opt-in sidecar WebGL2/OpenGL3 renderer** that lets you replace PS1 character models (such as Solid Snake, Wetsuit Snake, Liquid Snake, and Genome Soldiers) with high-detail character models from *Metal Gear Solid: The Twin Snakes* (GameCube) while keeping all original PS1 gameplay, animations, lighting, Stealth Camo, Thermal Goggles, and PGXP depth occlusion intact.
 
 > **No copyrighted assets are included.** To enable this mod, you must provide **both** your own legally owned copy of *Metal Gear Solid* (PS1) **and** your own legally owned ISO / dump of *Metal Gear Solid: The Twin Snakes* (GameCube).
