@@ -140,10 +140,18 @@ def main() -> int:
     parser.add_argument("--width", type=int, default=1280, help="Window width (default: 1280)")
     parser.add_argument("--height", type=int, default=800, help="Window height (default: 800)")
     parser.add_argument("--browser-only", action="store_true", help="Open in default browser tab instead of standalone app window")
+    parser.add_argument("--no-launcher", action="store_true", help="Skip the Launcher UI when disc/mgs1.bin is already present")
     opts = parser.parse_args(argv)
 
-    pc_port_dir = os.path.dirname(os.path.abspath(__file__))
-    build_dir = os.path.join(pc_port_dir, "build-wasm")
+    if getattr(sys, "frozen", False):
+        exe_dir = os.path.dirname(os.path.abspath(sys.executable))
+        bundle_dir = getattr(sys, "_MEIPASS", exe_dir)
+        build_dir = os.path.join(bundle_dir, "web")
+        if not os.path.isfile(os.path.join(build_dir, "mgs.html")):
+            build_dir = os.path.join(exe_dir, "web")
+    else:
+        pc_port_dir = os.path.dirname(os.path.abspath(__file__))
+        build_dir = os.path.join(pc_port_dir, "build-wasm")
     html_path = os.path.join(build_dir, "mgs.html")
     if not os.path.isfile(html_path):
         print(
@@ -159,9 +167,14 @@ def main() -> int:
     link_or_check_disc(opts.disc2, os.path.join(build_dir, "disc", "mgs2.bin"))
 
     port = find_free_port(opts.port)
-    url = f"http://127.0.0.1:{port}/mgs.html"
+    params = []
+    if not opts.no_launcher:
+        params.append("launcher=1")
     if game_args:
-        url += "?args=" + urllib.parse.quote(" ".join(game_args))
+        params.append("args=" + urllib.parse.quote(" ".join(game_args)))
+    url = f"http://127.0.0.1:{port}/mgs.html"
+    if params:
+        url += "?" + "&".join(params)
 
     handler = functools.partial(NoCacheHandler, directory=build_dir)
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)

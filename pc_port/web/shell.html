@@ -7,12 +7,19 @@ body{margin:0;background:#000;color:#8f8;font:12px monospace;display:flex;flex-d
 canvas{display:block;max-width:100vw;max-height:82vh;width:auto;height:auto;outline:none}
 #log{width:100%;white-space:pre;height:18vh;overflow:auto;padding:4px 8px;border-top:1px solid #162a16;background:#020802}
 #audio-banner{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:rgba(0,40,0,0.92);color:#9f9;border:1px solid #4c4;padding:6px 14px;font:13px monospace;cursor:pointer;z-index:20;display:none}
-#disc-picker{position:fixed;inset:0;background:rgba(0,12,0,0.94);display:none;align-items:center;justify-content:center;z-index:30}
-#disc-card{border:1px solid #4c4;background:#041204;padding:24px 28px;max-width:520px;text-align:center;line-height:1.5}
-#disc-card h2{margin:0 0 10px;color:#cfc;font-size:16px}
+#disc-picker{position:fixed;inset:0;background:radial-gradient(circle at 50% 25%, #072207 0%, #010801 75%);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
+#disc-card{border:1px solid #4c4;background:rgba(3,18,3,0.96);padding:24px 28px;width:100%;max-width:560px;text-align:left;line-height:1.5;box-shadow:0 0 36px rgba(40,180,40,0.18)}
+#disc-card h2{margin:0 0 4px;color:#cfc;font-size:18px;letter-spacing:1px;text-transform:uppercase}
+#disc-card .sub{margin:0 0 14px;color:#7b7;font-size:11px;border-bottom:1px solid #1e3b1e;padding-bottom:8px}
 #disc-card p{margin:8px 0;color:#9d9}
-#disc-drop{border:2px dashed #4c4;padding:18px;margin:14px 0;cursor:pointer;background:#071c07}
+#disc-drop{border:2px dashed #3a3;padding:14px;margin:10px 0;cursor:pointer;background:#061a06;text-align:center}
 #disc-drop.over{background:#0e330e;border-color:#9f9}
+.l-row{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:12px 0;padding:10px 12px;border:1px solid #1c381c;background:#041204}
+.l-row label{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#bdb;gap:6px}
+.l-row select{background:#082008;color:#9f9;border:1px solid #383;font:11px monospace;padding:3px 5px}
+.l-play{width:100%;padding:11px 16px;margin-top:12px;font:bold 14px monospace;letter-spacing:2px;background:#134a13;color:#dfd;border:1px solid #6e6;cursor:pointer;text-transform:uppercase}
+.l-play:hover:not(:disabled){background:#1c681c;color:#fff}
+.l-play:disabled{opacity:0.45;cursor:not-allowed}
 .btn{display:inline-block;margin:6px 4px;padding:7px 14px;border:1px solid #4c4;background:#0b280b;color:#cfc;font:12px monospace;cursor:pointer}
 .btn:hover{background:#144014}
 #toolbar{position:fixed;top:8px;right:10px;z-index:25;display:flex;gap:6px}
@@ -94,11 +101,21 @@ canvas{display:block;max-width:100vw;max-height:82vh;width:auto;height:auto;outl
   <div class="note">PGXP, Filter, Dither, Post-FX, Brightness, Stick, Rumble &amp; Keys apply <b>live</b>. Only Aspect &amp; Resolution reload the page.</div>
 </div>
 <div id="disc-picker"><div id="disc-card">
-  <h2>Metal Gear Solid: Integral — Select Disc Image</h2>
-  <p>No disc image was found on the local server. Select your own legally obtained <b>SLPM-86247 (Disc 1 .bin)</b> — everything stays 100% local in your browser.</p>
-  <div id="disc-drop">Drop <b>mgs1.bin</b> here or click to browse<input id="disc1-in" type="file" accept=".bin,.img,.iso" style="display:none"></div>
-  <label class="btn">Optional: Disc 2 (.bin)<input id="disc2-in" type="file" accept=".bin,.img,.iso" style="display:none"></label>
-  <div id="disc-status" style="margin-top:8px;color:#8f8"></div>
+  <h2>Metal Gear Solid: Integral — Launcher</h2>
+  <div class="sub">mgs1port · Open-Source PC / WebAssembly Port · No game data included</div>
+  <div id="disc-drop">Drop <b>Disc 1 (.bin — SLPM-86247)</b> here or click to browse<input id="disc1-in" type="file" accept=".bin,.img,.iso" style="display:none"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+    <label class="btn" style="margin:2px 0">Select Disc 2 (.bin, optional)<input id="disc2-in" type="file" accept=".bin,.img,.iso" style="display:none"></label>
+    <span id="disc-status" style="color:#8f8;font-size:11px">Select your legal Disc 1 .bin image to begin.</span>
+  </div>
+  <div class="l-row">
+    <label>Aspect <select id="l-wide"><option value="1">16:9 Hor+</option><option value="0">4:3 Classic</option></select></label>
+    <label>Resolution <select id="l-res"><option value="auto">Auto HD (1280)</option><option value="1920x1080">1920x1080</option><option value="1280x720">1280x720</option><option value="1280x960">1280x960 (4:3)</option><option value="640x480">640x480</option></select></label>
+    <label>PGXP <select id="l-pgxp"><option value="1">On (stable 3D)</option><option value="0">Off (PS1 raw)</option></select></label>
+    <label>Post-FX <select id="l-post"><option value="0">Off</option><option value="1">CRT</option><option value="2">Scanlines</option><option value="7">PSX Retro 240p</option><option value="8">Cinematic</option></select></label>
+  </div>
+  <button id="l-play" class="l-play" disabled>PLAY METAL GEAR SOLID</button>
+  <div style="margin-top:8px;font-size:10px;color:#696">Everything runs 100% locally. Xbox / PlayStation controllers work automatically once any button is pressed.</div>
 </div></div>
 <div id="stage"><canvas id="canvas" width="1280" height="720" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas></div>
 <div id="log"></div>
@@ -361,22 +378,40 @@ if (mgsArgs.indexOf('-wide') >= 0 && mgsArgs[mgsArgs.indexOf('-wide') + 1] === '
   setTimeout(function () { clearInterval(kbTimer); applyAllKeybinds(); }, 6000);
 })();
 
-function showDiscPicker(onReady) {
+function showDiscPicker(onReady, hasLocalDisc1) {
   var picker = document.getElementById('disc-picker');
   var drop = document.getElementById('disc-drop');
   var in1 = document.getElementById('disc1-in');
   var in2 = document.getElementById('disc2-in');
   var st = document.getElementById('disc-status');
+  var playBtn = document.getElementById('l-play');
+  var lWide = document.getElementById('l-wide');
+  var lRes  = document.getElementById('l-res');
+  var lPgxp = document.getElementById('l-pgxp');
+  var lPost = document.getElementById('l-post');
+  lWide.value = savedOpts.wide !== undefined ? String(savedOpts.wide) : '1';
+  lRes.value  = savedOpts.res  || 'auto';
+  lPgxp.value = savedOpts.pgxp !== undefined ? String(savedOpts.pgxp) : '1';
+  lPost.value = savedOpts.post !== undefined ? String(savedOpts.post) : '0';
+  var disc1Loaded = !!hasLocalDisc1;
+  if (disc1Loaded) {
+    drop.innerHTML = '<b>Disc 1 ready</b> (click or drop to replace .bin)';
+    st.textContent = 'Ready to launch.';
+    playBtn.disabled = false;
+  }
   picker.style.display = 'flex';
   function loadDisc1(file) {
     if (!file) return;
+    playBtn.disabled = true;
     st.textContent = 'Reading ' + file.name + ' (' + (file.size / 1048576).toFixed(1) + ' MB)...';
     file.arrayBuffer().then(function (buf) {
       try { FS.mkdir('/disc'); } catch (e) {}
       FS.writeFile('/disc/mgs1.bin', new Uint8Array(buf));
-      Module.print('disc image loaded from picker: ' + buf.byteLength + ' bytes');
-      picker.style.display = 'none';
-      onReady();
+      Module.print('disc image loaded from launcher: ' + buf.byteLength + ' bytes');
+      disc1Loaded = true;
+      drop.innerHTML = '<b>Disc 1 loaded:</b> ' + file.name;
+      st.textContent = 'Ready to launch.';
+      playBtn.disabled = false;
     });
   }
   in2.onchange = function () {
@@ -386,9 +421,38 @@ function showDiscPicker(onReady) {
     f.arrayBuffer().then(function (buf) {
       try { FS.mkdir('/disc'); } catch (e) {}
       FS.writeFile('/disc/other.bin', new Uint8Array(buf));
-      Module.print('other disc image loaded from picker: ' + buf.byteLength + ' bytes');
-      st.textContent = 'Disc 2 ready. Now select Disc 1 (.bin).';
+      Module.print('other disc image loaded from launcher: ' + buf.byteLength + ' bytes');
+      st.textContent = disc1Loaded ? 'Disc 1 + Disc 2 ready.' : 'Disc 2 ready. Now select Disc 1 (.bin).';
     });
+  };
+  playBtn.onclick = function () {
+    if (!disc1Loaded) return;
+    var changedVideo = (String(savedOpts.wide || '1') !== lWide.value) || ((savedOpts.res || 'auto') !== lRes.value);
+    savedOpts.wide = lWide.value;
+    savedOpts.res  = lRes.value;
+    savedOpts.pgxp = lPgxp.value;
+    savedOpts.post = lPost.value;
+    try { localStorage.setItem('mgs1port_opts', JSON.stringify(savedOpts)); } catch (e) {}
+    if (changedVideo) {
+      /* Apply video args to current Module.arguments before main() runs */
+      var setArg = function (k, v) {
+        var idx = Module.arguments.indexOf(k);
+        if (idx >= 0) Module.arguments[idx + 1] = v;
+        else Module.arguments.push(k, v);
+      };
+      setArg('-wide', lWide.value);
+      if (lRes.value !== 'auto') setArg('-res', lRes.value);
+      if (lWide.value === '0') { canvasEl.width = 1280; canvasEl.height = 960; }
+    }
+    var setLiveArg = function (k, v) {
+      var idx = Module.arguments.indexOf(k);
+      if (idx >= 0) Module.arguments[idx + 1] = v;
+      else Module.arguments.push(k, v);
+    };
+    setLiveArg('-pgxp', lPgxp.value);
+    setLiveArg('-post', lPost.value);
+    picker.style.display = 'none';
+    onReady();
   };
   in1.onchange = function () { loadDisc1(in1.files && in1.files[0]); };
   drop.onclick = function () { in1.click(); };
@@ -427,6 +491,7 @@ var Module = {
     }).catch(function () {
       Module.removeRunDependency('hd_models');
     });
+    var wantLauncher = urlParams.get('launcher') === '1';
     var disc = urlParams.get('disc') || 'disc/mgs1.bin';
     Module.addRunDependency('disc');
     Module.print('loading disc image ' + disc + ' ...');
@@ -437,10 +502,14 @@ var Module = {
       try { FS.mkdir('/disc'); } catch (e) {}
       FS.writeFile('/disc/mgs1.bin', new Uint8Array(buf));
       Module.print('disc image loaded: ' + buf.byteLength + ' bytes');
-      Module.removeRunDependency('disc');
+      if (wantLauncher) {
+        showDiscPicker(function () { Module.removeRunDependency('disc'); }, true);
+      } else {
+        Module.removeRunDependency('disc');
+      }
     }).catch(function () {
-      Module.print('local disc not found — waiting for browser file picker');
-      showDiscPicker(function () { Module.removeRunDependency('disc'); });
+      Module.print('local disc not found — opening Launcher');
+      showDiscPicker(function () { Module.removeRunDependency('disc'); }, false);
     });
     var other = urlParams.get('disc2') ||
       (/mgs1\.bin$/.test(disc) ? disc.replace(/mgs1\.bin$/, 'mgs2.bin') :
