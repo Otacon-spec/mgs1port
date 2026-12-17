@@ -211,6 +211,8 @@ body.theme-classic #opt-panel select,body.theme-classic #dev-panel select,body.t
   <label>Rumble <select id="opt-rumble"><option value="1">On (DualShock)</option><option value="0">Off</option></select></label>
   <label>Confirm Btn <select id="opt-swapxo"><option value="0">Japanese (Circle = OK)</option><option value="1">Western (Cross = OK)</option></select></label>
   <label>Fast-Forward <select id="opt-ff"><option value="1">1x (Normal)</option><option value="2">2x Speed</option><option value="3">3x Speed</option></select></label>
+  <label>Skip Logos <select id="opt-skiplogos"><option value="0">Off (Original)</option><option value="1">On (Fast Boot)</option></select></label>
+  <label>Quick-Swap <select id="opt-quickswap"><option value="0">Off</option><option value="1">On (1/2 Wpn, [/] Item)</option></select></label>
   <label>UI Theme <select id="opt-theme"><option value="modern">Modern</option><option value="classic">Classic 1998</option></select></label>
   <div style="display:flex;gap:6px;margin-top:8px">
     <button id="mcd-export" class="btn" style="flex:1;margin:0;padding:4px 6px;font-size:11px">Backup Save (.mcd)</button>
@@ -440,12 +442,35 @@ if (mgsArgs.indexOf('-wide') >= 0 && mgsArgs[mgsArgs.indexOf('-wide') + 1] === '
   if (selSwapXO) selSwapXO.onchange = function () {
     savedOpts.swapxo = selSwapXO.value; saveOpts(); liveCcall('mgs_pc_set_swap_xo', selSwapXO.value);
   };
+  var selSkipLogos = document.getElementById('opt-skiplogos');
+  var selQuickSwap = document.getElementById('opt-quickswap');
+  if (selSkipLogos) {
+    if (savedOpts.skiplogos) selSkipLogos.value = savedOpts.skiplogos;
+    selSkipLogos.onchange = function () {
+      savedOpts.skiplogos = selSkipLogos.value; saveOpts(); liveCcall('mgs_pc_set_skip_logos', selSkipLogos.value);
+    };
+  }
+  if (selQuickSwap) {
+    if (savedOpts.quickswap) selQuickSwap.value = savedOpts.quickswap;
+    selQuickSwap.onchange = function () {
+      savedOpts.quickswap = selQuickSwap.value; saveOpts();
+    };
+  }
   if (selFF) selFF.onchange = function () { liveCcall('mgs_pc_set_fast_forward', selFF.value); };
-  /* Hold Tab key for quick 2x Fast-Forward (restores selected speed on release). */
+  /* Hold Tab key for quick 2x Fast-Forward (restores selected speed on release),
+   * and optional Quick-Swap Weapons (1/2) & Items ([ / ]) when enabled. */
   window.addEventListener('keydown', function (ev) {
-    if (ev.code === 'Tab' && !ev.repeat && document.activeElement !== document.getElementById('dev-custom')) {
+    if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
+    if (ev.code === 'Tab' && !ev.repeat) {
       ev.preventDefault();
       liveCcall('mgs_pc_set_fast_forward', 2);
+      return;
+    }
+    if (savedOpts.quickswap === '1' && !ev.repeat && typeof Module !== 'undefined' && Module && Module.ccall) {
+      if (ev.code === 'Digit1') { ev.preventDefault(); Module.ccall('mgs_pc_quick_swap', null, ['number', 'number'], [0, -1]); }
+      else if (ev.code === 'Digit2') { ev.preventDefault(); Module.ccall('mgs_pc_quick_swap', null, ['number', 'number'], [0, 1]); }
+      else if (ev.code === 'BracketLeft') { ev.preventDefault(); Module.ccall('mgs_pc_quick_swap', null, ['number', 'number'], [1, -1]); }
+      else if (ev.code === 'BracketRight') { ev.preventDefault(); Module.ccall('mgs_pc_quick_swap', null, ['number', 'number'], [1, 1]); }
     }
   });
   window.addEventListener('keyup', function (ev) {
@@ -655,11 +680,12 @@ if (mgsArgs.indexOf('-wide') >= 0 && mgsArgs[mgsArgs.indexOf('-wide') + 1] === '
     KB_ACTIONS.forEach(function (a) { kbBtns[a.slot].textContent = niceCode(a.def); });
     applyAllKeybinds();
   };
-  /* Re-apply saved keybinds & Western Confirm once PsyX_Initialise has finished. */
+  /* Re-apply saved keybinds, Western Confirm & Skip Logos once PsyX_Initialise has finished. */
   var kbTimer = setInterval(function () {
     if (typeof Module !== 'undefined' && Module && Module.ccall) {
       if (Object.keys(kbMap).length > 0) applyAllKeybinds();
-      if (savedOpts.swapxo === '1') Module.ccall('mgs_pc_set_swap_xo', null, ['number'], [1]);
+      if (savedOpts.swapxo === '1') Module.ccall('mgs_pc_set_swap_xo', null, ['number', 'number'].slice(0, 1), [1]);
+      if (savedOpts.skiplogos === '1') Module.ccall('mgs_pc_set_skip_logos', null, ['number'], [1]);
     }
   }, 500);
   setTimeout(function () {
@@ -667,6 +693,7 @@ if (mgsArgs.indexOf('-wide') >= 0 && mgsArgs[mgsArgs.indexOf('-wide') + 1] === '
     if (typeof Module !== 'undefined' && Module && Module.ccall) {
       if (Object.keys(kbMap).length > 0) applyAllKeybinds();
       if (savedOpts.swapxo === '1') Module.ccall('mgs_pc_set_swap_xo', null, ['number'], [1]);
+      if (savedOpts.skiplogos === '1') Module.ccall('mgs_pc_set_skip_logos', null, ['number'], [1]);
     }
   }, 6000);
 })();

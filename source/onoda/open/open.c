@@ -1070,6 +1070,16 @@ void title_open_800C628C(Work *work)
 
     if (work->fB0C == 0)
     {
+#ifdef MGS_PC_PORT
+        {
+            extern int g_mgs_pc_skip_logos;
+            if (g_mgs_pc_skip_logos &&
+                (work->fA74 == 0 || work->fA74 == 1 || work->fA74 == 4 || work->fA74 == 5))
+            {
+                press |= PAD_START;
+            }
+        }
+#endif
         switch (work->fA74)
         {
         case 0:

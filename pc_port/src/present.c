@@ -5,6 +5,8 @@
 #include <libgte.h>
 #include <libgpu.h>
 #include "mgs_pc.h"
+#include "linkvar.h"
+#include "sound/g_sound.h"
 #include "libgv/libgv.h"
 #include "libdg/libdg.h"
 #include <PsyX/PsyX_public.h>
@@ -92,6 +94,78 @@ EMSCRIPTEN_KEEPALIVE void mgs_pc_dev_warp(const char *stage)
     strncpy(s_dev_warp_buf, stage, sizeof(s_dev_warp_buf) - 1);
     s_dev_warp_buf[sizeof(s_dev_warp_buf) - 1] = '\0';
     s_dev_warp_pending = 1;
+}
+
+/* Optional QoL mod: Skip Konami/KCEJ startup logos on boot (off by default). */
+int g_mgs_pc_skip_logos = 0;
+
+EMSCRIPTEN_KEEPALIVE void mgs_pc_set_skip_logos(int enabled)
+{
+    g_mgs_pc_skip_logos = enabled ? 1 : 0;
+}
+
+/* Optional QoL mod: Quick-Swap owned weapons (kind=0) or items (kind=1)
+ * without opening the inventory menu. dir is +1 (next) or -1 (prev). */
+extern int   GM_GameStatus;
+extern void *GM_PlayerControl;
+extern int   menu_weapon_isWeaponDisabled_8003DF30(int weaponId);
+extern void  GM_SeSet2(int x, int vol, int se_id);
+
+EMSCRIPTEN_KEEPALIVE void mgs_pc_quick_swap(int kind, int dir)
+{
+    int step = (dir < 0) ? -1 : 1;
+    int cur, next, tries;
+
+    /* Only allow during active gameplay (not title, codec, demo, or pause). */
+    if (!GM_PlayerControl || GV_PauseLevel != 0)
+        return;
+    if (GM_GameStatus & (0x08000000 | 0x04000000 | 0x02000000 | 0x01000000))
+        return;
+
+    if (kind == 0)
+    {
+        /* Weapons: -1 (None) .. WP_Max-1 */
+        cur = GM_CurrentWeaponId;
+        if (cur < -1 || cur >= WP_Max) cur = -1;
+        next = cur;
+        for (tries = 0; tries < WP_Max + 1; tries++)
+        {
+            next += step;
+            if (next >= WP_Max) next = -1;
+            else if (next < -1) next = WP_Max - 1;
+            if (next == -1 || (GM_Weapons[next] >= 0 && !menu_weapon_isWeaponDisabled_8003DF30(next)))
+            {
+                if (next != cur)
+                {
+                    GM_CurrentWeaponId = (short)next;
+                    GM_SeSet2(0, 63, SE_ITEM_CURSOR);
+                }
+                return;
+            }
+        }
+    }
+    else
+    {
+        /* Items: -1 (None) .. IT_Max-1 */
+        cur = GM_CurrentItemId;
+        if (cur < -1 || cur >= IT_Max) cur = -1;
+        next = cur;
+        for (tries = 0; tries < IT_Max + 1; tries++)
+        {
+            next += step;
+            if (next >= IT_Max) next = -1;
+            else if (next < -1) next = IT_Max - 1;
+            if (next == -1 || GM_Items[next] > 0)
+            {
+                if (next != cur)
+                {
+                    GM_CurrentItemId = (short)next;
+                    GM_SeSet2(0, 63, SE_ITEM_CURSOR);
+                }
+                return;
+            }
+        }
+    }
 }
 
 static void mgs_pc_debug_warp(void)
