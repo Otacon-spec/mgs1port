@@ -336,6 +336,19 @@ static void pc_spu_irq_deliver(double now)
 /* Hooks run on every emulated vblank, before the game's callback. */
 extern void mgs_pc_on_vblank(void);
 
+/* Fast-Forward speed multiplier (1 = normal 60 Hz vblank, 2 = 2x, 3 = 3x). */
+static int s_fast_forward = 1;
+
+#ifdef __EMSCRIPTEN__
+EMSCRIPTEN_KEEPALIVE
+#endif
+void mgs_pc_set_fast_forward(int mult)
+{
+    if (mult < 1) mult = 1;
+    if (mult > 4) mult = 4;
+    s_fast_forward = mult;
+}
+
 /*
  * Block until the next 60 Hz tick, raise the vsync "interrupt", and switch to
  * the task the scheduler selected. Returns once the caller's fiber is resumed.
@@ -359,7 +372,7 @@ void mts_pc_pump_vsync(void)
         now = pc_now_ms();
         pc_spu_irq_deliver(now);
     }
-    s_next_vblank_ms += 1000.0 / PC_VBLANK_HZ;
+    s_next_vblank_ms += 1000.0 / (PC_VBLANK_HZ * (double)s_fast_forward);
 
 #ifdef __EMSCRIPTEN__
     /* Let the browser run (events, audio, compositing) at least once a tick. */

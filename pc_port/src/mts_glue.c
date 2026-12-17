@@ -35,6 +35,17 @@ extern unsigned char sendbuf_800C14D0[2][8];
 
 extern void mgs_pc_saves_flush(void);
 
+/* Optional Western Confirm swap (Cross <-> Circle) for keyboard & gamepad. */
+static int s_swap_xo = 0;
+
+#ifdef __EMSCRIPTEN__
+EMSCRIPTEN_KEEPALIVE
+#endif
+void mgs_pc_set_swap_xo(int on)
+{
+    s_swap_xo = on ? 1 : 0;
+}
+
 void mgs_pc_on_vblank(void)
 {
     static int ticks;
@@ -163,6 +174,14 @@ void mgs_pc_on_vblank(void)
         }
     }
 #endif
+    if (s_swap_xo)
+    {
+        /* Swap Circle (0x20) and Cross (0x40) in active-low pad byte 3. */
+        unsigned char lo = padbuf_800C1480[0][3];
+        unsigned char c = (lo & 0x20) ? 0x40 : 0;
+        unsigned char x = (lo & 0x40) ? 0x20 : 0;
+        padbuf_800C1480[0][3] = (unsigned char)((lo & ~0x60) | c | x);
+    }
 #ifdef MGS_PC_DEBUG
     {
         static unsigned short prev_btn = 0xFFFF;

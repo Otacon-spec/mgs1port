@@ -209,7 +209,13 @@ body.theme-classic #opt-panel select,body.theme-classic #dev-panel select,body.t
   <label>Brightness <select id="opt-bright"><option value="85">85%</option><option value="100">100% (default)</option><option value="115">115%</option><option value="130">130%</option></select></label>
   <label>Stick Sens <select id="opt-sens"><option value="1.0">1.00 (linear)</option><option value="1.33">1.33 (default)</option><option value="1.6">1.60 (snappy)</option></select></label>
   <label>Rumble <select id="opt-rumble"><option value="1">On (DualShock)</option><option value="0">Off</option></select></label>
+  <label>Confirm Btn <select id="opt-swapxo"><option value="0">Japanese (Circle = OK)</option><option value="1">Western (Cross = OK)</option></select></label>
+  <label>Fast-Forward <select id="opt-ff"><option value="1">1x (Normal)</option><option value="2">2x Speed</option><option value="3">3x Speed</option></select></label>
   <label>UI Theme <select id="opt-theme"><option value="modern">Modern</option><option value="classic">Classic 1998</option></select></label>
+  <div style="display:flex;gap:6px;margin-top:8px">
+    <button id="mcd-export" class="btn" style="flex:1;margin:0;padding:4px 6px;font-size:11px">Backup Save (.mcd)</button>
+    <label class="btn" style="flex:1;margin:0;padding:4px 6px;font-size:11px;text-align:center">Import .mcd<input id="mcd-import" type="file" accept=".mcd,.mcr,.bin" style="display:none"></label>
+  </div>
   <details style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px">
     <summary style="cursor:pointer;color:var(--accent);font-weight:600;font-size:12px">Keyboard Controls (Remap)</summary>
     <div id="kb-grid" style="display:grid;grid-template-columns:1fr auto;gap:4px 8px;margin-top:6px;max-height:190px;overflow:auto"></div>
@@ -399,6 +405,8 @@ if (mgsArgs.indexOf('-wide') >= 0 && mgsArgs[mgsArgs.indexOf('-wide') + 1] === '
   var selBright = document.getElementById('opt-bright');
   var selSens   = document.getElementById('opt-sens');
   var selRumble = document.getElementById('opt-rumble');
+  var selSwapXO = document.getElementById('opt-swapxo');
+  var selFF     = document.getElementById('opt-ff');
   var selTheme  = document.getElementById('opt-theme');
   var btnThemeMod = document.getElementById('theme-modern');
   var btnThemeCls = document.getElementById('theme-classic');
@@ -420,6 +428,8 @@ if (mgsArgs.indexOf('-wide') >= 0 && mgsArgs[mgsArgs.indexOf('-wide') + 1] === '
   selBright.value = savedOpts.bright !== undefined ? String(savedOpts.bright) : '100';
   selSens.value   = String(savedOpts.sens || '1.33');
   selRumble.value = savedOpts.rumble !== undefined ? String(savedOpts.rumble) : '1';
+  if (selSwapXO) selSwapXO.value = savedOpts.swapxo !== undefined ? String(savedOpts.swapxo) : '0';
+  if (selFF)     selFF.value     = '1';
   function saveOpts() {
     try { localStorage.setItem('mgs1port_opts', JSON.stringify(savedOpts)); } catch (e) {}
   }
@@ -427,6 +437,55 @@ if (mgsArgs.indexOf('-wide') >= 0 && mgsArgs[mgsArgs.indexOf('-wide') + 1] === '
   if (selTheme)    selTheme.onchange   = function () { applyUiTheme(selTheme.value); };
   if (btnThemeMod) btnThemeMod.onclick = function () { applyUiTheme('modern'); };
   if (btnThemeCls) btnThemeCls.onclick = function () { applyUiTheme('classic'); };
+  if (selSwapXO) selSwapXO.onchange = function () {
+    savedOpts.swapxo = selSwapXO.value; saveOpts(); liveCcall('mgs_pc_set_swap_xo', selSwapXO.value);
+  };
+  if (selFF) selFF.onchange = function () { liveCcall('mgs_pc_set_fast_forward', selFF.value); };
+  /* Hold Tab key for quick 2x Fast-Forward (restores selected speed on release). */
+  window.addEventListener('keydown', function (ev) {
+    if (ev.code === 'Tab' && !ev.repeat && document.activeElement !== document.getElementById('dev-custom')) {
+      ev.preventDefault();
+      liveCcall('mgs_pc_set_fast_forward', 2);
+    }
+  });
+  window.addEventListener('keyup', function (ev) {
+    if (ev.code === 'Tab') {
+      liveCcall('mgs_pc_set_fast_forward', selFF ? selFF.value : 1);
+    }
+  });
+  /* Export / Import PS1 Memory Card Slot 1 (.mcd) from Emscripten IDBFS. */
+  var btnExport = document.getElementById('mcd-export');
+  var inpImport = document.getElementById('mcd-import');
+  if (btnExport) btnExport.onclick = function () {
+    try {
+      var data = FS.readFile('/gamedata/save/0.MCD');
+      var blob = new Blob([data], { type: 'application/octet-stream' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'mgs1port_slot1.mcd';
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    } catch (e) {
+      alert('No Memory Card save found yet. Save in-game via Codec (140.96 Mei Ling) first.');
+    }
+  };
+  if (inpImport) inpImport.onchange = function () {
+    var f = inpImport.files && inpImport.files[0];
+    if (!f) return;
+    f.arrayBuffer().then(function (buf) {
+      if (buf.byteLength !== 131072) {
+        alert('Invalid PS1 Memory Card file (expected 131072 bytes / 128 KB, got ' + buf.byteLength + ' bytes).');
+        return;
+      }
+      try { FS.mkdir('/gamedata'); } catch (e) {}
+      try { FS.mkdir('/gamedata/save'); } catch (e) {}
+      FS.writeFile('/gamedata/save/0.MCD', new Uint8Array(buf));
+      FS.syncfs(false, function () {
+        Module.print('[MGS] Imported Memory Card Slot 1 (' + f.name + ')');
+        alert('Memory Card Slot 1 imported! Load your save from the Title Screen.');
+      });
+    });
+  };
   function liveCcall(fn, val) {
     if (typeof Module !== 'undefined' && Module && Module.ccall) {
       Module.ccall(fn, null, ['number'], [parseInt(val, 10) || 0]);
@@ -596,13 +655,20 @@ if (mgsArgs.indexOf('-wide') >= 0 && mgsArgs[mgsArgs.indexOf('-wide') + 1] === '
     KB_ACTIONS.forEach(function (a) { kbBtns[a.slot].textContent = niceCode(a.def); });
     applyAllKeybinds();
   };
-  /* Re-apply saved keybinds once PsyX_Initialise has finished setting defaults. */
+  /* Re-apply saved keybinds & Western Confirm once PsyX_Initialise has finished. */
   var kbTimer = setInterval(function () {
-    if (typeof Module !== 'undefined' && Module && Module.ccall && Object.keys(kbMap).length > 0) {
-      if (applyAllKeybinds()) { /* keep re-applying for a couple seconds until PsyX_Sys_InitialiseInput runs */ }
+    if (typeof Module !== 'undefined' && Module && Module.ccall) {
+      if (Object.keys(kbMap).length > 0) applyAllKeybinds();
+      if (savedOpts.swapxo === '1') Module.ccall('mgs_pc_set_swap_xo', null, ['number'], [1]);
     }
   }, 500);
-  setTimeout(function () { clearInterval(kbTimer); applyAllKeybinds(); }, 6000);
+  setTimeout(function () {
+    clearInterval(kbTimer);
+    if (typeof Module !== 'undefined' && Module && Module.ccall) {
+      if (Object.keys(kbMap).length > 0) applyAllKeybinds();
+      if (savedOpts.swapxo === '1') Module.ccall('mgs_pc_set_swap_xo', null, ['number'], [1]);
+    }
+  }, 6000);
 })();
 
 function showDiscPicker(onReady, hasLocalDisc1) {
@@ -641,22 +707,39 @@ function showDiscPicker(onReady, hasLocalDisc1) {
     playBtn.disabled = false;
   }
   picker.style.display = 'flex';
+  function detectDiscTag(bytes) {
+    /* Scan the first 512 KB of the disc image for the PSX executable ID. */
+    var len = Math.min(bytes.length, 524288);
+    var s = '';
+    for (var i = 0; i < len; i += 2) {
+      var c = bytes[i];
+      if (c >= 32 && c <= 126) s += String.fromCharCode(c);
+    }
+    var raw = new TextDecoder('latin1').decode(bytes.subarray(0, Math.min(bytes.length, 262144)));
+    if (raw.indexOf('SLPM_862.47') >= 0) return 'SLPM-86247 · Integral Disc 1';
+    if (raw.indexOf('SLPM_862.48') >= 0) return 'SLPM-86248 · Integral Disc 2';
+    if (raw.indexOf('SLPM_862.49') >= 0) return 'SLPM-86249 · VR Missions';
+    if (raw.indexOf('SLUS_005.94') >= 0 || raw.indexOf('SLES_013.70') >= 0) return 'Warning: non-Integral disc (SLPM-86247 required)';
+    return '';
+  }
   function loadDisc1(file) {
     if (!file) return;
     playBtn.disabled = true;
     d1Badge.textContent = 'Loading';
     st.textContent = 'Reading ' + file.name + ' (' + (file.size / 1048576).toFixed(1) + ' MB)...';
     file.arrayBuffer().then(function (buf) {
+      var u8 = new Uint8Array(buf);
       try { FS.mkdir('/disc'); } catch (e) {}
-      FS.writeFile('/disc/mgs1.bin', new Uint8Array(buf));
+      FS.writeFile('/disc/mgs1.bin', u8);
       Module.print('disc image loaded from launcher: ' + buf.byteLength + ' bytes');
+      var tag = detectDiscTag(u8);
       disc1Loaded = true;
       drop.classList.add('loaded');
       d1Label.textContent = file.name;
-      d1Hint.textContent = (buf.byteLength / 1048576).toFixed(1) + ' MB mounted locally';
-      d1Badge.textContent = 'Ready';
-      d1Badge.className = 'l-status ok';
-      st.textContent = 'Ready to launch Metal Gear Solid: Integral';
+      d1Hint.textContent = (tag ? tag + ' · ' : '') + (buf.byteLength / 1048576).toFixed(1) + ' MB';
+      d1Badge.textContent = tag.indexOf('Warning:') === 0 ? 'Check' : 'Ready';
+      d1Badge.className = tag.indexOf('Warning:') === 0 ? 'l-status req' : 'l-status ok';
+      st.textContent = tag.indexOf('Warning:') === 0 ? tag : 'Ready to launch Metal Gear Solid: Integral';
       playBtn.disabled = false;
     });
   }
