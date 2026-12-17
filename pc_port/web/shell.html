@@ -1,35 +1,104 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Metal Gear Solid - PC port (wasm)</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Metal Gear Solid: Integral — mgs1port</title>
 <style>
+:root{
+  --bg:#090d12;
+  --surface:#0f151e;
+  --tile:#151d28;
+  --tile-hover:#1a2433;
+  --border:rgba(255,255,255,0.09);
+  --border-strong:rgba(45,212,191,0.45);
+  --text:#f1f5f9;
+  --muted:#94a3b8;
+  --dim:#64748b;
+  --accent:#2dd4bf;
+  --accent-strong:#14b8a6;
+  --accent-bg:rgba(20,184,166,0.12);
+  --amber:#fbbf24;
+  --amber-bg:rgba(251,191,36,0.12);
+  --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+}
 *{box-sizing:border-box}
-body{margin:0;background:#000;color:#8f8;font:12px monospace;display:flex;flex-direction:column;align-items:center;min-height:100vh}
-#stage{width:100%;flex:1;display:flex;align-items:center;justify-content:center;position:relative}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-sans);font-size:13px;display:flex;flex-direction:column;align-items:center;min-height:100vh;-webkit-font-smoothing:antialiased}
+#stage{width:100%;flex:1;display:flex;align-items:center;justify-content:center;position:relative;background:#000}
 canvas{display:block;max-width:100vw;max-height:82vh;width:auto;height:auto;outline:none}
-#log{width:100%;white-space:pre;height:18vh;overflow:auto;padding:4px 8px;border-top:1px solid #162a16;background:#020802}
-#audio-banner{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:rgba(0,40,0,0.92);color:#9f9;border:1px solid #4c4;padding:6px 14px;font:13px monospace;cursor:pointer;z-index:20;display:none}
-#disc-picker{position:fixed;inset:0;background:radial-gradient(circle at 50% 25%, #072207 0%, #010801 75%);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
-#disc-card{border:1px solid #4c4;background:rgba(3,18,3,0.96);padding:24px 28px;width:100%;max-width:560px;text-align:left;line-height:1.5;box-shadow:0 0 36px rgba(40,180,40,0.18)}
-#disc-card h2{margin:0 0 4px;color:#cfc;font-size:18px;letter-spacing:1px;text-transform:uppercase}
-#disc-card .sub{margin:0 0 14px;color:#7b7;font-size:11px;border-bottom:1px solid #1e3b1e;padding-bottom:8px}
-#disc-card p{margin:8px 0;color:#9d9}
-#disc-drop{border:2px dashed #3a3;padding:14px;margin:10px 0;cursor:pointer;background:#061a06;text-align:center}
-#disc-drop.over{background:#0e330e;border-color:#9f9}
-.l-row{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:12px 0;padding:10px 12px;border:1px solid #1c381c;background:#041204}
-.l-row label{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#bdb;gap:6px}
-.l-row select{background:#082008;color:#9f9;border:1px solid #383;font:11px monospace;padding:3px 5px}
-.l-play{width:100%;padding:11px 16px;margin-top:12px;font:bold 14px monospace;letter-spacing:2px;background:#134a13;color:#dfd;border:1px solid #6e6;cursor:pointer;text-transform:uppercase}
-.l-play:hover:not(:disabled){background:#1c681c;color:#fff}
-.l-play:disabled{opacity:0.45;cursor:not-allowed}
-.btn{display:inline-block;margin:6px 4px;padding:7px 14px;border:1px solid #4c4;background:#0b280b;color:#cfc;font:12px monospace;cursor:pointer}
-.btn:hover{background:#144014}
-#toolbar{position:fixed;top:8px;right:10px;z-index:25;display:flex;gap:6px}
-#toolbar button{background:rgba(4,20,4,0.85);color:#9f9;border:1px solid #383;padding:4px 9px;font:11px monospace;cursor:pointer}
-#toolbar button:hover{background:#103810;border-color:#8f8}
-#opt-panel, #dev-panel{position:fixed;top:38px;right:10px;z-index:25;background:rgba(3,16,3,0.95);border:1px solid #4c4;padding:12px 14px;width:270px;display:none;font:12px monospace;color:#cfc}
-#opt-panel label, #dev-panel label{display:flex;justify-content:space-between;align-items:center;margin:7px 0;gap:8px}
-#opt-panel select, #dev-panel select, #dev-panel input[type=text]{background:#082008;color:#9f9;border:1px solid #383;font:11px monospace;padding:3px 5px}
-#dev-panel select, #dev-panel input[type=text]{width:100%}
-#opt-panel .note, #dev-panel .note{font-size:10px;color:#7a7;margin-top:8px;line-height:1.35}
+#log{width:100%;white-space:pre;height:18vh;overflow:auto;padding:6px 12px;border-top:1px solid var(--border);background:#070a0f;color:#8fa3b8;font:11px/1.45 var(--font-mono)}
+#audio-banner{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:rgba(15,21,30,0.94);color:var(--accent);border:1px solid var(--border-strong);border-radius:999px;padding:7px 16px;font:500 12px var(--font-sans);cursor:pointer;z-index:20;display:none;backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,0.45)}
+
+/* Modern Tactical Launcher Overlay */
+#disc-picker{position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 15% 0%,rgba(20,184,166,0.14),transparent 60%),radial-gradient(ellipse 60% 50% at 90% 100%,rgba(56,189,248,0.08),transparent 55%),var(--bg);display:none;align-items:center;justify-content:center;z-index:30;padding:20px;overflow:auto}
+#disc-card{width:100%;max-width:700px;background:rgba(15,21,30,0.95);border:1px solid var(--border);border-radius:16px;box-shadow:0 24px 64px rgba(0,0,0,0.65),inset 0 1px 0 rgba(255,255,255,0.06);overflow:hidden}
+.l-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 22px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,rgba(255,255,255,0.03),transparent)}
+.l-brand{display:flex;align-items:center;gap:12px}
+.l-emblem{width:40px;height:40px;border-radius:10px;background:var(--accent-bg);border:1px solid rgba(45,212,191,0.28);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.l-title{margin:0;font-size:16px;font-weight:700;letter-spacing:-0.01em;color:var(--text);line-height:1.2}
+.l-sub{margin-top:2px;font-size:12px;color:var(--muted)}
+.l-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.l-pill{font:600 10px var(--font-mono);letter-spacing:0.06em;text-transform:uppercase;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--muted)}
+.l-pill.accent{background:var(--accent-bg);border-color:rgba(45,212,191,0.3);color:var(--accent)}
+
+.l-body{display:grid;grid-template-columns:1fr 1.05fr;gap:16px;padding:18px 22px;align-items:stretch}
+@media (max-width:640px){.l-body{grid-template-columns:1fr}}
+.l-col{display:flex;flex-direction:column}
+.l-sec-title{font:600 10px var(--font-mono);letter-spacing:0.1em;text-transform:uppercase;color:var(--dim);margin:0 0 10px}
+.l-stack{display:flex;flex-direction:column;gap:10px;flex:1}
+
+/* Disc drop cards */
+#disc-drop,.l-media-card{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:12px;background:var(--tile);border:1px solid var(--border);cursor:pointer;transition:background .15s,border-color .15s,box-shadow .15s}
+#disc-drop{border-style:dashed;border-color:rgba(45,212,191,0.35);background:linear-gradient(135deg,rgba(20,184,166,0.06),var(--tile))}
+#disc-drop:hover,#disc-drop.over,.l-media-card:hover{background:var(--tile-hover);border-color:var(--accent)}
+#disc-drop.loaded{border-style:solid;border-color:rgba(45,212,191,0.45)}
+.l-icon-box{width:36px;height:36px;border-radius:9px;background:rgba(255,255,255,0.04);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--accent)}
+.l-media-info{min-width:0;flex:1}
+.l-media-name{font-weight:600;font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.l-media-hint{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.l-status{font:600 10px var(--font-mono);text-transform:uppercase;letter-spacing:0.05em;padding:3px 8px;border-radius:999px;flex-shrink:0}
+.l-status.req{background:var(--amber-bg);color:var(--amber);border:1px solid rgba(251,191,36,0.28)}
+.l-status.opt{background:rgba(255,255,255,0.05);color:var(--muted);border:1px solid var(--border)}
+.l-status.ok{background:var(--accent-bg);color:var(--accent);border:1px solid rgba(45,212,191,0.35)}
+
+.l-toggle-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;border-radius:12px;background:var(--tile);border:1px solid var(--border);cursor:pointer}
+.l-toggle-card:hover{background:var(--tile-hover)}
+.l-switch{position:relative;width:36px;height:20px;flex-shrink:0}
+.l-switch input{opacity:0;width:0;height:0;position:absolute}
+.l-slider{position:absolute;inset:0;border-radius:999px;background:#263244;border:1px solid var(--border);transition:background .15s}
+.l-slider:before{content:"";position:absolute;width:14px;height:14px;left:2px;top:2px;border-radius:50%;background:#cbd5e1;transition:transform .15s,background .15s}
+.l-switch input:checked + .l-slider{background:var(--accent-strong);border-color:var(--accent)}
+.l-switch input:checked + .l-slider:before{transform:translateX(16px);background:#fff}
+
+/* Settings card */
+.l-opts-box{background:var(--tile);border:1px solid var(--border);border-radius:12px;padding:6px 14px;display:flex;flex-direction:column;flex:1;justify-content:space-between}
+.l-opt-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.05)}
+.l-opt-row:last-child{border-bottom:none}
+.l-opt-row span{font-size:12px;color:#cbd5e1;font-weight:500;white-space:nowrap}
+.l-opt-row select{background:#0b1017;color:var(--text);border:1px solid var(--border);border-radius:7px;font:500 12px var(--font-sans);padding:5px 24px 5px 9px;cursor:pointer;outline:none;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center;min-width:146px}
+.l-opt-row select:hover,.l-opt-row select:focus{border-color:var(--accent)}
+.l-meta-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.06);margin-top:auto}
+.l-meta-card span{font-size:11px;color:var(--muted)}
+.l-meta-card strong{font:600 10px var(--font-mono);color:#cbd5e1;letter-spacing:0.04em}
+
+/* Footer CTA */
+.l-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 22px;border-top:1px solid var(--border);background:rgba(9,13,18,0.65);flex-wrap:wrap}
+.l-foot-meta{display:flex;flex-direction:column;gap:2px;min-width:200px;flex:1}
+#disc-status{font-size:12px;font-weight:500;color:var(--text)}
+.l-foot-sub{font-size:11px;color:var(--dim)}
+.l-play{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 22px;border-radius:10px;font:600 13px var(--font-sans);letter-spacing:0.02em;background:linear-gradient(135deg,#0d9488,#10b981);color:#04120e;border:none;cursor:pointer;box-shadow:0 6px 20px rgba(16,185,129,0.28);transition:transform .12s,box-shadow .15s,filter .15s}
+.l-play:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 8px 26px rgba(16,185,129,0.38)}
+.l-play:active:not(:disabled){transform:translateY(0)}
+.l-play:disabled{background:#1e293b;color:#64748b;box-shadow:none;cursor:not-allowed}
+
+/* Cohesive in-game toolbar & panels */
+.btn{display:inline-block;margin:4px 2px;padding:6px 12px;border:1px solid var(--border);border-radius:7px;background:var(--tile);color:var(--text);font:500 12px var(--font-sans);cursor:pointer;transition:background .15s,border-color .15s}
+.btn:hover{background:var(--tile-hover);border-color:var(--accent)}
+#toolbar{position:fixed;top:10px;right:12px;z-index:25;display:flex;gap:6px}
+#toolbar button{background:rgba(15,21,30,0.86);color:#cbd5e1;border:1px solid var(--border);border-radius:8px;padding:5px 11px;font:500 11px var(--font-sans);cursor:pointer;backdrop-filter:blur(8px);transition:all .15s}
+#toolbar button:hover{background:var(--tile-hover);color:var(--text);border-color:var(--accent)}
+#opt-panel,#dev-panel{position:fixed;top:44px;right:12px;z-index:25;background:rgba(15,21,30,0.96);border:1px solid var(--border);border-radius:12px;padding:14px 16px;width:288px;display:none;font:12px var(--font-sans);color:var(--text);box-shadow:0 16px 40px rgba(0,0,0,0.55);backdrop-filter:blur(12px)}
+#opt-panel label,#dev-panel label{display:flex;justify-content:space-between;align-items:center;margin:7px 0;gap:8px;color:#cbd5e1}
+#opt-panel select,#dev-panel select,#dev-panel input[type=text]{background:#0b1017;color:var(--text);border:1px solid var(--border);border-radius:6px;font:11px var(--font-sans);padding:4px 7px}
+#dev-panel select,#dev-panel input[type=text]{width:100%}
+#opt-panel .note,#dev-panel .note{font-size:11px;color:var(--dim);margin-top:8px;line-height:1.4}
 </style>
 </head><body>
 <div id="audio-banner">Click anywhere or press a key to enable audio</div>
@@ -39,7 +108,7 @@ canvas{display:block;max-width:100vw;max-height:82vh;width:auto;height:auto;outl
   <button id="btn-dev">Dev</button>
 </div>
 <div id="dev-panel">
-  <div style="font-weight:bold;margin-bottom:6px;color:#9f9">Dev Menu — Stage Warp</div>
+  <div style="font-weight:600;margin-bottom:8px;color:var(--accent)">Dev Menu — Stage Warp</div>
   <select id="dev-stage">
     <option value="s00a">s00a — Dock (Start)</option>
     <option value="s01a">s01a — Heliport</option>
@@ -82,7 +151,7 @@ canvas{display:block;max-width:100vw;max-height:82vh;width:auto;height:auto;outl
   <div class="note">Start New Game / Load Game first (do not warp from the Konami logo or Title Screen).</div>
 </div>
 <div id="opt-panel">
-  <div style="font-weight:bold;margin-bottom:6px;color:#9f9">mgs1port Quick Options</div>
+  <div style="font-weight:600;margin-bottom:8px;color:var(--accent)">Quick Options</div>
   <label>Aspect <select id="opt-wide"><option value="1">16:9 Hor+</option><option value="0">4:3 Classic</option></select></label>
   <label>Resolution <select id="opt-res"><option value="auto">Auto HD (1280)</option><option value="1920x1080">1920x1080</option><option value="1280x720">1280x720</option><option value="1280x960">1280x960 (4:3)</option><option value="640x480">640x480</option></select></label>
   <label>PGXP <select id="opt-pgxp"><option value="1">On (stable 3D)</option><option value="0">Off (PS1 raw)</option></select></label>
@@ -92,8 +161,8 @@ canvas{display:block;max-width:100vw;max-height:82vh;width:auto;height:auto;outl
   <label>Brightness <select id="opt-bright"><option value="85">85%</option><option value="100">100% (default)</option><option value="115">115%</option><option value="130">130%</option></select></label>
   <label>Stick Sens <select id="opt-sens"><option value="1.0">1.00 (linear)</option><option value="1.33">1.33 (default)</option><option value="1.6">1.60 (snappy)</option></select></label>
   <label>Rumble <select id="opt-rumble"><option value="1">On (DualShock)</option><option value="0">Off</option></select></label>
-  <details style="margin-top:8px;border-top:1px solid #264026;padding-top:6px">
-    <summary style="cursor:pointer;color:#9f9;font-weight:bold;font-size:12px">Keyboard Controls (Remap)</summary>
+  <details style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px">
+    <summary style="cursor:pointer;color:var(--accent);font-weight:600;font-size:12px">Keyboard Controls (Remap)</summary>
     <div id="kb-grid" style="display:grid;grid-template-columns:1fr auto;gap:4px 8px;margin-top:6px;max-height:190px;overflow:auto"></div>
     <div style="margin-top:6px;text-align:right"><button id="kb-reset" class="btn" style="margin:0;padding:2px 8px;font-size:11px">Reset Defaults</button></div>
   </details>
@@ -101,21 +170,111 @@ canvas{display:block;max-width:100vw;max-height:82vh;width:auto;height:auto;outl
   <div class="note">PGXP, Filter, Dither, Post-FX, Brightness, Stick, Rumble &amp; Keys apply <b>live</b>. Only Aspect &amp; Resolution reload the page.</div>
 </div>
 <div id="disc-picker"><div id="disc-card">
-  <h2>Metal Gear Solid: Integral — Launcher</h2>
-  <div class="sub">mgs1port · Open-Source PC / WebAssembly Port · No game data included</div>
-  <div id="disc-drop">Drop <b>Disc 1 (.bin — SLPM-86247)</b> here or click to browse<input id="disc1-in" type="file" accept=".bin,.img,.iso" style="display:none"></div>
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-    <label class="btn" style="margin:2px 0">Select Disc 2 (.bin, optional)<input id="disc2-in" type="file" accept=".bin,.img,.iso" style="display:none"></label>
-    <span id="disc-status" style="color:#8f8;font-size:11px">Select your legal Disc 1 .bin image to begin.</span>
+  <div class="l-head">
+    <div class="l-brand">
+      <div class="l-emblem">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9" opacity="0.35"/>
+          <circle cx="12" cy="12" r="5" opacity="0.65"/>
+          <path d="M12 12 L18.5 5.5"/>
+          <circle cx="12" cy="12" r="1.5" fill="#2dd4bf"/>
+        </svg>
+      </div>
+      <div>
+        <h2 class="l-title">Metal Gear Solid: Integral</h2>
+        <div class="l-sub">mgs1port &middot; Open-Source PC Launcher</div>
+      </div>
+    </div>
+    <div class="l-badges">
+      <span class="l-pill accent">Codec 140.85</span>
+      <span class="l-pill">Pre-Alpha</span>
+    </div>
   </div>
-  <div class="l-row">
-    <label>Aspect <select id="l-wide"><option value="1">16:9 Hor+</option><option value="0">4:3 Classic</option></select></label>
-    <label>Resolution <select id="l-res"><option value="auto">Auto HD (1280)</option><option value="1920x1080">1920x1080</option><option value="1280x720">1280x720</option><option value="1280x960">1280x960 (4:3)</option><option value="640x480">640x480</option></select></label>
-    <label>PGXP <select id="l-pgxp"><option value="1">On (stable 3D)</option><option value="0">Off (PS1 raw)</option></select></label>
-    <label>Post-FX <select id="l-post"><option value="0">Off</option><option value="1">CRT</option><option value="2">Scanlines</option><option value="7">PSX Retro 240p</option><option value="8">Cinematic</option></select></label>
+
+  <div class="l-body">
+    <div class="l-col">
+      <div class="l-sec-title">Game Media</div>
+      <div class="l-stack">
+        <div id="disc-drop">
+          <input id="disc1-in" type="file" accept=".bin,.img,.iso" style="display:none">
+          <div class="l-icon-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>
+            </svg>
+          </div>
+          <div class="l-media-info">
+            <div class="l-media-name" id="disc1-label">Disc 1 Image (.bin)</div>
+            <div class="l-media-hint" id="disc1-hint">Drop SLPM-86247 here or browse</div>
+          </div>
+          <span class="l-status req" id="disc1-badge">Required</span>
+        </div>
+
+        <label class="l-media-card" for="disc2-in">
+          <input id="disc2-in" type="file" accept=".bin,.img,.iso" style="display:none">
+          <div class="l-icon-box" style="color:#94a3b8">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>
+            </svg>
+          </div>
+          <div class="l-media-info">
+            <div class="l-media-name" id="disc2-label">Disc 2 Image (.bin)</div>
+            <div class="l-media-hint" id="disc2-hint">Auto disc swap when prompted</div>
+          </div>
+          <span class="l-status opt" id="disc2-badge">Optional</span>
+        </label>
+
+        <label class="l-toggle-card">
+          <div class="l-media-info">
+            <div class="l-media-name">Twin Snakes HD Models</div>
+            <div class="l-media-hint">Optional sidecar .mhd pack</div>
+          </div>
+          <span class="l-switch"><input id="l-hd" type="checkbox"><span class="l-slider"></span></span>
+        </label>
+
+        <div class="l-meta-card">
+          <span>Saves &amp; Controls</span>
+          <strong>LOCAL MEMCARD &middot; GAMEPAD</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="l-col">
+      <div class="l-sec-title">Display &amp; Enhancements</div>
+      <div class="l-opts-box">
+        <div class="l-opt-row">
+          <span>Aspect Ratio</span>
+          <select id="l-wide"><option value="1">16:9 Hor+ Wide</option><option value="0">4:3 Classic</option></select>
+        </div>
+        <div class="l-opt-row">
+          <span>Resolution</span>
+          <select id="l-res"><option value="auto">Auto HD (1280)</option><option value="1920x1080">1920 &times; 1080</option><option value="1280x720">1280 &times; 720</option><option value="1280x960">1280 &times; 960 (4:3)</option><option value="640x480">640 &times; 480</option></select>
+        </div>
+        <div class="l-opt-row">
+          <span>3D Precision</span>
+          <select id="l-pgxp"><option value="1">PGXP On (Stable)</option><option value="0">Off (PS1 Raw)</option></select>
+        </div>
+        <div class="l-opt-row">
+          <span>Texture Filter</span>
+          <select id="l-filter"><option value="0">Nearest (Sharp)</option><option value="1">Bilinear (Smooth)</option><option value="3">Anisotropic</option></select>
+        </div>
+        <div class="l-opt-row">
+          <span>Post-FX Shader</span>
+          <select id="l-post"><option value="0">Off (Clean HD)</option><option value="1">CRT</option><option value="2">Scanlines</option><option value="7">PSX Retro 240p</option><option value="8">Cinematic</option></select>
+        </div>
+      </div>
+    </div>
   </div>
-  <button id="l-play" class="l-play" disabled>PLAY METAL GEAR SOLID</button>
-  <div style="margin-top:8px;font-size:10px;color:#696">Everything runs 100% locally. Xbox / PlayStation controllers work automatically once any button is pressed.</div>
+
+  <div class="l-foot">
+    <div class="l-foot-meta">
+      <div id="disc-status">Select your legal Disc 1 image to launch</div>
+      <div class="l-foot-sub">Runs 100% locally &middot; No game assets included &middot; Xbox &amp; PS controllers ready</div>
+    </div>
+    <button id="l-play" class="l-play" disabled>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+      <span>Launch Game</span>
+    </button>
+  </div>
 </div></div>
 <div id="stage"><canvas id="canvas" width="1280" height="720" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas></div>
 <div id="log"></div>
@@ -384,73 +543,92 @@ function showDiscPicker(onReady, hasLocalDisc1) {
   var in1 = document.getElementById('disc1-in');
   var in2 = document.getElementById('disc2-in');
   var st = document.getElementById('disc-status');
+  var d1Label = document.getElementById('disc1-label');
+  var d1Hint  = document.getElementById('disc1-hint');
+  var d1Badge = document.getElementById('disc1-badge');
+  var d2Label = document.getElementById('disc2-label');
+  var d2Hint  = document.getElementById('disc2-hint');
+  var d2Badge = document.getElementById('disc2-badge');
   var playBtn = document.getElementById('l-play');
-  var lWide = document.getElementById('l-wide');
-  var lRes  = document.getElementById('l-res');
-  var lPgxp = document.getElementById('l-pgxp');
-  var lPost = document.getElementById('l-post');
-  lWide.value = savedOpts.wide !== undefined ? String(savedOpts.wide) : '1';
-  lRes.value  = savedOpts.res  || 'auto';
-  lPgxp.value = savedOpts.pgxp !== undefined ? String(savedOpts.pgxp) : '1';
-  lPost.value = savedOpts.post !== undefined ? String(savedOpts.post) : '0';
+  var lWide   = document.getElementById('l-wide');
+  var lRes    = document.getElementById('l-res');
+  var lPgxp   = document.getElementById('l-pgxp');
+  var lFilter = document.getElementById('l-filter');
+  var lPost   = document.getElementById('l-post');
+  var lHd     = document.getElementById('l-hd');
+  lWide.value   = savedOpts.wide   !== undefined ? String(savedOpts.wide)   : '1';
+  lRes.value    = savedOpts.res    || 'auto';
+  lPgxp.value   = savedOpts.pgxp   !== undefined ? String(savedOpts.pgxp)   : '1';
+  lFilter.value = savedOpts.filter !== undefined ? String(savedOpts.filter) : '0';
+  lPost.value   = savedOpts.post   !== undefined ? String(savedOpts.post)   : '0';
+  lHd.checked   = String(savedOpts.hd || '0') === '1';
   var disc1Loaded = !!hasLocalDisc1;
   if (disc1Loaded) {
-    drop.innerHTML = '<b>Disc 1 ready</b> (click or drop to replace .bin)';
-    st.textContent = 'Ready to launch.';
+    drop.classList.add('loaded');
+    d1Label.textContent = 'mgs1.bin (Local Disc 1)';
+    d1Hint.textContent = 'Click or drop another .bin to replace';
+    d1Badge.textContent = 'Ready';
+    d1Badge.className = 'l-status ok';
+    st.textContent = 'Ready to launch Metal Gear Solid: Integral';
     playBtn.disabled = false;
   }
   picker.style.display = 'flex';
   function loadDisc1(file) {
     if (!file) return;
     playBtn.disabled = true;
+    d1Badge.textContent = 'Loading';
     st.textContent = 'Reading ' + file.name + ' (' + (file.size / 1048576).toFixed(1) + ' MB)...';
     file.arrayBuffer().then(function (buf) {
       try { FS.mkdir('/disc'); } catch (e) {}
       FS.writeFile('/disc/mgs1.bin', new Uint8Array(buf));
       Module.print('disc image loaded from launcher: ' + buf.byteLength + ' bytes');
       disc1Loaded = true;
-      drop.innerHTML = '<b>Disc 1 loaded:</b> ' + file.name;
-      st.textContent = 'Ready to launch.';
+      drop.classList.add('loaded');
+      d1Label.textContent = file.name;
+      d1Hint.textContent = (buf.byteLength / 1048576).toFixed(1) + ' MB mounted locally';
+      d1Badge.textContent = 'Ready';
+      d1Badge.className = 'l-status ok';
+      st.textContent = 'Ready to launch Metal Gear Solid: Integral';
       playBtn.disabled = false;
     });
   }
   in2.onchange = function () {
     var f = in2.files && in2.files[0];
     if (!f) return;
+    d2Badge.textContent = 'Loading';
     st.textContent = 'Reading Disc 2: ' + f.name + '...';
     f.arrayBuffer().then(function (buf) {
       try { FS.mkdir('/disc'); } catch (e) {}
       FS.writeFile('/disc/other.bin', new Uint8Array(buf));
       Module.print('other disc image loaded from launcher: ' + buf.byteLength + ' bytes');
-      st.textContent = disc1Loaded ? 'Disc 1 + Disc 2 ready.' : 'Disc 2 ready. Now select Disc 1 (.bin).';
+      d2Label.textContent = f.name;
+      d2Hint.textContent = (buf.byteLength / 1048576).toFixed(1) + ' MB mounted for disc swap';
+      d2Badge.textContent = 'Ready';
+      d2Badge.className = 'l-status ok';
+      st.textContent = disc1Loaded ? 'Disc 1 + Disc 2 ready to launch' : 'Disc 2 ready — select Disc 1 (.bin) to play';
     });
   };
   playBtn.onclick = function () {
     if (!disc1Loaded) return;
-    var changedVideo = (String(savedOpts.wide || '1') !== lWide.value) || ((savedOpts.res || 'auto') !== lRes.value);
-    savedOpts.wide = lWide.value;
-    savedOpts.res  = lRes.value;
-    savedOpts.pgxp = lPgxp.value;
-    savedOpts.post = lPost.value;
-    try { localStorage.setItem('mgs1port_opts', JSON.stringify(savedOpts)); } catch (e) {}
-    if (changedVideo) {
-      /* Apply video args to current Module.arguments before main() runs */
-      var setArg = function (k, v) {
-        var idx = Module.arguments.indexOf(k);
-        if (idx >= 0) Module.arguments[idx + 1] = v;
-        else Module.arguments.push(k, v);
-      };
-      setArg('-wide', lWide.value);
-      if (lRes.value !== 'auto') setArg('-res', lRes.value);
-      if (lWide.value === '0') { canvasEl.width = 1280; canvasEl.height = 960; }
-    }
-    var setLiveArg = function (k, v) {
+    var setArg = function (k, v) {
       var idx = Module.arguments.indexOf(k);
       if (idx >= 0) Module.arguments[idx + 1] = v;
       else Module.arguments.push(k, v);
     };
-    setLiveArg('-pgxp', lPgxp.value);
-    setLiveArg('-post', lPost.value);
+    savedOpts.wide   = lWide.value;
+    savedOpts.res    = lRes.value;
+    savedOpts.pgxp   = lPgxp.value;
+    savedOpts.filter = lFilter.value;
+    savedOpts.post   = lPost.value;
+    savedOpts.hd     = lHd.checked ? '1' : '0';
+    try { localStorage.setItem('mgs1port_opts', JSON.stringify(savedOpts)); } catch (e) {}
+    setArg('-wide', lWide.value);
+    if (lRes.value !== 'auto') setArg('-res', lRes.value);
+    if (lWide.value === '0') { canvasEl.width = 1280; canvasEl.height = 960; }
+    setArg('-pgxp', lPgxp.value);
+    setArg('-filter', lFilter.value);
+    setArg('-post', lPost.value);
+    if (lHd.checked) setArg('-hd', '1');
     picker.style.display = 'none';
     onReady();
   };
