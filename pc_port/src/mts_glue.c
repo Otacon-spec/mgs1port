@@ -44,6 +44,7 @@ EMSCRIPTEN_KEEPALIVE
 void mgs_pc_set_swap_xo(int on)
 {
     s_swap_xo = on ? 1 : 0;
+    printf("[MGS] opt swap_xo=%d\n", s_swap_xo);
 }
 
 void mgs_pc_on_vblank(void)
@@ -199,6 +200,7 @@ void mgs_pc_on_vblank(void)
 #include "linkvar.h"
 
 extern short gGcl_vars_800B3CC8[];
+extern int GV_StrCode(const char *string);
 
 /* For the debug stage warp in present.c. */
 void mgs_pc_set_stage_flags(int code)
@@ -215,5 +217,20 @@ void mgs_pc_set_stage_flags(int code)
             gGcl_vars_800B3CC8[5] = 18;
         }
         ((unsigned char *)gGcl_vars_800B3CC8)[0x6e] &= (unsigned char)~0x20;
+    }
+    /* Warping directly to s02a/s03a/s03b: provide a valid adjacent previous
+     * stage so the entrance GCL script spawns Snake inside the map instead of
+     * out-of-bounds at (0,0,0). */
+    if (code == GV_StrCode("s02a"))
+    {
+        GM_PreviousStageFlag = GV_StrCode("s01a");
+    }
+    else if (code == GV_StrCode("s03a"))
+    {
+        GM_PreviousStageFlag = GV_StrCode("s02a");
+    }
+    else if (code == GV_StrCode("s03b"))
+    {
+        GM_PreviousStageFlag = GV_StrCode("s02e");
     }
 }

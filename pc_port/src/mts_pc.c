@@ -347,6 +347,7 @@ void mgs_pc_set_fast_forward(int mult)
     if (mult < 1) mult = 1;
     if (mult > 4) mult = 4;
     s_fast_forward = mult;
+    printf("[MGS] opt fast_forward=%dx\n", s_fast_forward);
 }
 
 /*

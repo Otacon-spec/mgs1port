@@ -262,6 +262,13 @@ static void Act(Work *work)
 
     BG_Clear();
 
+#ifdef MGS_PC_PORT
+    /* 4:3 PS1 VRAM framebuffer feedback quads (InitPacks) lack STP hardware
+     * masking and 16:9 VRAM backing on PC, causing a 4:3 square seam and
+     * glitch bars over widescreen cutscenes. */
+    return;
+#endif
+
     if (work->f60 > 0)
     {
         work->f60--;

@@ -179,6 +179,7 @@ static int g_fc_dist  = 5200; /* world units */
 EMSCRIPTEN_KEEPALIVE void mgs_pc_set_freecam(int enabled)
 {
     g_mgs_pc_freecam = enabled ? 1 : 0;
+    printf("[MGS] opt freecam=%d\n", g_mgs_pc_freecam);
 }
 
 EMSCRIPTEN_KEEPALIVE void mgs_pc_freecam_reset(void)
@@ -243,6 +244,15 @@ static void mgs_pc_debug_warp(void)
         if (GV_PauseLevel != 0)
         {
             return; /* wait until Codec / pause menu closes so radio task isn't killed mid-call */
+        }
+        /* Don't warp from boot/title/opening before New Game initializes resident gameplay memory. */
+        if (GM_CurrentStageFlag == 0 ||
+            GM_CurrentStageFlag == GV_StrCode("init") ||
+            GM_CurrentStageFlag == GV_StrCode("opening") ||
+            GM_CurrentStageFlag == GV_StrCode("title") ||
+            GM_CurrentStageFlag == GV_StrCode("abst"))
+        {
+            return;
         }
         s_dev_warp_pending = 0;
         stage = s_dev_warp_buf;

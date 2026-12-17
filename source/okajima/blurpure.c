@@ -142,10 +142,12 @@ static void Act(Work *work)
         }
     }
 
+#ifndef MGS_PC_PORT
     if (work->draw)
     {
         DrawEffect(work);
     }
+#endif
 
     work->draw = TRUE;
     ClearScreen(work);
