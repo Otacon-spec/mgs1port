@@ -956,6 +956,18 @@ static void Act(GV_ACT *work)
             camera_act_helper4_8002F78C();
         }
 
+#ifdef MGS_PC_PORT
+        {
+            extern int mgs_pc_freecam_apply(SVECTOR *eye_out, SVECTOR *target_out,
+                                            const SVECTOR *snake_target, int first_person);
+            SVECTOR fc_eye, fc_target;
+            if (mgs_pc_freecam_apply(&fc_eye, &fc_target, &GM_SnakeCamera.target, GM_Camera.first_person))
+            {
+                DG_LookAt(DG_Chanl(0), &fc_eye, &fc_target, gUnkCameraStruct2_800B7868.zoom);
+                return;
+            }
+        }
+#endif
         DG_LookAt(DG_Chanl(0),
             &gUnkCameraStruct2_800B7868.position,
             &gUnkCameraStruct2_800B7868.target,

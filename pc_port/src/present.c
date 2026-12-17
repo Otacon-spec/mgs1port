@@ -168,6 +168,70 @@ EMSCRIPTEN_KEEPALIVE void mgs_pc_quick_swap(int kind, int dir)
     }
 }
 
+/* Optional QoL mod: 3rd-person Free Orbit Camera (off by default).
+ * Driven by right-stick or mouse drag + wheel; auto-yields during cutscenes,
+ * Codec, pause, and first-person view. */
+static int g_mgs_pc_freecam = 0;
+static int g_fc_yaw   = 2048; /* PS1 4096-unit angle */
+static int g_fc_pitch = 420;  /* ~37 deg downward */
+static int g_fc_dist  = 5200; /* world units */
+
+EMSCRIPTEN_KEEPALIVE void mgs_pc_set_freecam(int enabled)
+{
+    g_mgs_pc_freecam = enabled ? 1 : 0;
+}
+
+EMSCRIPTEN_KEEPALIVE void mgs_pc_freecam_reset(void)
+{
+    g_fc_yaw   = 2048;
+    g_fc_pitch = 420;
+    g_fc_dist  = 5200;
+}
+
+EMSCRIPTEN_KEEPALIVE void mgs_pc_freecam_input(int dyaw, int dpitch, int ddist)
+{
+    g_fc_yaw = (g_fc_yaw + dyaw) & 4095;
+    g_fc_pitch += dpitch;
+    if (g_fc_pitch < 48)   g_fc_pitch = 48;
+    if (g_fc_pitch > 960)  g_fc_pitch = 960;
+    g_fc_dist += ddist;
+    if (g_fc_dist < 1800)  g_fc_dist = 1800;
+    if (g_fc_dist > 12000) g_fc_dist = 12000;
+}
+
+int mgs_pc_freecam_apply(SVECTOR *eye_out, SVECTOR *target_out,
+                         const SVECTOR *snake_target, int first_person)
+{
+    SVECTOR rot, offset;
+    int ex, ey, ez;
+
+    if (!g_mgs_pc_freecam || first_person != 0)
+        return 0;
+    if (!GM_PlayerControl || GV_PauseLevel != 0)
+        return 0;
+    if (GM_GameStatus & (0x08000000 | 0x04000000 | 0x02000000 | 0x01000000))
+        return 0;
+
+    rot.vx = (short)g_fc_pitch;
+    rot.vy = (short)g_fc_yaw;
+    rot.vz = 0;
+    rot.pad = 0;
+    GV_DirVec3(&rot, g_fc_dist, &offset);
+
+    *target_out = *snake_target;
+    ex = (int)snake_target->vx - (int)offset.vx;
+    ey = (int)snake_target->vy - (int)offset.vy;
+    ez = (int)snake_target->vz - (int)offset.vz;
+    if (ex > 32767) ex = 32767; else if (ex < -32768) ex = -32768;
+    if (ey > 32767) ey = 32767; else if (ey < -32768) ey = -32768;
+    if (ez > 32767) ez = 32767; else if (ez < -32768) ez = -32768;
+    eye_out->vx = (short)ex;
+    eye_out->vy = (short)ey;
+    eye_out->vz = (short)ez;
+    eye_out->pad = 0;
+    return 1;
+}
+
 static void mgs_pc_debug_warp(void)
 {
     int code;
