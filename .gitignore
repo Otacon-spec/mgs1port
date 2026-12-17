@@ -13,18 +13,41 @@ obj/
 *.wasm
 *.js.mem
 
-# Retail game data & disc images (NEVER commit)
+# Retail game data, disc images, extracted models/textures/audio & BIOS (NEVER commit)
 disc/
+gamedata/
+mods/
+hd_models/
 *.bin
 *.iso
 *.cue
 *.img
 *.chd
+*.gcm
+*.dol
 *.dat
 *.tim
+*.dds
 *.vab
+*.vag
 *.str
 *.xa
+*.wav
+*.mp3
+*.ogg
+*.mhd
+*.kmd
+*.hzm
+*.nar
+*.oar
+*.sgt
+*.gltf
+*.glb
+*.mcd
+*.mcr
+*.bios
+SCPH*.BIN
+scph*.bin
 
 # OS / editor noise
 .DS_Store
@@ -33,7 +56,3 @@ disc/
 *.swp
 __pycache__/
 *.pyc
-
-# Sidecar HD model packs (user-generated from legally owned game files)
-*.mhd
-hd_models/
