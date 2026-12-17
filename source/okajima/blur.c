@@ -59,8 +59,13 @@ static void BG_Clear(void)
     tile = &d01a_dword_800D1428[GV_Clock];
     SetTile(tile);
     setSemiTrans(tile, 1);
+#ifdef MGS_PC_PORT
+    setXY0(tile, -FRAME_WIDTH, -112);
+    setWH(tile, FRAME_WIDTH * 2, FRAME_HEIGHT);
+#else
     setXY0(tile, -160, -112);
     setWH(tile, FRAME_WIDTH, FRAME_HEIGHT);
+#endif
     DG_SetBackGroundTile(tile);
     addPrim(&ot[0xFF], tile);
 

@@ -52,8 +52,13 @@ static void ClearScreen(Work *work)
 
     tile = &work->prims->tile[GV_Clock];
     setTile(tile);
+#ifdef MGS_PC_PORT
+    setXY0(tile, -FRAME_WIDTH, -FRAME_HEIGHT/2);
+    setWH(tile, FRAME_WIDTH * 2, FRAME_HEIGHT);
+#else
     setXY0(tile, -FRAME_WIDTH/2, -FRAME_HEIGHT/2);
     setWH(tile, FRAME_WIDTH, FRAME_HEIGHT);
+#endif
     setRGB0(tile, 0, 0, 0);
     addPrim(ot + OT_LEN - 1, tile);
 
