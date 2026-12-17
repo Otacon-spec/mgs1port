@@ -170,6 +170,45 @@ For agents contributing code to this repository, see [`AGENTS.md`](AGENTS.md) an
 
 ---
 
+## Optional Mod — Twin Snakes HD Character Models (`-hd 1`)
+
+This branch includes an **opt-in sidecar WebGL2/OpenGL3 renderer** that lets you replace PS1 character models (such as Solid Snake, Wetsuit Snake, Liquid Snake, and Genome Soldiers) with high-detail character models from *Metal Gear Solid: The Twin Snakes* (GameCube) while keeping all original PS1 gameplay, animations, lighting, Stealth Camo, Thermal Goggles, and PGXP depth occlusion intact.
+
+> **No copyrighted assets are included.** To enable this mod, you must provide **both** your own legally owned copy of *Metal Gear Solid* (PS1) **and** your own legally owned ISO / dump of *Metal Gear Solid: The Twin Snakes* (GameCube).
+
+### How to Enable It
+
+1. **Extract / export character glTF models** from your legally owned *The Twin Snakes* ISO.
+2. **Convert them to `.mhd` sidecar packs** using `pc_port/tools/export_tts_hd.py` (which outputs `*.mhd` files and `manifest.json` into `pc_port/build-wasm/hd_models/`):
+   ```bash
+   # Solid Snake (0x992d)
+   python3 pc_port/tools/export_tts_hd.py \
+     --gltf <path/to/snake.gltf> \
+     --out-dir pc_port/build-wasm/hd_models \
+     --model-id 0x992d --preset snake
+
+   # Genome Soldier (0x96b6)
+   python3 pc_port/tools/export_tts_hd.py \
+     --gltf <path/to/guard.gltf> \
+     --out-dir pc_port/build-wasm/hd_models \
+     --model-id 0x96b6 --preset guard
+
+   # Liquid Snake (0x5c54) with hair & lower trenchcoat attachments
+   python3 pc_port/tools/export_tts_hd.py \
+     --gltf <path/to/liquid_body.gltf> \
+     --attach <path/to/liquid_coat.gltf>:0 \
+     --attach <path/to/liquid_hair.gltf>:6 \
+     --out-dir pc_port/build-wasm/hd_models \
+     --model-id 0x5c54 --preset snake
+   ```
+3. **Launch with `-hd 1`** (or toggle **`HD TTS Models`** live in the **`Dev`** menu):
+   ```
+   http://127.0.0.1:8767/mgs.html?args=-hd+1+-wide+1+-pgxp+1
+   ```
+   When disabled (default), every hook is a no-op and the game renders 100% vanilla PS1.
+
+---
+
 ## Credits & Acknowledgments
 
 This port would not exist without the years of reverse-engineering and engineering work by the following communities and projects:
