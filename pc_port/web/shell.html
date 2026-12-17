@@ -196,8 +196,16 @@ body.theme-classic #opt-panel select,body.theme-classic #dev-panel select,body.t
     <button id="dev-warp" class="btn" style="margin:0;padding:4px 10px">Warp Now</button>
   </div>
   <label style="margin-top:7px">Camera <select id="dev-cam" style="width:165px"><option value="0">Game Default</option><option value="1">Snake Full 3/4</option><option value="2">Snake Face Close-up</option></select></label>
+  <div style="margin-top:8px;padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:rgba(0,0,0,0.28);font-family:monospace;font-size:11px;line-height:1.45">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <span id="dev-fps">FPS: -- (-- ms)</span>
+      <label style="margin:0;gap:4px;font-family:sans-serif;font-size:11px"><input id="dev-fps-hud" type="checkbox"> HUD</label>
+    </div>
+    <div id="dev-gpu" style="color:var(--muted);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">GPU: --</div>
+  </div>
   <div class="note">Start New Game / Load Game first (do not warp from the Konami logo or Title Screen).</div>
 </div>
+<div id="fps-hud" style="display:none;position:fixed;top:10px;left:10px;z-index:25;padding:3px 8px;border-radius:5px;background:rgba(10,14,18,0.78);border:1px solid rgba(255,255,255,0.14);color:#8ef0b0;font:600 11px/1.3 monospace;pointer-events:none">FPS: --</div>
 <div id="opt-panel">
   <div style="font-weight:600;margin-bottom:8px;color:var(--accent)">Quick Options</div>
   <label>Aspect <select id="opt-wide"><option value="1">16:9 Hor+</option><option value="0">4:3 Classic</option></select></label>
@@ -632,6 +640,47 @@ if (mgsArgs.indexOf('-wide') >= 0 && mgsArgs[mgsArgs.indexOf('-wide') + 1] === '
       Module.ccall('mgs_pc_dev_set_closeup', null, ['number'], [parseInt(this.value, 10) || 0]);
     }
   };
+  /* Live FPS / frame-time / GPU readout in Dev panel + optional HUD pill. */
+  (function () {
+    var elFps = document.getElementById('dev-fps');
+    var elGpu = document.getElementById('dev-gpu');
+    var elHud = document.getElementById('fps-hud');
+    var chkHud = document.getElementById('dev-fps-hud');
+    if (chkHud && elHud) {
+      if (savedOpts.fpshud === '1') { chkHud.checked = true; elHud.style.display = 'block'; }
+      chkHud.onchange = function () {
+        savedOpts.fpshud = chkHud.checked ? '1' : '0'; saveOpts();
+        elHud.style.display = chkHud.checked ? 'block' : 'none';
+      };
+    }
+    var frames = 0, last = performance.now(), gpuChecked = false;
+    function tickFps(now) {
+      frames++;
+      var dt = now - last;
+      if (dt >= 500) {
+        var fps = (frames * 1000) / dt;
+        var ms = dt / frames;
+        var txt = 'FPS: ' + fps.toFixed(1) + ' (' + ms.toFixed(1) + ' ms)';
+        if (elFps) elFps.textContent = txt;
+        if (elHud && elHud.style.display !== 'none') elHud.textContent = txt;
+        if (!gpuChecked && elGpu) {
+          try {
+            var c = document.getElementById('canvas');
+            var gl = c && (c.getContext('webgl2') || c.getContext('webgl'));
+            var ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+            if (ext) {
+              var r = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
+              if (r) { elGpu.textContent = 'GPU: ' + r; elGpu.title = r; gpuChecked = true; }
+            }
+          } catch (e) {}
+        }
+        frames = 0;
+        last = now;
+      }
+      requestAnimationFrame(tickFps);
+    }
+    requestAnimationFrame(tickFps);
+  })();
   document.getElementById('opt-apply').onclick = function () {
     savedOpts.wide   = selWide.value;
     savedOpts.res    = selRes.value;
