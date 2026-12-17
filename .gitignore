@@ -33,3 +33,7 @@ disc/
 *.swp
 __pycache__/
 *.pyc
+
+# Sidecar HD model packs (user-generated from legally owned game files)
+*.mhd
+hd_models/

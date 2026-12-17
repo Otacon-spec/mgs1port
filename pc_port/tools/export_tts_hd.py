@@ -1,20 +1,15 @@
 #!/usr/bin/env python3
 """
-export_tts_hd.py - Offline converter from Twin Snakes glTF models (exported by
-OpenmgsX ttscut with experimental-tts-gameplay-z-reflection) to mgs1port
-sidecar .mhd (MHD1) binary packs.
+export_tts_hd.py - Offline converter from user-supplied Twin Snakes glTF models
+to mgs1port sidecar .mhd (MHD1) binary packs.
 
-Applies the OpenmgsX Twin Snakes actor contracts:
-  1. Final albedo (`texmap3` / `baseColorTexture`) uses `baseColorTexture.texCoord`
-     (`TEXCOORD_1` on all Twin Snakes actor models, per `tts-actor-material-maps.md`),
-     NOT `TEXCOORD_0` (which belongs to the `texmap0` primary/mask map).
-  2. `catalog32` gameplay glTFs already carry the Z-reflection `(x, y, -z)` from
-     `coordinates_gameplay.py`, where `-X` is Right (`joint_3..6` right arm,
-     `joint_6` right hand weapon grip, `joint_13..16` right leg) and `+X` is Left
-     (`joint_7..10` left arm, `joint_17..20` left leg), matching MGS1 `snake.kmd`
-     (`-X` right arm `bones 2..4`, `+X` left arm `bones 7..9`, `+Z` forward).
-     Un-reflecting Z `(x, y, -z)` and reversing triangle winding `(a, c, b)`
-     restores true un-mirrored right-handed MGS1 space.
+No copyrighted game assets are included or generated without user-provided input.
+
+Applies the Twin Snakes actor contracts:
+  1. Final albedo (`baseColorTexture` / `finalColor`) uses the UV set declared by
+     the material (`TEXCOORD_1` on Twin Snakes actor models, NOT `TEXCOORD_0`).
+  2. Pure 180 deg Y-rotation `(-x, y, -z)` (`det = +1`) aligns `-Z` forward to
+     MGS1 `+Z` forward while preserving `GL_CCW` outward triangle winding.
   3. Preserves per-texture `wrapS`/`wrapT` (`CLAMP_TO_EDGE` / `REPEAT` /
      `MIRRORED_REPEAT`) and per-material `OPAQUE` / `MASK` / `BLEND` pass order
      (opaque & alpha-mask submeshes first, alpha-blended hair/eyebrow/visor
@@ -28,62 +23,18 @@ import os
 import struct
 from PIL import Image
 
-# Exact rest-pose world positions (mm, +Y up, +Z forward, -X right) dumped from
-# Metal Gear Solid: Integral (SLPM-86247) init resident DAR snake.kmd (0x992d).
-MGS1_SNAKE_REST_WORLD = [
-    (0.0, 0.0, 0.0),          #  0: pelvis / root
-    (0.0, 0.0, 0.0),          #  1: torso / chest
-    (-190.0, 265.0, -29.0),   #  2: R upper arm (-X)
-    (-190.0, 5.0, -79.0),     #  3: R forearm
-    (-190.0, -244.0, -32.0),  #  4: R hand (weapon root)
-    (0.0, 310.0, -55.0),      #  5: neck
-    (0.0, 404.0, 0.0),        #  6: head
-    (190.0, 265.0, -29.0),    #  7: L upper arm (+X)
-    (190.0, 5.0, -79.0),      #  8: L forearm
-    (190.0, -244.0, -32.0),   #  9: L hand
-    (-90.0, -255.0, -10.0),   # 10: R thigh (-X)
-    (-90.0, -566.0, 27.0),    # 11: R shin
-    (-90.0, -1074.0, -20.0),  # 12: R foot
-    (90.0, -253.0, -11.0),    # 13: L thigh (+X)
-    (90.0, -565.0, 28.0),     # 14: L shin
-    (90.0, -1073.0, -19.0),   # 15: L foot
-]
-
-MGS1_GUARD_REST_WORLD = [
-    (0.0, 0.0, 0.0),          #  0: pelvis
-    (0.0, 0.0, 0.0),          #  1: torso
-    (-215.0, 335.0, -19.0),   #  2: R upper arm (-X)
-    (-215.0, 45.0, -26.0),    #  3: R forearm
-    (-215.0, -194.0, 1.0),    #  4: R hand
-    (0.0, 390.0, -35.0),      #  5: neck
-    (0.0, 460.0, -21.0),      #  6: head
-    (215.0, 335.0, -19.0),    #  7: L upper arm (+X)
-    (215.0, 45.0, -26.0),     #  8: L forearm
-    (215.0, -194.0, 1.0),     #  9: L hand
-    (-90.0, -120.0, -39.0),   # 10: R thigh (-X)
-    (-90.0, -509.0, -19.0),   # 11: R shin
-    (-90.0, -1019.0, -69.0),  # 12: R foot
-    (90.0, -120.0, -39.0),    # 13: L thigh (+X)
-    (90.0, -510.0, -19.0),    # 14: L shin
-    (90.0, -1020.0, -69.0),   # 15: L foot
-]
+MGS1_NUM_HUMANOID_BONES = 16
 
 SKELETON_PRESETS = {
-    # (rest_world, scale, y_shift, leg_targets=(knee_y, ankle_y) or None)
-    # Snake's MGS1 skeleton has a 314mm thigh / 508mm shin vs Twin Snakes's
-    # 436mm thigh / 401mm shin; matching the leg segment span via a continuous
-    # piecewise-Y map keeps the upper body & boots 100% rigid while preventing
-    # the crouching knee from rising into Snake's forearm/chin in cutscenes.
-    "snake": (MGS1_SNAKE_REST_WORLD, 960.0, -140.0, (-515.0, -980.0)),
-    "guard": (MGS1_GUARD_REST_WORLD, 980.0, -30.0, None),
+    # (scale, y_shift, leg_targets=(knee_y, ankle_y) or None)
+    # Matching Snake's leg segment span via a continuous piecewise-Y map keeps
+    # the upper body & boots 100% rigid while preventing the crouching knee
+    # from rising into the forearm/chin in cutscenes.
+    "snake": (960.0, -140.0, (-515.0, -980.0)),
+    "guard": (980.0, -30.0, None),
 }
 
-# After rotating catalog32 (-Z forward) by 180 deg around Y (-x, y, -z) to match
-# MGS1 (+Z forward, det=+1 so GL_CCW front-face winding is preserved!):
-#   joints 7..10 (+X -> -X = -161 mm) align with MGS1 bones 2..4 (-190 mm)
-#   joints 3..6  (-X -> +X = +161 mm) align with MGS1 bones 7..9 (+190 mm)
-#   joints 17..20 (+X -> -X = -122 mm) align with MGS1 bones 10..12 (-90 mm)
-#   joints 13..16 (-X -> +X = +122 mm) align with MGS1 bones 13..15 (+90 mm)
+# 21-joint to 16-bone weight remap after Ry(180) (-x, y, -z):
 TTS_TO_MGS1_BONES = {
     0:  [(0, 1.0)],              # pelvis
     1:  [(0, 0.5), (1, 0.5)],    # lower spine
@@ -292,10 +243,7 @@ def build_tts_remap_and_mgs_map(gltf, tts_joints):
     return full_remap, mgs_to_tts
 
 
-def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_shift=-140.0, rotate_y180=True, leg_targets=None, attachments=None):
-    if rest_world is None:
-        rest_world = MGS1_SNAKE_REST_WORLD
-
+def export_model(gltf_path, out_path, model_id, n_bones=MGS1_NUM_HUMANOID_BONES, scale=960.0, y_shift=-140.0, rotate_y180=True, leg_targets=None, attachments=None):
     base_dir = os.path.dirname(os.path.abspath(gltf_path))
     with open(gltf_path, "r", encoding="utf-8") as f:
         gltf = json.load(f)
@@ -330,10 +278,10 @@ def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_
     if len(tts_joints) >= 20:
         inv_bind_joints = [
             (tts_joints[mgs_to_tts[b]][0], remap_y(tts_joints[mgs_to_tts[b]][1]), tts_joints[mgs_to_tts[b]][2])
-            for b in range(len(rest_world))
+            for b in range(n_bones)
         ]
     else:
-        inv_bind_joints = list(rest_world)
+        inv_bind_joints = [(0.0, 0.0, 0.0)] * n_bones
 
     images = gltf.get("images", [])
     samplers = gltf.get("samplers", [])
@@ -364,7 +312,6 @@ def export_model(gltf_path, out_path, model_id, rest_world=None, scale=960.0, y_
     raw_submeshes = []  # (is_blend, vertices_chunk, indices_chunk, tex_idx, flags)
 
     mats = gltf.get("materials", [])
-    n_bones = len(rest_world)
 
     for mesh in gltf.get("meshes", []):
         for prim in mesh.get("primitives", []):
@@ -587,14 +534,14 @@ def main():
     args = ap.parse_args()
 
     mid = int(args.model_id, 0)
-    rest_world, scale, y_shift, leg_targets = SKELETON_PRESETS[args.preset]
+    scale, y_shift, leg_targets = SKELETON_PRESETS[args.preset]
     attachments = []
     for spec in args.attach:
         path_part, bone_part = spec.rsplit(":", 1)
         attachments.append((path_part, int(bone_part)))
     fname = f"{mid:04x}.mhd"
     out_path = os.path.join(args.out_dir, fname)
-    export_model(args.gltf, out_path, mid, rest_world=rest_world, scale=scale, y_shift=y_shift, leg_targets=leg_targets, attachments=attachments)
+    export_model(args.gltf, out_path, mid, scale=scale, y_shift=y_shift, leg_targets=leg_targets, attachments=attachments)
 
     manifest_path = os.path.join(args.out_dir, "manifest.json")
     files = []
