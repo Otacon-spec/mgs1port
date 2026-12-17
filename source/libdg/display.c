@@ -6,6 +6,9 @@
 
 #include "libdg.h"
 #include "common.h"
+#if defined(MGS_PC_PORT) && defined(MGS_PC_HD_MODELS)
+#include "hd_models.h"
+#endif
 #include "libgv/libgv.h"
 #include "menu/menuman.h"
 
@@ -151,6 +154,19 @@ void DG_LookAt(DG_CHANL *chanl, SVECTOR *eye, SVECTOR *center, int clip_distance
     VECTOR  up;
     VECTOR  right;
     MATRIX *view;
+#if defined(MGS_PC_PORT) && defined(MGS_PC_HD_MODELS)
+    SVECTOR dbg_eye, dbg_center;
+    if (eye && center)
+    {
+        dbg_eye = *eye;
+        dbg_center = *center;
+        if (mgs_hd_override_lookat(chanl, &dbg_eye, &dbg_center, &clip_distance))
+        {
+            eye = &dbg_eye;
+            center = &dbg_center;
+        }
+    }
+#endif
 
     chanl->clip_distance = clip_distance;
 

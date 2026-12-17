@@ -17,6 +17,7 @@ endif()
 add_compile_options(-fno-strict-aliasing -fwrapv -fno-delete-null-pointer-checks)
 
 option(MGS_ASAN "AddressSanitizer" OFF)
+option(MGS_HD_MODELS "Enable opt-in sidecar HD model renderer (-hd-models)" ON)
 if(MGS_ASAN)
     add_compile_options(-fsanitize=address -fno-omit-frame-pointer)
     add_link_options(-fsanitize=address)
@@ -216,6 +217,9 @@ file(GLOB_RECURSE PC_PORT_SOURCES CONFIGURE_DEPENDS
 # Compile settings shared by every target built from decomp sources.
 function(mgs_game_settings tgt)
     target_compile_definitions(${tgt} PRIVATE MGS_PC_PORT INTEGRAL "static_assert=_Static_assert")
+    if(MGS_HD_MODELS)
+        target_compile_definitions(${tgt} PRIVATE MGS_PC_HD_MODELS)
+    endif()
     target_include_directories(${tgt} PRIVATE
         "${CMAKE_SOURCE_DIR}/include"          # PC overrides, searched first
         "${DECOMP_DIR}"
