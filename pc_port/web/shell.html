@@ -28,7 +28,7 @@ canvas{display:block;max-width:100vw;max-height:82vh;width:auto;height:auto;outl
 
 /* Modern Tactical Launcher Overlay */
 #disc-picker{position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 15% 0%,rgba(20,184,166,0.14),transparent 60%),radial-gradient(ellipse 60% 50% at 90% 100%,rgba(56,189,248,0.08),transparent 55%),var(--bg);display:none;align-items:center;justify-content:center;z-index:30;padding:20px;overflow:auto}
-#disc-card{width:100%;max-width:700px;background:rgba(15,21,30,0.95);border:1px solid var(--border);border-radius:16px;box-shadow:0 24px 64px rgba(0,0,0,0.65),inset 0 1px 0 rgba(255,255,255,0.06);overflow:hidden}
+#disc-card{width:100%;max-width:720px;background:rgba(15,21,30,0.95);border:1px solid var(--border);border-radius:16px;box-shadow:0 24px 64px rgba(0,0,0,0.65),inset 0 1px 0 rgba(255,255,255,0.06);overflow:hidden}
 .l-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 22px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,rgba(255,255,255,0.03),transparent)}
 .l-brand{display:flex;align-items:center;gap:12px}
 .l-emblem{width:40px;height:40px;border-radius:10px;background:var(--accent-bg);border:1px solid rgba(45,212,191,0.28);display:flex;align-items:center;justify-content:center;flex-shrink:0}
@@ -38,9 +38,9 @@ canvas{display:block;max-width:100vw;max-height:82vh;width:auto;height:auto;outl
 .l-pill{font:600 10px var(--font-mono);letter-spacing:0.06em;text-transform:uppercase;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--muted)}
 .l-pill.accent{background:var(--accent-bg);border-color:rgba(45,212,191,0.3);color:var(--accent)}
 
-.l-body{display:grid;grid-template-columns:1fr 1.05fr;gap:16px;padding:18px 22px;align-items:stretch}
+.l-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:16px;padding:18px 22px;align-items:stretch}
 @media (max-width:640px){.l-body{grid-template-columns:1fr}}
-.l-col{display:flex;flex-direction:column}
+.l-col{display:flex;flex-direction:column;min-width:0}
 .l-sec-title{font:600 10px var(--font-mono);letter-spacing:0.1em;text-transform:uppercase;color:var(--dim);margin:0 0 10px}
 .l-stack{display:flex;flex-direction:column;gap:10px;flex:1}
 
@@ -72,7 +72,7 @@ canvas{display:block;max-width:100vw;max-height:82vh;width:auto;height:auto;outl
 .l-opt-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.05)}
 .l-opt-row:last-child{border-bottom:none}
 .l-opt-row span{font-size:12px;color:#cbd5e1;font-weight:500;white-space:nowrap}
-.l-opt-row select{background:#0b1017;color:var(--text);border:1px solid var(--border);border-radius:7px;font:500 12px var(--font-sans);padding:5px 24px 5px 9px;cursor:pointer;outline:none;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center;min-width:146px}
+.l-opt-row select{background:#0b1017;color:var(--text);border:1px solid var(--border);border-radius:7px;font:500 12px var(--font-sans);padding:5px 24px 5px 9px;cursor:pointer;outline:none;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center;width:152px;max-width:100%;flex-shrink:0}
 .l-opt-row select:hover,.l-opt-row select:focus{border-color:var(--accent)}
 .l-meta-card{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.06);margin-top:auto}
 .l-meta-card span{font-size:11px;color:var(--muted)}
@@ -99,6 +99,54 @@ canvas{display:block;max-width:100vw;max-height:82vh;width:auto;height:auto;outl
 #opt-panel select,#dev-panel select,#dev-panel input[type=text]{background:#0b1017;color:var(--text);border:1px solid var(--border);border-radius:6px;font:11px var(--font-sans);padding:4px 7px}
 #dev-panel select,#dev-panel input[type=text]{width:100%}
 #opt-panel .note,#dev-panel .note{font-size:11px;color:var(--dim);margin-top:8px;line-height:1.4}
+
+/* Theme switcher pill in Launcher header */
+.l-theme-seg{display:inline-flex;background:rgba(0,0,0,0.35);border:1px solid var(--border);border-radius:999px;padding:2px;gap:2px}
+.l-theme-seg button{border:none;background:transparent;color:var(--muted);font:600 10px var(--font-mono);letter-spacing:0.05em;text-transform:uppercase;padding:4px 9px;border-radius:999px;cursor:pointer;transition:all .15s}
+.l-theme-seg button.active{background:var(--accent-bg);color:var(--accent);box-shadow:inset 0 0 0 1px rgba(45,212,191,0.35)}
+.l-theme-seg button:hover:not(.active){color:var(--text)}
+
+/* Classic 1998 Codec / Retro Terminal Theme */
+body.theme-classic{
+  --bg:#010701;
+  --surface:#031203;
+  --tile:#061b06;
+  --tile-hover:#0c2d0c;
+  --border:#2d6a2d;
+  --border-strong:#5ee85e;
+  --text:#cfc;
+  --muted:#84c684;
+  --dim:#599559;
+  --accent:#7cff7c;
+  --accent-strong:#35a835;
+  --accent-bg:rgba(60,220,60,0.14);
+  --amber:#e5ff66;
+  --amber-bg:rgba(229,255,102,0.12);
+  --font-sans:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+}
+body.theme-classic #disc-picker{background:radial-gradient(circle at 50% 20%,#072507 0%,#010601 75%)}
+body.theme-classic #disc-card{border-radius:2px;border-color:#4c4;background:repeating-linear-gradient(0deg,rgba(80,255,80,0.035) 0px,rgba(80,255,80,0.035) 1px,transparent 1px,transparent 3px),rgba(3,18,3,0.97);box-shadow:0 0 36px rgba(40,200,40,0.22)}
+body.theme-classic .l-emblem,body.theme-classic .l-icon-box,body.theme-classic #disc-drop,body.theme-classic .l-media-card,body.theme-classic .l-toggle-card,body.theme-classic .l-opts-box,body.theme-classic .l-meta-card,body.theme-classic .l-play,body.theme-classic .l-opt-row select,body.theme-classic .btn,body.theme-classic #toolbar button,body.theme-classic #opt-panel,body.theme-classic #dev-panel{border-radius:2px}
+body.theme-classic .l-title{text-transform:uppercase;letter-spacing:0.06em}
+body.theme-classic .l-pill,body.theme-classic .l-status,body.theme-classic .l-theme-seg,body.theme-classic .l-theme-seg button{border-radius:2px}
+body.theme-classic .l-emblem svg,body.theme-classic .l-icon-box{color:#7cff7c}
+body.theme-classic .l-emblem svg *{stroke:#7cff7c}
+body.theme-classic .l-emblem svg circle[fill]{fill:#7cff7c}
+body.theme-classic .l-opt-row select{background-color:#041504;font-size:11px;width:158px}
+body.theme-classic .l-opt-row span{font-size:11px;color:#b8f0b8}
+body.theme-classic .l-meta-card strong{color:#b8f0b8}
+body.theme-classic .l-foot-sub{font-size:10px}
+body.theme-classic .l-slider{border-radius:2px;background:#082208}
+body.theme-classic .l-slider:before{border-radius:1px;background:#84c684}
+body.theme-classic .l-switch input:checked + .l-slider:before{background:#d8ffd8}
+body.theme-classic .l-foot{background:#020e02}
+body.theme-classic .l-play{background:#124a12;color:#dfd;border:1px solid #6e6;text-transform:uppercase;letter-spacing:0.12em;box-shadow:0 0 18px rgba(70,220,70,0.22)}
+body.theme-classic .l-play:hover:not(:disabled){background:#1b6a1b;color:#fff;box-shadow:0 0 24px rgba(100,255,100,0.34)}
+body.theme-classic .l-play:disabled{background:#091f09;color:#467346;border-color:#264a26}
+body.theme-classic #log{background:#020802;color:#8f8}
+body.theme-classic #toolbar button,body.theme-classic #opt-panel,body.theme-classic #dev-panel{background:rgba(3,16,3,0.95);color:#cfc;border-color:#4c4}
+body.theme-classic #opt-panel label,body.theme-classic #dev-panel label{color:#b8f0b8}
+body.theme-classic #opt-panel select,body.theme-classic #dev-panel select,body.theme-classic #dev-panel input[type=text]{background:#061d06;color:#9f9;border-color:#383;border-radius:2px}
 </style>
 </head><body>
 <div id="audio-banner">Click anywhere or press a key to enable audio</div>
@@ -161,6 +209,7 @@ canvas{display:block;max-width:100vw;max-height:82vh;width:auto;height:auto;outl
   <label>Brightness <select id="opt-bright"><option value="85">85%</option><option value="100">100% (default)</option><option value="115">115%</option><option value="130">130%</option></select></label>
   <label>Stick Sens <select id="opt-sens"><option value="1.0">1.00 (linear)</option><option value="1.33">1.33 (default)</option><option value="1.6">1.60 (snappy)</option></select></label>
   <label>Rumble <select id="opt-rumble"><option value="1">On (DualShock)</option><option value="0">Off</option></select></label>
+  <label>UI Theme <select id="opt-theme"><option value="modern">Modern</option><option value="classic">Classic 1998</option></select></label>
   <details style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px">
     <summary style="cursor:pointer;color:var(--accent);font-weight:600;font-size:12px">Keyboard Controls (Remap)</summary>
     <div id="kb-grid" style="display:grid;grid-template-columns:1fr auto;gap:4px 8px;margin-top:6px;max-height:190px;overflow:auto"></div>
@@ -186,8 +235,11 @@ canvas{display:block;max-width:100vw;max-height:82vh;width:auto;height:auto;outl
       </div>
     </div>
     <div class="l-badges">
+      <div class="l-theme-seg" role="group" aria-label="Launcher theme">
+        <button id="theme-modern" type="button" class="active">Modern</button>
+        <button id="theme-classic" type="button">Classic</button>
+      </div>
       <span class="l-pill accent">Codec 140.85</span>
-      <span class="l-pill">Pre-Alpha</span>
     </div>
   </div>
 
@@ -347,6 +399,18 @@ if (mgsArgs.indexOf('-wide') >= 0 && mgsArgs[mgsArgs.indexOf('-wide') + 1] === '
   var selBright = document.getElementById('opt-bright');
   var selSens   = document.getElementById('opt-sens');
   var selRumble = document.getElementById('opt-rumble');
+  var selTheme  = document.getElementById('opt-theme');
+  var btnThemeMod = document.getElementById('theme-modern');
+  var btnThemeCls = document.getElementById('theme-classic');
+  function applyUiTheme(t) {
+    var mode = (t === 'classic') ? 'classic' : 'modern';
+    document.body.classList.toggle('theme-classic', mode === 'classic');
+    if (selTheme) selTheme.value = mode;
+    if (btnThemeMod) btnThemeMod.classList.toggle('active', mode === 'modern');
+    if (btnThemeCls) btnThemeCls.classList.toggle('active', mode === 'classic');
+    savedOpts.theme = mode;
+    saveOpts();
+  }
   selWide.value   = savedOpts.wide   !== undefined ? String(savedOpts.wide)   : '1';
   selPgxp.value   = savedOpts.pgxp   !== undefined ? String(savedOpts.pgxp)   : '1';
   selRes.value    = savedOpts.res    || 'auto';
@@ -359,6 +423,10 @@ if (mgsArgs.indexOf('-wide') >= 0 && mgsArgs[mgsArgs.indexOf('-wide') + 1] === '
   function saveOpts() {
     try { localStorage.setItem('mgs1port_opts', JSON.stringify(savedOpts)); } catch (e) {}
   }
+  applyUiTheme(savedOpts.theme || 'modern');
+  if (selTheme)    selTheme.onchange   = function () { applyUiTheme(selTheme.value); };
+  if (btnThemeMod) btnThemeMod.onclick = function () { applyUiTheme('modern'); };
+  if (btnThemeCls) btnThemeCls.onclick = function () { applyUiTheme('classic'); };
   function liveCcall(fn, val) {
     if (typeof Module !== 'undefined' && Module && Module.ccall) {
       Module.ccall(fn, null, ['number'], [parseInt(val, 10) || 0]);
