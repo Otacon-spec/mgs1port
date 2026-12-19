@@ -380,7 +380,12 @@ int rank_800CC3D4( void )
     p = &rank_dword_800E0F64_array[ 3 ];
     p += 0x21;
     t = 0;
+#ifdef MGS_PC_PORT
+    memset( buf, 0, sizeof( buf ) );
+    for ( i = 0; i < 8; i++ )
+#else
     for ( i = 0; i < 10; i++ )
+#endif
     {
         w = p[ 0 ];
         t = (int)( w & 0x80000000 );

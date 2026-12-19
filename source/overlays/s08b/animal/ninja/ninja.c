@@ -1055,15 +1055,39 @@ extern int s08b_dword_800C33A8;
 extern int s08b_dword_800C33AC;
 extern int s08b_dword_800C33C8;
 
+#ifdef MGS_PC_PORT
+static const short s08b_pc_action_tbl[40] = {
+    0x0000, 0x0002, 0x0012, 0x000A, 0x0028, 0x0003, 0x0004, 0x0005,
+    0x0001, 0x0000, 0x000B, 0x000C, 0x0013, 0x0014, 0x0015, 0x0016,
+    0x0022, 0x001E, 0x0017, 0x0018, 0x001B, 0x001C, 0x002B, 0x000D,
+    0x000E, 0x000F, 0x0019, 0x001A, 0x0023, 0x0024, 0x0025, 0x0026,
+    0x0020, 0x0021, 0x0027, 0x0019, 0x0029, 0x002A, 0x002C, 0x002D,
+};
+#endif
+
 static inline void SetNinjaMovementAction(Work *work, int action, int interp)
 {
     work->field_19A4 = action;
+#ifdef MGS_PC_PORT
+    if (action >= 0 && action < 40)
+    {
+        GM_ConfigObjectAction(&work->body, s08b_pc_action_tbl[action], 0, interp);
+    }
+#else
     GM_ConfigObjectAction(&work->body, ((short *)&s08b_dword_800C33A0)[action], 0, interp);
+#endif
 }
 
 static inline void UnsetNinjaMovementAction(Work *work, int action)
 {
+#ifdef MGS_PC_PORT
+    if (action >= 0 && action < 40)
+    {
+        GM_ConfigObjectOverride(&work->body, s08b_pc_action_tbl[action], 0, 4, 0);
+    }
+#else
     GM_ConfigObjectOverride(&work->body, ((short *)&s08b_dword_800C33A0)[action], 0, 4, 0);
+#endif
     work->field_1998 = 0;
     work->field_19A0 = 0;
     work->control.turn.vz = 0;

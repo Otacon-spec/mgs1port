@@ -149,7 +149,11 @@ void *s17a_800D6480( MATRIX *world )
     memset( &origin, 0, sizeof( SVECTOR ) );
     DG_PutVector( &origin, &origin, 1 );
 
+#ifdef MGS_PC_PORT
+    for ( i = 0; i < 144; i++ )
+#else
     for ( i = 144; i > 0; i-- )
+#endif
     {
         lpAct->verts[ i ] = origin;
     }
